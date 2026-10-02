@@ -4,7 +4,8 @@
          ① 当下时辰卡（原样不动）；
          ② 六宫科普卷轴——与学本事的知识卡同一路数，随机一宫、各角度解释、分屏翻看；
          ③ 测算卡——随手报三个数 + 挑问的方向（寻物/出行/…），点「起一课」；
-         ④ 结果区——三卦逐宫解释 + 落宫详解 + 分科读法 + 掌诀 + 三步演算。
+         ④ 结果区——三卦逐宫解释 + 落宫与分科读法融合卡（2026-10-02 主人：
+            掌诀图与三步演算没用，删；落宫与分科两卡各讲一遍套话，融成一张）。
        【次数】一天免费测 2 次（ke-quota.js），多了以官声换；进页不起课也不计次。
        【口径】只讲节奏与分寸，不判结果、不承诺成败；报数起课如实标注民间通行用法。
        分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。 -->
@@ -100,63 +101,39 @@
         </view>
       </view>
 
-      <!-- ④-2 落宫详解 -->
+      <!-- ④-2 落宫 + 分科读法，融成一张（2026-10-02 主人：两卡各讲一遍断语/白话/宜忌，
+           重复——融合后挑了科只讲分科读法，头部留宫名神像与五行方位；没挑科才落回本课断辞） -->
       <view class="card godcard">
-        <text class="ct">落 宫 · 这 一 课</text>
+        <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 课 怎 么 读') : '落 宫 · 这 一 课' }}</text>
         <view class="grow">
           <image v-if="godImg(cur.name)" class="gimg" :src="godImg(cur.name)" mode="aspectFit" />
           <text class="gname">{{ cur.name }}</text>
         </view>
         <text class="gmeta">{{ cur.god.wx }}行 · {{ cur.god.pos }} · {{ cur.god.jiang }} · 意象「{{ cur.god.xiang }}」</text>
-        <text class="gduan">{{ cur.god.duan }}</text>
-        <text class="gbai">{{ cur.god.bai }}</text>
-        <text class="gyi">{{ cur.god.yi }}</text>
-        <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
-        <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
-        <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
-      </view>
-
-      <!-- ④-3 分科读法（挑了方向才出现） -->
-      <view v-if="ans" class="card anscard">
-        <text class="ct">{{ ans.kindName }} · 这 一 课 怎 么 读</text>
-        <text class="aduan">{{ ans.duan }}</text>
-        <text class="abai">{{ ans.bai }}</text>
-        <text class="ayi">{{ ans.yi }}</text>
-        <view class="afang">
-          <text class="afl">方位</text>
-          <text class="afv">{{ ans.fang }}</text>
-        </view>
-        <text class="asrc">{{ ans.src }}</text>
-        <text class="adisc">{{ ans.disclaimer }}</text>
-      </view>
-
-      <!-- ④-4 掌诀：这一课在掌上走过的路 -->
-      <view class="card">
-        <text class="ct">掌 诀 · 三 步 落 处</text>
-        <text class="csub">自大安起，按你报的数顺时针数三遍。格上的字是这一课走过的地方。</text>
-        <view class="palm">
-          <view
-            v-for="g in palm" :key="g.k"
-            class="pg" :class="{ pon: g.on, plast: g.last }"
-          >
-            <text class="pgn">{{ g.n }}</text>
-            <text v-if="g.on" class="pgs">{{ g.tag }}</text>
+        <view v-if="ans" class="ansbody">
+          <text class="aduan">{{ ans.duan }}</text>
+          <text class="abai">{{ ans.bai }}</text>
+          <text class="ayi">{{ ans.yi }}</text>
+          <view class="afang">
+            <text class="afl">方位</text>
+            <text class="afv">{{ ans.fang }}</text>
           </view>
+          <text class="asrc">{{ ans.src }}</text>
+          <text class="adisc">{{ ans.disclaimer }}</text>
         </view>
-      </view>
-
-      <!-- 三步演算 -->
-      <view class="card">
-        <text class="ct">三 步 演 算</text>
-        <view v-for="s in cur.steps" :key="s.i" class="st">
-          <text class="stn">{{ s.i }}</text>
-          <text class="stt">{{ s.from }} → {{ s.to }}（{{ s.note }}）</text>
-        </view>
-        <text class="reg" @tap="again">再 测 一 桩</text>
+        <block v-else>
+          <text class="gduan">{{ cur.god.duan }}</text>
+          <text class="gbai">{{ cur.god.bai }}</text>
+          <text class="gyi">{{ cur.god.yi }}</text>
+          <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
+          <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
+          <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
+        </block>
       </view>
 
       <text class="src">{{ cur.src }}</text>
       <text class="disc">{{ cur.disclaimer }}</text>
+      <text class="reg" @tap="again">再 测 一 桩</text>
     </block>
 
     <view class="btn ghost" @tap="goCourse">去 学 小 六 壬</view>
@@ -227,22 +204,6 @@ export default {
     /** 分科读法：选了方向且这一格有料才出；否则结果区只显示本课断辞 */
     ans() {
       return keAnswer(this.cur, this.kind);
-    },
-    /** 掌诀六宫：标出这一课走过哪几宫、最后落在哪一宫 */
-    palm() {
-      const r = (this.cur && this.cur.route) || [];
-      const TAG = ['起', '一', '二', '落'];
-      return (LIU_GODS || []).map((g) => {
-        // 同一宫可能被走过多次，取最后一次经过时身份（倒序找）
-        let at = -1;
-        for (let j = r.length - 1; j >= 0; j--) { if (r[j] === g.idx) { at = j; break; } }
-        return {
-          k: g.k, n: g.n, idx: g.idx,
-          on: at >= 0,
-          last: r.length ? r[r.length - 1] === g.idx : false,
-          tag: at >= 0 ? TAG[at] : '',
-        };
-      });
     },
     /** 三卦速览：route 的后三节 = 三个数各落的宫 */
     tri() {
@@ -439,7 +400,7 @@ export default {
 .tri-x { font-size: 21rpx; color: #a08a5c; margin-left: 12rpx; }
 .tri-d { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; margin-top: 4rpx; }
 
-/* ④-2 落宫 */
+/* ④-2 落宫 + 分科融合卡 */
 .godcard { text-align: center; }
 .grow { display: flex; align-items: center; justify-content: center; margin-top: 6rpx; }
 .gimg { width: 108rpx; height: 108rpx; margin-right: 20rpx; flex-shrink: 0; }
@@ -453,9 +414,9 @@ export default {
 .galt { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.7; margin-top: 10rpx;
   background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 10rpx 12rpx; text-align: left; }
 
-/* ④-3 分科读法 */
-.anscard { background: #fdf8ec; }
-.aduan { display: block; font-size: 28rpx; font-weight: 600; color: #a4561c; line-height: 1.8; }
+/* 分科读法（融在落宫卡里，左对齐一块） */
+.ansbody { text-align: left; }
+.aduan { display: block; font-size: 28rpx; font-weight: 600; color: #a4561c; line-height: 1.8; margin-top: 14rpx; }
 .abai { display: block; font-size: 24rpx; color: #5c4a26; line-height: 1.9; margin-top: 10rpx; }
 .ayi { display: block; font-size: 22rpx; color: #8a744a; line-height: 1.8; margin-top: 10rpx;
   background: #f6f1e2; border-radius: 10rpx; padding: 12rpx 14rpx; }
@@ -466,24 +427,8 @@ export default {
 .asrc { display: block; font-size: 18rpx; color: #a08a5c; line-height: 1.7; margin-top: 12rpx; }
 .adisc { display: block; font-size: 18rpx; color: #9a8a68; line-height: 1.7; margin-top: 6rpx; }
 
-/* ④-4 掌诀 */
-.palm { display: flex; flex-wrap: wrap; margin-top: 16rpx; }
-.pg { width: 31%; margin: 0 3.5% 12rpx 0; padding: 16rpx 0; text-align: center; position: relative;
-  border: 1rpx solid rgba(120, 100, 60, 0.2); border-radius: 12rpx; background: #fff; }
-.pg:nth-child(3n) { margin-right: 0; }
-.pg.pon { background: #f6e6c8; border-color: #c8863a; }
-.pg.plast { background: #e8cf9f; border-color: #a4561c; border-width: 2rpx; }
-.pgn { display: block; font-size: 28rpx; font-weight: 600; color: #6b5630; }
-.pg.plast .pgn { color: #a4561c; }
-.pgs { position: absolute; top: 4rpx; right: 8rpx; font-size: 17rpx; color: #a4561c; }
-
-/* 三步演算 */
-.st { display: flex; align-items: center; padding: 8rpx 0; border-top: 1rpx dashed #e6d6b4; }
-.st:first-child { border-top: none; }
-.stn { flex: 0 0 34rpx; height: 34rpx; line-height: 34rpx; text-align: center; border-radius: 50%;
-  background: #8a4a26; color: #fff; font-size: 19rpx; }
-.stt { flex: 1; font-size: 22rpx; color: #5c4a26; line-height: 1.8; margin-left: 10rpx; }
-.reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin-top: 12rpx; }
+/* 再测一桩（原在三步演算卡里，2026-10-02 演算卡删后挪到结果区末尾） */
+.reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin: 10rpx 4rpx; }
 
 .src { display: block; font-size: 19rpx; color: #a08a5c; line-height: 1.8; margin: 6rpx 4rpx; }
 .disc { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.8; margin: 4rpx 4rpx 10rpx; }
