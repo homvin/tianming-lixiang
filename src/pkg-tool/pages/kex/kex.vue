@@ -7,6 +7,8 @@
          ④ 结果区——三卦逐宫解释 + 落宫与分科读法融合卡（2026-10-02 主人：
             掌诀图与三步演算没用，删；落宫与分科两卡各讲一遍套话，融成一张）。
        【次数】一天免费测 2 次（ke-quota.js），多了以官声换；进页不起课也不计次。
+            一课只答一个方向（2026-10-02 主人定）：起完课再换方向 = 下一桩，
+            重新起课时才计次。
        【口径】只讲节奏与分寸，不判结果、不承诺成败；报数起课如实标注民间通行用法。
        分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。 -->
   <view v-if="show" class="wrap">
@@ -295,8 +297,20 @@ export default {
     pediaNext() {
       if (this.pediaPage < this.pediaPages.length - 1) this.pediaPage++;
     },
-    /** 挑一个方向：换读法不重起课（同一课能连着问几件事） */
+    /** 挑方向。
+     * 【2026-10-02 主人定的计费口径】一课只答一个方向：选方向、报三数、起一课，
+     * 这是一桩。起完课再点别的方向 = 要问下一桩——清掉当前课，重新点「起一课」
+     * 时再计次，绝不是当场免费换读法。点当前已选方向不算切换，不动。 */
     pickKind(k) {
+      if (this.cur) {
+        if ((k || '') === this.kind) return;
+        this.kind = k || '';
+        this.cur = null;
+        const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
+        this.guide = hit ? hit.guide : this.guide;
+        uni.showToast({ title: '换方向是下一桩，重新起一课', icon: 'none', duration: 2200 });
+        return;
+      }
       this.kind = k || '';
       const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
       this.guide = hit

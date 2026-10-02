@@ -207,6 +207,16 @@ A(KEX.indexOf('class="ansbody"') >= 0, '融合卡里分科读法左对齐成块'
 A(KEX.indexOf('ans.src') < 0 && KEX.indexOf('ans.disclaimer') < 0, '分科读法卡内不再渲染免责小字');
 A(KEX.indexOf('{{ cur.src }}{{ cur.disclaimer }}') >= 0 && KEX.split('class="disc"').length - 1 === 1
   && KEX.indexOf('class="src"') < 0, '免责全页只剩末尾一段（出处与免责合并渲染）');
+/* 2026-10-02 主人定的计费口径：一课只答一个方向。起完课再点方向（含「不挑了」）
+ * = 要问下一桩：清掉当前课，重新点「起一课」时再计次，绝不是当场免费换读法。
+ * 用方法体抽取比正则稳（verify-ke-quota 对 onLoad 的同款手法）。 */
+const pi = KEX.indexOf('pickKind(k) {');
+const pj = KEX.indexOf('\n    },', pi);
+const pkBody = pi >= 0 && pj > pi ? KEX.slice(pi, pj) : '';
+A(pkBody.length > 0 && pkBody.indexOf('this.cur = null') >= 0,
+  '起课后点方向清课重问（一课只答一个方向，换方向重新起课才计次）');
+A(pkBody.length > 0 && pkBody.indexOf("=== this.kind") >= 0,
+  '点当前已选方向不算切换（不误清结果）');
 A(KEX.indexOf('cur.god.alt') >= 0, '版本分歧如实标注（本门取哪一系、他家怎么说）');
 /* 2026-10-02 二改：起课页四段式重排（时辰 → 科普 → 测算 → 结果）。
  * 「按此刻重新起一课」没了——进页不再自动起课，起课入口只剩测算卡里的
