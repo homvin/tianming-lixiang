@@ -296,7 +296,9 @@ export default {
       this.grabQs = grabRound(8, chart);
       const wang = this.rows.filter((r) => r.tag === '旺').map((r) => r.wx);
       this.grabHint = wang.length === 1
-        ? '你的盘「' + wang[0] + '」偏旺，这一局会多认认归「' + wang[0] + '」柜的药'
+        // 2026-10-02 阿达：提审合规——主语从「你的盘」退成「这一类盘」。
+        // 健康类内容 + 个体化主语是审核敏感组合；口径改了，该说的一句没少。
+        ? '「' + wang[0] + '」偏旺的盘，一般从「' + wang[0] + '」柜认起——这是五行归类的思路，不是用药建议'
         : '';
       this.gi = 0;
       this.picks = [];

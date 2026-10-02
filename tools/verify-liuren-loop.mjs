@@ -18,6 +18,7 @@ import { mkExam, examList, lessonsOf, hallDone } from '../src/logic/exam.js';
 import { mkRun, unlocked as dutyUnlocked } from '../src/logic/duty.js';
 import { courseOf } from '../src/data/courses.js';
 import { C_LIUREN, C_BAZI, DEFAULT_COURSE } from '../src/data/course-ids.js';
+import { ALL_OPEN } from '../src/logic/lesson.js';
 import { CURRICULUM_LIUREN } from '../src/data/liuren-course.js';
 import { CURRICULUM_DA } from '../src/data/liuren-da-course.js';
 import { prog, addExam, addDuty, dutyStat, dutyDailyLeft, dutyDailyCap, exams, resetCache, lastCourse, setLastCourse, creditTotal } from '../src/store/progress.js';
@@ -130,8 +131,16 @@ A(runLR.qs.every((t) => {
 const runBaziWord = runLR.qs.filter((t) => /日主|十神|纳音|月令/.test(t.q)).length;
 A(runBaziWord === 0, '六壬当值卷面无八字专属措辞', '命中 ' + runBaziWord);
 A(runBZ.qs.length === 10, '八字当值一局仍 10 题（零破坏）', String(runBZ.qs.length));
-A(dutyUnlocked({}, C_LIUREN) === true, '测试期全开：六壬免出师直开（ALL_OPEN）');
-A(dutyUnlocked({}, C_BAZI) === true, '测试期全开：八字免出师直开（ALL_OPEN）');
+// 2026-10-02 20:50 阿达：按 ALL_OPEN 分支写——两侧各自验证，不删严格口径那一侧。
+if (ALL_OPEN) {
+  A(dutyUnlocked({}, C_LIUREN) === true, '测试期全开：六壬免出师直开（ALL_OPEN）');
+  A(dutyUnlocked({}, C_BAZI) === true, '测试期全开：八字免出师直开（ALL_OPEN）');
+} else {
+  A(dutyUnlocked({}, C_LIUREN) === false, '正式口径：六壬未出师则值房锁着');
+  A(dutyUnlocked({}, C_BAZI) === false, '正式口径：八字未出师则值房锁着');
+  A(dutyUnlocked({ 36: true }, C_LIUREN) === true, '正式口径：出师后值房开锁');
+  A(dutyUnlocked({ 36: true }, C_BAZI) === true, '正式口径：出师后值房开锁（八字）');
+}
 
 /* ---------------- 四、战绩分账 ---------------- */
 head('四、考选 / 值房战绩按课程分账');

@@ -5,6 +5,7 @@ import {
   mkRun, gradeRun, creditForFloor, dailyCap, unlocked,
 } from '../src/logic/duty.js';
 import { attachProgress } from '../src/logic/quiz.js';
+import { ALL_OPEN } from '../src/logic/lesson.js';
 import { prog, saveProg, addCredit, dutyStat, dutyDailyCap, dutyDailyLeft, dutyDailyUsed, addDuty, todayStr } from '../src/store/progress.js';
 
 let n = 0; let bad = 0;
@@ -26,9 +27,15 @@ A(creditForFloor(0) === 10 && creditForFloor(3) === 40, '官声随层涨：第0�
 A(creditForFloor(0) < creditForFloor(1) && creditForFloor(1) < creditForFloor(5), '官声奖励逐层严格递增');
 
 /* ---------- 二、门禁：出师之前不许当班（测试期 ALL_OPEN 全放行） ---------- */
-A(unlocked({}) === true, '测试期全开：值房免出师直开（ALL_OPEN）');
+// 2026-10-02 20:50 阿达：按 ALL_OPEN 分支写——两侧的门禁语义相反，各自验证，不删严格那一侧。
+if (ALL_OPEN) {
+  A(unlocked({}) === true, '测试期全开：值房免出师直开（ALL_OPEN）');
+  A(unlocked({}) === true, 'ALL_OPEN 状态下无课也开');
+} else {
+  A(unlocked({}) === false, '正式口径：未出师则值房锁着');
+  A(unlocked({ 36: true }) === true, '正式口径：出师（第 36 课通过）后开锁');
+}
 A(unlocked({ 36: true }) === true, '出师（第 36 课通过）后也能开');
-A(unlocked({}) === true, 'ALL_OPEN 状态下无课也开（转正后此断言回收）');
 
 /* ---------- 三、出卷：10 题、不重、正解在选项、难度随层 ---------- */
 // 隔离：全链前置脚本会污染 PROG.seen/pan（抽题去重池），先清空保证出卷满员

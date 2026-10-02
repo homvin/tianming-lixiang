@@ -106,7 +106,8 @@ const ASK_KEY = 'tdca_ask';
 /* 测试期不限次。转正（或提审）时把 true 改成 false 即恢复每日限额（ASK_QUOTA.daily）。
  * 只动页面这一处开关，底下的 askQuota / askConsume 纯函数与 verify 断言都不受影响。
  * 注意：提审前建议关回 false——「不限次」会让审核看到无额度限制的自动答复。 */
-const ASK_TEST_ALL = true;
+// 2026-10-02 20:45 阿达：主人准备提审小程序，按正式口径关闭此开关（恢复每日限额）。
+const ASK_TEST_ALL = false;
 
 export default {
   data() {

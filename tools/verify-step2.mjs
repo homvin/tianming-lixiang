@@ -7,7 +7,7 @@ import {
   buildPool, pickQuestions, attachProgress, LESSON_N, mkGuest,
 } from '../src/logic/quiz.js';
 import {
-  lessonOf, kpOf, kpPages, kpCount, unlocked, grade, grantTre, hallStat, KP_PER_PAGE,
+  lessonOf, kpOf, kpPages, kpCount, unlocked, grade, grantTre, hallStat, KP_PER_PAGE, ALL_OPEN,
 } from '../src/logic/lesson.js';
 
 let n = 0;
@@ -45,10 +45,17 @@ head('解锁顺序');
 // 2026-09-29 主人指示测试期三十六课全开（lesson.js ALL_OPEN=true），断言随行为更新；
 // 转正关回 ALL_OPEN 时，把下面三行换回：第一课可学 / 第二课锁着 / 前课通过即解锁。
 ok(unlocked(lessonOf(1), PROG.lesson), '第一课永远可学');
-ok(unlocked(lessonOf(2), PROG.lesson), '测试期全开：第二课未学前课也开放（ALL_OPEN）');
-PROG.lesson[1] = 1;
-ok(unlocked(lessonOf(2), PROG.lesson), '前课通过即解锁');
-delete PROG.lesson[1];
+ok(unlocked(lessonOf(1), PROG.lesson), '第一课永远可学');
+// 2026-10-02 20:50 阿达：主人提审，转正已把 ALL_OPEN 关回 false。
+// 按开关分支写断言——两侧各自验证，**不删严格口径那一侧**（原转正说明要求换回三行，此处改为自动跟随）：
+if (ALL_OPEN) {
+  ok(unlocked(lessonOf(2), PROG.lesson), '测试期全开：第二课未学前课也开放（ALL_OPEN）');
+} else {
+  ok(!unlocked(lessonOf(2), PROG.lesson), '正式口径：前课未通过则第二课锁着');
+  PROG.lesson[1] = 1;
+  ok(unlocked(lessonOf(2), PROG.lesson), '正式口径：前课通过即解锁');
+  delete PROG.lesson[1];
+}
 
 /* ---------- 3. 卷轴知识点 ---------- */
 head('卷轴知识点');

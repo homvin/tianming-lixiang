@@ -17,7 +17,10 @@
 //   verify-ke-quota.mjs（次数与扣费）、verify-true-unlock.mjs（换开与扣费）。
 //   ⚠️ 别为了「让放开期间全绿」去把严格断言删掉——分支写，关掉就自动回来。
 
-export const TEST_OPEN = true;
+// 2026-10-02 20:45 阿达：主人准备提审小程序，按正式口径关闭此开关。
+// 关闭后，起课次数 / 盘中真意解锁 / 出师试门槛三处回到严格口径；
+// 原样保留的分支断言会自动切回严格那一侧，不用改任何校验脚本。
+export const TEST_OPEN = false;
 
 /** 测试期每日次数放到这个数（不是真不限，是不至于测到一半被拦） */
 export const TEST_DAILY = 999;

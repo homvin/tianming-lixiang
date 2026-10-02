@@ -101,7 +101,9 @@ export function hallStat(hall, progLesson, courseId) {
 
 /** 测试期全开开关（2026-09-29 主人指示：三十六课全部打开，便于直测出师试与值房当班；
  *  转正时改回 false 即恢复「前一课通过才解锁」的次第门，别处不用动） */
-export const ALL_OPEN = true;
+// 2026-10-02 20:45 阿达：主人准备提审小程序，按正式口径关闭此开关
+// （三十六课恢复「前一课通过才解锁」的次第门，出师试资格恢复）。
+export const ALL_OPEN = false;
 
 /** 解锁：第一课永远可学，其余要前一课通过（ALL_OPEN 期间全部开放） */
 export function unlocked(c, progLesson, courseId) {
