@@ -108,7 +108,7 @@
 </template>
 
 <script>
-import { prog, saveProg, creditTotal, addExam, rankOf, repTotal, exams } from '../../../store/progress.js';
+import { prog, saveProg, creditTotal, addExam, rankOf, repTotal, exams, lastCourse, setLastCourse } from '../../../store/progress.js';
 import { attachProgress } from '../../../logic/quiz.js';
 import { mkExam, gradeExam, examList, EXAM_N, EXAM_PASS } from '../../../logic/exam.js';
 import { ALL_OPEN, progOf } from '../../../logic/lesson.js'; // 测试期：随 lesson.js 全开关，考选各章一并放行
@@ -151,9 +151,11 @@ export default {
   },
   onLoad(q) {
     attachProgress(prog(), saveProg);
-    // 课程可由链接带入（书院里点「考选」会带 course），拿不到就回落默认课
-    const want = (q && q.course) || DEFAULT_COURSE;
+    // 课程可由链接带入（带 course 的入口照旧）；不带就认「最近学的课」——
+    // 府邸书院一级目录没有课程上下文，六壬学生点进来不能发八字卷。
+    const want = (q && q.course) || lastCourse();
     this.cid = openCourses().some((c) => c.id === want) ? want : DEFAULT_COURSE;
+    setLastCourse(this.cid);
     this.refresh();
     // 从别处带着章节号进来：直接开考
     if (q && q.hall !== undefined && q.hall !== '') {
@@ -169,6 +171,7 @@ export default {
     switchC(id) {
       if (id === this.cid) return;
       this.cid = id;
+      setLastCourse(id);
       this.refresh();
     },
     refresh() {

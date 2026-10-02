@@ -39,33 +39,15 @@
       </view>
     </view>
 
-    <!-- 大六壬「起一课」入口：只在六壬课下出现；小程序端不挂（H5 放开、小程序克制）
-         ⚠️ 副标不能省：小六壬第 12 课就叫「综合 · 完整起一课」，只写「起一课」会和课程格子撞脸，
-            主人点进去发现是课不是工具，第一反应就是「入口做错了」。 -->
-    <view v-if="showKe && cid === C_LIUREN" class="btn solid" @tap="goKe">
-      <text class="bs-t">大六壬 · 起课</text>
-      <text class="bs-s">天地盘 · 四课 · 三传</text>
-    </view>
-
-    <!-- 案卷阁：只在六壬课下出现（案是六壬的案），小程序端同口径不挂 -->
+    <!-- 案卷阁：只在六壬课下出现（案是六壬的案），小程序端同口径不挂
+         ⚠️ 课下只留这一块。2026-10-02 主人拍板：大六壬起课 / 考选 / 值房当班
+            在府邸「书院」一级目录里都有了，课下不再重复挂。
+            ⚠️ 副作用与解法：一级目录那两个入口不带课程上下文，六壬学生点进去会拿到八字卷。
+            故本页切换课程时把「最近学的课」写进存档（setLastCourse），
+            考选 / 值房页不带 course 时回落到它。防回归见 verify-liuren-loop.mjs。 -->
     <view v-if="showKe && cid === C_LIUREN" class="btn ghost" @tap="goCases">
       <text class="bs-t">案卷阁 · 六壬断案</text>
       <text class="bs-s">邵彦和 206 案 · 照案自排</text>
-    </view>
-
-    <!-- 考选 / 值房当班：跟着当前课程走（2026-10-02 六壬闭环）
-         ⚠️ 必须带 course：两页都按课程分账，不带就回落到八字，六壬学生点进去考的是八字卷。
-         ⚠️ 与旧规矩的关系：单课程时期「值房归府邸书院目录、学本事页不重复挂」（v2 方案 §五）。
-            多课程后这条要让位——课程上下文只在本页，府邸那两个入口默认是八字，
-            六壬学生从那里进去还得自己切一次课。故此处按当前课程挂快捷入口，
-            防回归见 tools/verify-duty.mjs（「挂了就必须带 course」）。 -->
-    <view class="btn solid" @tap="go('/pkg-school/pages/exam/exam?course=' + cid)">
-      <text class="bs-t">考 选</text>
-      <text class="bs-s">{{ cur.name }} · 整章混合二十题，答对十六题即过</text>
-    </view>
-    <view class="btn solid" @tap="go('/pkg-school/pages/duty/duty?course=' + cid)">
-      <text class="bs-t">值 房 当 班</text>
-      <text class="bs-s">{{ cur.name }} · 每日数次，每次十题，全对记功</text>
     </view>
 
     <view class="btn ghost" @tap="back">回 府 邸</view>
@@ -76,7 +58,7 @@
 import { courseOf, openCourses, DEFAULT_COURSE } from '../../../data/courses.js';
 import { C_LIUREN } from '../../../data/course-ids.js';
 import { hallStat, unlocked, progOf } from '../../../logic/lesson.js';
-import { prog } from '../../../store/progress.js';
+import { prog, lastCourse, setLastCourse } from '../../../store/progress.js';
 
 // 「起一课」属课式展示，小程序端不挂入口（与今日一课同一口径）
 let showKe = false;
@@ -97,10 +79,12 @@ export default {
     };
   },
   onLoad(q) {
-    const want = (q && q.course) || DEFAULT_COURSE;
+    // 不带 course 时认「最近学的课」（一级目录的入口就是这么进来），都没有才回落默认课
+    const want = (q && q.course) || lastCourse();
     // 只认已上线的课程，拿不到就回落默认课（老链接 / 手输 URL 都安全）
     const ok = openCourses().some((c) => c.id === want);
     this.cid = ok ? want : DEFAULT_COURSE;
+    setLastCourse(this.cid);
     this.refresh();
   },
   onShow() {
@@ -110,6 +94,8 @@ export default {
     switchC(id) {
       if (id === this.cid) return;
       this.cid = id;
+      // 记住这门课：考选 / 值房从一级目录进来时靠它认课，不会误发八字卷
+      setLastCourse(id);
       this.refresh();
     },
     refresh() {
@@ -146,14 +132,8 @@ export default {
       }
       uni.navigateTo({ url: '/pkg-school/pages/lesson/lesson?id=' + c.id + '&course=' + this.cid });
     },
-    goKe() {
-      uni.navigateTo({ url: '/pkg-tool/pages/ke/ke' });
-    },
     goCases() {
       uni.navigateTo({ url: '/pkg-tool/pages/cases/cases' });
-    },
-    go(url) {
-      uni.navigateTo({ url: url });
     },
     back() {
       // 「回府邸」语义优先：上一页是府邸才 smooth 返回，否则（深链直达/从别的页绕进来）一律 reLaunch 回府邸
@@ -213,8 +193,11 @@ export default {
 .lnote { display: block; font-size: 19rpx; color: #b0a184; line-height: 1.7; margin-top: 10rpx; }
 
 .btn { text-align: center; padding: 22rpx 0; border-radius: 14rpx; font-size: 30rpx; letter-spacing: 6rpx; }
-.btn.ghost { background: #fff; border: 1rpx solid #c9b48a; color: #8a4a26; }
+/* 课下只留 ghost 两枚（案卷阁 / 回府邸）：间距原先靠 .solid 的 margin 撑，现在自己带 */
+.btn.ghost { background: #fff; border: 1rpx solid #c9b48a; color: #8a4a26; margin-bottom: 16rpx; padding: 18rpx 0; }
 .btn.solid { background: #8a4a26; color: #fff8ea; border: 1rpx solid #8a4a26; margin-bottom: 16rpx; padding: 18rpx 0; }
 .bs-t { display: block; font-size: 30rpx; letter-spacing: 4rpx; }
 .bs-s { display: block; font-size: 20rpx; color: #e8d5b5; letter-spacing: 1rpx; margin-top: 6rpx; }
+/* ⚠️ .bs-s 的浅色是为实底按钮配的；白底 ghost 上直接用会浅到看不见，必须翻深色 */
+.btn.ghost .bs-s { color: #8a7a5e; }
 </style>

@@ -20,7 +20,7 @@ import { courseOf } from '../src/data/courses.js';
 import { C_LIUREN, C_BAZI, DEFAULT_COURSE } from '../src/data/course-ids.js';
 import { CURRICULUM_LIUREN } from '../src/data/liuren-course.js';
 import { CURRICULUM_DA } from '../src/data/liuren-da-course.js';
-import { prog, addExam, addDuty, dutyStat, dutyDailyLeft, dutyDailyCap, exams, resetCache } from '../src/store/progress.js';
+import { prog, addExam, addDuty, dutyStat, dutyDailyLeft, dutyDailyCap, exams, resetCache, lastCourse, setLastCourse } from '../src/store/progress.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -157,8 +157,23 @@ head('五、接线与文案');
 const SCH = R('src/pkg-school/pages/school/school.vue');
 const EXV = R('src/pkg-school/pages/exam/exam.vue');
 const DUV = R('src/pkg-school/pages/duty/duty.vue');
-A(SCH.indexOf("/pages/exam/exam?course=' + cid") >= 0, '书院「考选」带 course 进页（不带就回落八字）');
-A(SCH.indexOf("/pages/duty/duty?course=' + cid") >= 0, '书院「值房当班」带 course 进页');
+/* 2026-10-02 主人拍板：课下不再重复挂考选 / 值房 —— 府邸「书院」一级目录里已经有了。
+ * 但一级目录没有课程上下文，那两个入口不带 course，六壬学生点进去会拿到八字卷。
+ * 解法不是把按钮加回来，而是让三页共用「最近学的课」：学本事页切课时记下，
+ * 考选 / 值房不带 course 时回落到它。这里守的是这套回落，别回退成挂两个按钮。 */
+A(SCH.indexOf('/pages/exam/exam') < 0 && SCH.indexOf('/pages/duty/duty') < 0,
+  '书院课下不再重复挂考选 / 值房（一级目录已有）');
+A(EXV.indexOf('lastCourse()') >= 0 && DUV.indexOf('lastCourse()') >= 0,
+  '考选 / 值房不带 course 时认「最近学的课」（一级目录没上下文，不能发八字卷）');
+A(SCH.indexOf('setLastCourse') >= 0 && EXV.indexOf('setLastCourse') >= 0 && DUV.indexOf('setLastCourse') >= 0,
+  '三页切课都写回「最近学的课」');
+A(lastCourse() === DEFAULT_COURSE || lastCourse() === C_LIUREN,
+  '「最近学的课」只认已上线的课程', lastCourse());
+setLastCourse(C_LIUREN);
+A(lastCourse() === C_LIUREN, '切到六壬后记住了六壬');
+setLastCourse('nosuchcourse');
+A(lastCourse() === C_LIUREN, '写入未上线的课程 id 被忽略（不会把人送进空课）');
+setLastCourse(C_BAZI);
 A(EXV.indexOf('q.course') >= 0 && EXV.indexOf('switchC') >= 0 && EXV.indexOf('progOf') >= 0,
   '考选页：读链接课程 + 顶部可切换 + 按课程取进度');
 A(EXV.indexOf('addExam(this.hall, res, this.cid)') >= 0, '考选页：缴卷按课程记账');

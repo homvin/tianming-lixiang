@@ -53,7 +53,7 @@ export function clearAll() {
 /* ---------- 进度数据结构与段位 ---------- */
 import { RANKS } from '../data/ranks.js';
 import { creditOf } from '../logic/exam.js';
-import { courseOf, DEFAULT_COURSE } from '../data/courses.js';
+import { courseOf, openCourses, DEFAULT_COURSE } from '../data/courses.js';
 
 let cache = null;
 
@@ -91,7 +91,28 @@ export function ensure(x) {
    * 老存档没有这两个键，ensure 时补空壳，绝不丢旧值。 */
   if (!p.examsX || typeof p.examsX !== 'object') p.examsX = {};
   if (!p.dutyX || typeof p.dutyX !== 'object') p.dutyX = {};
+  /* 【2026-10-02】最近学的课。
+   * 存在理由：府邸「书院」一级目录的考选 / 值房入口不带课程参数（那里没有课程上下文），
+   * 而课下那两个快捷入口已按主人意思撤掉。没有这个记忆，六壬学生从一级目录点进去
+   * 拿的是八字卷——页面顶部虽有切换，但第一眼就考错了课。 */
+  if (typeof p.lastCourse !== 'string') p.lastCourse = '';
   return p;
+}
+
+/** 最近学的课（老存档没这个字段 → 回落默认课八字，零破坏） */
+export function lastCourse() {
+  const c = prog().lastCourse;
+  if (!c) return DEFAULT_COURSE;
+  return openCourses().some((x) => x.id === c) ? c : DEFAULT_COURSE;
+}
+
+/** 记下最近学的课（学本事页切课时写；只认已上线的课） */
+export function setLastCourse(courseId) {
+  const cid = courseId || DEFAULT_COURSE;
+  if (!openCourses().some((x) => x.id === cid)) return;
+  if (prog().lastCourse === cid) return;
+  prog().lastCourse = cid;
+  saveProg();
 }
 
 /** 某门课的考选账本（八字 → p.exams；其余 → p.examsX[课程id]） */
@@ -288,4 +309,4 @@ export function resetCache() {
 }
 
 export const STORAGE_KEY = KEY;
-export default { load, save, clearAll, prog, saveProg, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };
+export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };

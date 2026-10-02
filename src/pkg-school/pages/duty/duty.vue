@@ -79,7 +79,7 @@
 </template>
 
 <script>
-import { prog, saveProg, creditTotal, rankOf, repTotal, dutyStat, dutyDailyCap, dutyDailyLeft, addDuty } from '../../../store/progress.js';
+import { prog, saveProg, creditTotal, rankOf, repTotal, dutyStat, dutyDailyCap, dutyDailyLeft, addDuty, lastCourse, setLastCourse } from '../../../store/progress.js';
 import { attachProgress } from '../../../logic/quiz.js';
 import { mkRun, gradeRun, creditForFloor, unlocked } from '../../../logic/duty.js';
 import { progOf } from '../../../logic/lesson.js';
@@ -125,9 +125,11 @@ export default {
     canRun() { return this.left > 0; },
   },
   onLoad(q) {
-    // 课程可由链接带入（书院里点「值房当班」会带 course），拿不到就回落默认课
-    const want = (q && q.course) || DEFAULT_COURSE;
+    // 课程可由链接带入（带 course 的入口照旧）；不带就认「最近学的课」——
+    // 府邸书院一级目录没有课程上下文，六壬学生点进来不能派八字的差事。
+    const want = (q && q.course) || lastCourse();
     this.cid = openCourses().some((c) => c.id === want) ? want : DEFAULT_COURSE;
+    setLastCourse(this.cid);
     // 出师之前不许当班：书院入口已挡一道，这里再兜一次（防直接跳页）
     let ok = false;
     try { ok = unlocked(progOf(prog(), this.cid), this.cid); } catch (e) { ok = false; }
@@ -143,6 +145,7 @@ export default {
     switchC(id) {
       if (id === this.cid) return;
       this.cid = id;
+      setLastCourse(id);
       this.refresh();
     },
     refresh() {
