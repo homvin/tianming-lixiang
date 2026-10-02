@@ -30,7 +30,10 @@ function mkOpts(pool, ans, n) {
 }
 function dedupeQ(arr) {
   const seen = {}, out = [];
-  arr.forEach((t) => { if (!t || !t.q) return; const s = t.q + '||' + t.ans; if (seen[s]) return; seen[s] = 1; out.push(t); });
+  // 去重键只认题面 —— 带 ans 会放行「题面相同、答案不同」的题，
+  // 学生抽到哪版决定对错（2026-10-02 在大六壬 daDuanAnKeti 上实测到：
+  // 案74 同时产出「渉害」「见机」两版）。小六壬参数化题同理。
+  arr.forEach((t) => { if (!t || !t.q) return; const s = t.q; if (seen[s]) return; seen[s] = 1; out.push(t); });
   return out;
 }
 
@@ -263,7 +266,7 @@ function paramQ(key, n) {
     let t = null;
     try { t = f(); } catch (e) { t = null; }
     if (!t || !t.q || !t.opts || t.opts.indexOf(t.ans) < 0) continue;
-    const s = t.q + '||' + t.ans;
+    const s = t.q; // 只按题面去重（理由见 dedupeQ）
     if (seen[s]) continue;
     seen[s] = 1; out.push(t);
   }
