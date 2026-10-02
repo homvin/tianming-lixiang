@@ -192,10 +192,20 @@ A(KEX.indexOf('v-if="ans"') >= 0 && KEX.indexOf('ans.kindName') >= 0, '分科读
 A(KEX.indexOf('ans.fang') >= 0, '分科读法带方位指引');
 A(KEX.indexOf('v-for="g in palm"') >= 0 && KEX.indexOf('g.tag') >= 0, '掌诀六宫渲染并标步骤');
 A(KEX.indexOf('cur.god.alt') >= 0, '版本分歧如实标注（本门取哪一系、他家怎么说）');
-/* 2026-10-02 起课限次：重起一课改走 reKe（计一次额度），不再是直接 refresh。
- * 断言跟到新名字上，别因为改了入口名就把这条删了——按钮本身还在。 */
-A(KEX.indexOf('@tap="reKe"') >= 0 && KEX.indexOf('按此刻重新起一课') >= 0, '有「按此刻重新起一课」');
-scan('小六壬起课页（加厚版）', KEX);
+/* 2026-10-02 二改：起课页四段式重排（时辰 → 科普 → 测算 → 结果）。
+ * 「按此刻重新起一课」没了——进页不再自动起课，起课入口只剩测算卡里的
+ * 「起 一 课」（报三数 + 挑方向），断言跟到新入口上，别因为改名就把这条删了。 */
+A(KEX.indexOf('@tap="qiByNum"') >= 0 && KEX.indexOf('起 一 课') >= 0, '测算卡有「起 一 课」入口（报数 + 挑方向之后）');
+A(KEX.indexOf('v-model="n1"') >= 0 && KEX.indexOf('v-model="n3"') >= 0, '报三数的输入框都在');
+/* 科普卷轴（与学本事知识卡同一路数）：随机一宫、分屏、换一宫 */
+A(KEX.indexOf("from '../../../data/liuren-xiao-pedia.js'") >= 0 && KEX.indexOf('pediaOf') >= 0,
+  '科普卡走 liuren-xiao-pedia（各角度解释不新造断语）');
+A(KEX.indexOf('kpPages') >= 0 && KEX.indexOf('pediaPages') >= 0, '科普条目走 kpPages 分屏（一屏放不下就分屏）');
+A(KEX.indexOf('@tap="pediaSwap"') >= 0 && KEX.indexOf('@tap="pediaNext"') >= 0, '有「换一宫」与「下一屏」');
+A(KEX.indexOf('v-for="(it, i) in pediaItems"') >= 0, '科普条目渲染当前屏');
+/* 三卦速览：三个数各落一宫，逐宫解释 */
+A(KEX.indexOf('v-for="(t, i) in tri"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三卦逐宫解释');
+scan('小六壬起课页（四段式）', KEX);
 
 console.log('\n----------------------------------------');
 if (bad === 0) console.log('小六壬问事分科验收全绿：' + n + ' 条断言');

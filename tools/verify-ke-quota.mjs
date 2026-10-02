@@ -2,10 +2,13 @@
  * 六壬起课 · 每日次数与官声解锁校验（2026-10-02 主人定：起课也限次，超出的用官声换）
  *
  * 守四件事：
- *   ① 免费次数：小六壬 6 次 / 大六壬 3 次，两本账互不串。
+ *   ① 免费次数：小六壬 2 次（2026-10-02 主人改：一天测 2 次）/ 大六壬 3 次，两本账互不串。
  *   ② 超出之后：官声够就扣 10 换一次，不够就老老实实拦住（并报出差多少）。
- *   ③ **只计「起一课」的动作**——大六壬页里翻日子、换时辰、换月将调的还是同一课，
- *      一翻就扣次数会把人赶走。这条最容易被后人改坏，断言盯死了 refresh 里不许出现计数。
+ *   ③ **只计「起一课」的动作**——小六壬页进页不再自动起课（2026-10-02 二改），
+ *      点「起一课」才算；大六壬页进页起一课计一次，
+ *      翻日子、换时辰、换月将调的还是同一课，一翻就扣次数会把人赶走。
+ *      这条最容易被后人改坏，断言盯死了大六壬 refresh 里不许出现计数、
+ *      小六壬 onLoad 里不许出现计数。
  *   ④ 合规：只写「以官声换」，绝不出现钱 / 付费 / 购买 / 会员。
  */
 
@@ -31,9 +34,8 @@ const scan = makeScan(A);
 
 /* ---------------- 一、常量与文案 ---------------- */
 head('一、次数与定价');
-A(KE_DAILY.xiao === 6 && KE_DAILY.da === 3, '每日免费：小六壬 6 次 / 大六壬 3 次', KE_DAILY.xiao + ' / ' + KE_DAILY.da);
+A(KE_DAILY.xiao === 2 && KE_DAILY.da === 3, '每日免费：小六壬 2 次（2026-10-02 主人改）/ 大六壬 3 次', KE_DAILY.xiao + ' / ' + KE_DAILY.da);
 A(KE_COST === 10, '超出一次 10 官声（≈ 一课的量）', String(KE_COST));
-A(KE_DAILY.xiao > KE_DAILY.da, '小六壬是大众入口，次数给得比大六壬多');
 const ALL_COPY = [KE_COPY.left(3), KE_COPY.used, KE_COPY.payBtn(KE_COST),
   KE_COPY.lack(5), KE_COPY.paid(KE_COST), KE_COPY.hint].join(' ');
 const MONEY = ['付费', '购买', '充值', '会员', '人民币', 'VIP', 'vip'];
@@ -44,14 +46,14 @@ scan('起课次数全部对外文案', ALL_COPY);
 /* ---------------- 二、逻辑层 ---------------- */
 head('二、次数与官声');
 resetCache();
-A(keStat('xiao').left === KE_DAILY.xiao, '初始：小六壬今日 6 次', String(keStat('xiao').left));
+A(keStat('xiao').left === KE_DAILY.xiao, '初始：小六壬今日 ' + KE_DAILY.xiao + ' 次', String(keStat('xiao').left));
 for (let i = 0; i < KE_DAILY.xiao; i++) {
   const r = keTake('xiao');
-  if (!r.ok || r.paid !== 0) { A(false, '第 ' + (i + 1) + ' 次应当免费起成', JSON.stringify(r)); }
+  if (!r.ok || r.paid !== 0) { A(false, '第 ' + (i + 1) + ' 次应当免费测成', JSON.stringify(r)); }
 }
-A(keStat('xiao').left === 0 && keStat('xiao').used === 6, '六次用完', 'used=' + keStat('xiao').used);
+A(keStat('xiao').left === 0 && keStat('xiao').used === KE_DAILY.xiao, KE_DAILY.xiao + ' 次用完', 'used=' + keStat('xiao').used);
 const over1 = keTake('xiao');
-A(!over1.ok && over1.lack === 0, '第七次：免费额度用完（可以拿官声换）');
+A(!over1.ok && over1.lack === 0, '免费额度用完之后：拦住（可以拿官声换）');
 A(keStat('da').left === KE_DAILY.da, '大六壬的次数不受小六壬影响（两本账）', String(keStat('da').left));
 
 A(creditTotal() === 0, '还没挣官声', String(creditTotal()));
@@ -80,9 +82,8 @@ const KEX = R('src/pkg-tool/pages/kex/kex.vue');
 const KEV = R('src/pkg-tool/pages/ke/ke.vue');
 A(KEX.indexOf("keTake('xiao'") >= 0, '小六壬页走小六壬的额度');
 A(KEV.indexOf("keTake('da'") >= 0, '大六壬页走大六壬的额度');
-A(KEX.indexOf('reKe') >= 0 && KEX.indexOf('@tap="reKe"') >= 0, '「按此刻重新起一课」改走计次入口');
-A(KEX.indexOf('qiByNum()') >= 0 && /qiByNum\(\)\s*\{[\s\S]{0,200}?this\.take\(\)/.test(KEX),
-  '变通取数也计次（那也是起一课）');
+A(KEX.indexOf('qiByNum()') >= 0 && /qiByNum\(\)\s*\{[\s\S]{0,120}?this\.take\(\)/.test(KEX),
+  '「起一课」计次（那也是起一课）');
 A(KEX.indexOf('@tap="payOnce"') >= 0 && KEV.indexOf('@tap="payOnce"') >= 0, '两页都有「以官声换一次」');
 A(KEX.indexOf('qbar') >= 0 && KEV.indexOf('qbar') >= 0, '两页都显示今日余次');
 /* 「换一次」按钮必须按**官声余额**决定显不显：
@@ -90,8 +91,19 @@ A(KEX.indexOf('qbar') >= 0 && KEV.indexOf('qbar') >= 0, '两页都显示今日�
  * 只信 r.lack 会给身无分文的人摆一个点了必失败的按钮（2026-10-02 实测抓到过）。 */
 A(KEX.indexOf('KE_COST - this.credit') >= 0 && KEV.indexOf('KE_COST - this.credit') >= 0,
   '两页都用官声余额判定「换一次」按钮（不只看 lack）');
+/* 2026-10-02 二改：小六壬进页不再自动起课 → onLoad 方法体里不得出现计次（keTake / this.take） */
+const onLoadBody = (() => {
+  const i = KEX.indexOf('onLoad() {');
+  if (i < 0) return '';
+  const j = KEX.indexOf('\n  },', i);
+  return KEX.slice(i, j > 0 ? j : i + 800);
+})();
+A(onLoadBody.length > 0 && onLoadBody.indexOf('keTake') < 0 && onLoadBody.indexOf('this.take(') < 0,
+  '小六壬 onLoad 不计次（进页不起课就不占当日次数，只展示额度）');
+A(KEX.indexOf('initQuota') >= 0 && KEX.indexOf("keStat('xiao')") >= 0,
+  '进页只读 keStat 展示余次（只读不扣）');
 
-/* 最关键的一条：调把手不许计次 */
+/* 最关键的一条：大六壬调把手不许计次 */
 const methodsSrc = KEV.slice(KEV.indexOf('  methods: {'));
 const bodyOf = (name) => {
   const i = methodsSrc.indexOf('    ' + name + '(');

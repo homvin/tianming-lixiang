@@ -185,8 +185,12 @@ A(HOME.indexOf('// #ifdef H5') >= 0 && /showKe\s*=\s*false/.test(HOME) && /showK
   '观象起课入口：小程序端不挂（条件编译）');
 A(KEX.indexOf('// #ifdef H5') >= 0 && /show\s*=\s*false/.test(KEX) && /show\s*=\s*true/.test(KEX),
   '小六壬起课页：小程序端整块不渲染');
-A(KEX.indexOf('qiKeBySolar') >= 0 && KEX.indexOf('qiKeByNums') >= 0, '小六壬页两种起法都接上了');
-A(KEX.indexOf('非正统起法') >= 0 || KEX.indexOf('变通取数法') >= 0, '变通报数仍标注非正统');
+/* 2026-10-02 二改（主人定四段式）：起课页进页不再自动起正统课，
+ * 报三数起课是唯一入口。断言反转为「只接报数 + 不接时辰起课」。 */
+A(KEX.indexOf('qiKeByNums') >= 0 && KEX.indexOf('qiKeBySolar') < 0,
+  '小六壬页只接报数起课（进页不起正统课，起课入口只剩测算卡里的「起一课」）');
+A(KEX.indexOf('古法以农历月、日、时起数') >= 0,
+  '报数起课仍如实对照古法出处（民间通行用法，不假托正统）');
 A(KEX.indexOf('stepsDesc') < 0, 'kex 页不得渲染 stepsDesc（{i,t} 数组渲染成文本会打出原始 JSON，2026-10-01 主人报过）');
 A(R('src/logic/liuren.js').indexOf('stepsDesc') < 0, '小六壬返回结构不得再带 stepsDesc 数组字段（名字像字符串，谁接谁踩）');
 const SCH_BACK = SCH.indexOf('reLaunch({ url: \'/pages/home/home\' })') >= 0 && SCH.indexOf('prev.route') >= 0;
