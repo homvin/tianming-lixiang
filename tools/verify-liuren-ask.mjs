@@ -201,6 +201,12 @@ A(KEX.indexOf('@tap="again"') >= 0, '「再测一桩」入口还在（挪到结�
 A(KEX.indexOf('ans.kindName + \' · 这 一 课 怎 么 读\'') >= 0 && KEX.indexOf('落 宫 · 这 一 课') >= 0,
   '落宫与分科融合成一张卡（标题随挑科切换）');
 A(KEX.indexOf('class="ansbody"') >= 0, '融合卡里分科读法左对齐成块');
+/* 2026-10-02 主人：「免责说明也太多了，留一个就好」——原先卡内两段（ans.src/ans.disclaimer）
+ * 加末尾两段（cur.src/cur.disclaimer）共四段，说的都是同一件事。
+ * 现只留末尾一段（出处 + 免责合并渲染），卡内不再出现。 */
+A(KEX.indexOf('ans.src') < 0 && KEX.indexOf('ans.disclaimer') < 0, '分科读法卡内不再渲染免责小字');
+A(KEX.indexOf('{{ cur.src }}{{ cur.disclaimer }}') >= 0 && KEX.split('class="disc"').length - 1 === 1
+  && KEX.indexOf('class="src"') < 0, '免责全页只剩末尾一段（出处与免责合并渲染）');
 A(KEX.indexOf('cur.god.alt') >= 0, '版本分歧如实标注（本门取哪一系、他家怎么说）');
 /* 2026-10-02 二改：起课页四段式重排（时辰 → 科普 → 测算 → 结果）。
  * 「按此刻重新起一课」没了——进页不再自动起课，起课入口只剩测算卡里的

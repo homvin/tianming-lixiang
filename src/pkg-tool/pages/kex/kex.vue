@@ -118,8 +118,6 @@
             <text class="afl">方位</text>
             <text class="afv">{{ ans.fang }}</text>
           </view>
-          <text class="asrc">{{ ans.src }}</text>
-          <text class="adisc">{{ ans.disclaimer }}</text>
         </view>
         <block v-else>
           <text class="gduan">{{ cur.god.duan }}</text>
@@ -131,8 +129,9 @@
         </block>
       </view>
 
-      <text class="src">{{ cur.src }}</text>
-      <text class="disc">{{ cur.disclaimer }}</text>
+      <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好；
+           原先卡内两段 + 末尾两段共四段，说的都是同一件事） -->
+      <text class="disc">{{ cur.src }}{{ cur.disclaimer }}</text>
       <text class="reg" @tap="again">再 测 一 桩</text>
     </block>
 
@@ -424,13 +423,10 @@ export default {
   background: #fff; border: 1rpx dashed #c9b48a; border-radius: 10rpx; }
 .afl { flex: 0 0 auto; font-size: 20rpx; color: #a08a5c; margin-right: 14rpx; }
 .afv { flex: 1; font-size: 24rpx; font-weight: 600; color: #8a4a26; }
-.asrc { display: block; font-size: 18rpx; color: #a08a5c; line-height: 1.7; margin-top: 12rpx; }
-.adisc { display: block; font-size: 18rpx; color: #9a8a68; line-height: 1.7; margin-top: 6rpx; }
 
 /* 再测一桩（原在三步演算卡里，2026-10-02 演算卡删后挪到结果区末尾） */
 .reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin: 10rpx 4rpx; }
 
-.src { display: block; font-size: 19rpx; color: #a08a5c; line-height: 1.8; margin: 6rpx 4rpx; }
 .disc { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.8; margin: 4rpx 4rpx 10rpx; }
 
 .btn { text-align: center; padding: 22rpx 0; border-radius: 14rpx; font-size: 30rpx; letter-spacing: 6rpx; margin-top: 8rpx; }
