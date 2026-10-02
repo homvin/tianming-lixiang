@@ -25,6 +25,17 @@
       <text v-if="lock" class="kh-note">照第 {{ lock.no }} 案起课：日干支 {{ lock.gan }}{{ lock.zhi }}、月将 {{ lock.yj }}、占时 {{ lock.zs }} 依案锁定。改时辰月将可随手试试。</text>
       <text v-else class="kh-note">{{ guide }}</text>
 
+      <!-- 今日次数（进页计一次；页面里调把手不再计） -->
+      <view class="qbar">
+        <text class="qb-t">{{ quotaWord }}</text>
+        <text class="qb-s">官声 {{ credit }}</text>
+      </view>
+      <view v-if="blocked" class="card stop">
+        <text class="st-t">今日起满了</text>
+        <text class="st-s">{{ stopWord }}</text>
+        <view v-if="canPay" class="btn pay" @tap="payOnce">{{ payBtn }}</view>
+      </view>
+
       <!-- 三传 -->
       <view class="card">
         <text class="ct">三 传</text>
@@ -146,6 +157,8 @@ import { DA_GUIDE } from '../../../data/liuren-da-copy.js';
 import { courseLng } from '../../../store/course.js';
 import { C_LIUREN } from '../../../data/course-ids.js';
 import { ZHI, ZHI_IDX } from '../../../data/liuren-da-base.js';
+import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
+import { keTake, creditTotal } from '../../../store/progress.js';
 
 // 起课属课式展示，小程序端不上（H5 才渲染）。条件编译注释对 JS 生效。
 let show = false;
@@ -167,6 +180,14 @@ export default {
       hourIdx: -1,       // -1 = 按真太阳时自动
       yjIdx: -1,         // -1 = 按中气自动定月将
       lock: null,        // 照案起课：{ no, gan, zhi, yj, zs }，来自案卷阁
+      // 今日次数（2026-10-02）：大六壬只在**进页**计一次——
+      // 页面里翻日子、换时辰、换月将调的还是同一课，一翻就扣次数会把人赶走。
+      credit: 0,
+      blocked: false,
+      canPay: false,
+      quotaWord: '',
+      stopWord: '',
+      payBtn: KE_COPY.payBtn(KE_COST),
     };
   },
   onLoad(q) {
@@ -188,9 +209,31 @@ export default {
       this.yjIdx = o.yj && ZHI_IDX[o.yj] !== undefined ? ZHI_IDX[o.yj] : -1;
       this.hourIdx = o.zs && ZHI_IDX[o.zs] !== undefined ? ZHI_IDX[o.zs] : -1;
     }
-    this.refresh();
+    this.take();
+    if (!this.blocked) this.refresh();
   },
   methods: {
+    /* 进页计一次。调把手（shiftDay / setHour / setYueJiang / reset）不经过这里。 */
+    take(pay) {
+      const r = keTake('da', pay);
+      this.credit = creditTotal();
+      this.quotaWord = r.q.left > 0 ? KE_COPY.left(r.q.left) : '今日免费次数已用完';
+      this.blocked = !r.ok;
+      /* 同小六壬页：差多少按官声余额算，不能只信 r.lack（不带 pay 时它恒为 0） */
+      const lack = Math.max(0, KE_COST - this.credit);
+      this.canPay = !r.ok && lack === 0;
+      this.stopWord = lack > 0 ? KE_COPY.lack(lack) : KE_COPY.used;
+      if (!r.ok) {
+        uni.showToast({ title: this.stopWord, icon: 'none', duration: 2400 });
+        return false;
+      }
+      if (r.paid > 0) uni.showToast({ title: KE_COPY.paid(r.paid), icon: 'none', duration: 2000 });
+      return true;
+    },
+    payOnce() {
+      if (!this.take(true)) return;
+      this.refresh();
+    },
     refresh() {
       if (!this.show) return;
       const y = this.d.getFullYear();
@@ -319,4 +362,14 @@ export default {
 
 .btn { text-align: center; padding: 22rpx 0; border-radius: 14rpx; font-size: 30rpx; letter-spacing: 6rpx; margin-top: 8rpx; }
 .btn.ghost { background: #fff; border: 1rpx solid #c9b48a; color: #8a4a26; }
+
+/* 今日次数条 + 用完之后的说明卡（2026-10-02） */
+.qbar { display: flex; align-items: baseline; justify-content: space-between; padding: 10rpx 14rpx;
+  background: #f7efdd; border: 1rpx solid #ead9b8; border-radius: 12rpx; margin-bottom: 16rpx; }
+.qb-t { font-size: 21rpx; color: #8a4a26; }
+.qb-s { font-size: 21rpx; color: #a5947a; }
+.card.stop { text-align: center; }
+.st-t { display: block; font-size: 30rpx; font-weight: 600; color: #4a3c28; letter-spacing: 4rpx; margin-bottom: 10rpx; }
+.st-s { display: block; font-size: 22rpx; color: #7c7059; line-height: 1.7; }
+.btn.pay { background: #8a4a26; color: #fff8ea; border: 1rpx solid #8a4a26; margin-top: 16rpx; letter-spacing: 2rpx; }
 </style>

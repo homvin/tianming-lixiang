@@ -54,6 +54,8 @@ export function clearAll() {
 import { RANKS } from '../data/ranks.js';
 import { creditOf } from '../logic/exam.js';
 import { courseOf, openCourses, DEFAULT_COURSE } from '../data/courses.js';
+import { TRUE_COST } from '../data/true-unlock.js';
+import { KE_DAILY, KE_COST } from '../logic/ke-quota.js';
 
 let cache = null;
 
@@ -96,7 +98,81 @@ export function ensure(x) {
    * 而课下那两个快捷入口已按主人意思撤掉。没有这个记忆，六壬学生从一级目录点进去
    * 拿的是八字卷——页面顶部虽有切换，但第一眼就考错了课。 */
   if (typeof p.lastCourse !== 'string') p.lastCourse = '';
+  /* 【2026-10-02】盘中真意的解锁记录 { at, cost }。按人记，不按盘记——
+   * 换过一次就一直在，换个盘重排也不用再付一次。老存档没有这个键 → 未解锁。 */
+  if (!p.trueUnlock || typeof p.trueUnlock !== 'object') p.trueUnlock = {};
+  /* 【2026-10-02】六壬起课每日次数 { date, xiao, da }。跨日自动清零（读的时候判日期）。 */
+  if (!p.keQ || typeof p.keQ !== 'object') p.keQ = { date: '', xiao: 0, da: 0 };
   return p;
+}
+
+/* ---------- 六壬起课 · 每日次数与官声解锁 ----------
+ * 口径见 src/logic/ke-quota.js 顶部注释：只计「起一课」的动作，页面里调把手不计数。 */
+function keBox() {
+  const p = prog();
+  const q = p.keQ;
+  const t = todayStr();
+  if (q.date !== t) { q.date = t; q.xiao = 0; q.da = 0; }
+  if (typeof q.xiao !== 'number') q.xiao = 0;
+  if (typeof q.da !== 'number') q.da = 0;
+  return q;
+}
+
+/** 今日起课额度（kind: 'xiao' | 'da'） */
+export function keStat(kind) {
+  const k = kind === 'da' ? 'da' : 'xiao';
+  const q = keBox();
+  const limit = Number(KE_DAILY[k]) || 0;
+  const used = q[k] || 0;
+  return { kind: k, date: q.date, used: used, limit: limit, left: Math.max(0, limit - used), free: used < limit };
+}
+
+/**
+ * 起一课，计一次。
+ * @param {'xiao'|'da'} kind
+ * @param {boolean} [pay] true = 免费次数用完后仍要起，改用官声换（默认 false：只走免费额度）
+ * @returns {{ok:boolean, paid:number, lack:number, q:object}}
+ *   ok=false 且 lack>0 → 官声也不够；ok=false 且 lack=0 → 只是免费次数用完、可以换。
+ */
+export function keTake(kind, pay) {
+  const k = kind === 'da' ? 'da' : 'xiao';
+  const q = keBox();
+  const limit = Number(KE_DAILY[k]) || 0;
+  if ((q[k] || 0) < limit) {
+    q[k] = (q[k] || 0) + 1;
+    saveProg();
+    return { ok: true, paid: 0, lack: 0, q: keStat(k) };
+  }
+  const st = keStat(k);
+  if (!pay) return { ok: false, paid: 0, lack: 0, q: st };
+  const rep = repTotal();
+  const cost = Number(KE_COST) || 10;
+  if (rep < cost) return { ok: false, paid: 0, lack: cost - rep, q: st };
+  addCredit(-cost);
+  q[k] = (q[k] || 0) + 1;
+  saveProg();
+  return { ok: true, paid: cost, lack: 0, q: keStat(k) };
+}
+
+/** 盘中真意是否已用官声换开（十章全开） */
+export function trueUnlocked() {
+  return !!(prog().trueUnlock && prog().trueUnlock.at);
+}
+
+/**
+ * 以官声换开盘中真意十章。官声不够则不动账。
+ * @param {number} [cost] 默认取 TRUE_COST
+ * @returns {{ok:boolean, paid:number, lack:number, already:boolean}}
+ */
+export function unlockTruesight(cost) {
+  const c = Number(cost) > 0 ? Number(cost) : TRUE_COST;
+  if (trueUnlocked()) return { ok: true, paid: 0, lack: 0, already: true };
+  const rep = repTotal();
+  if (rep < c) return { ok: false, paid: 0, lack: c - rep, already: false };
+  addCredit(-c);
+  prog().trueUnlock = { at: todayStr(), cost: c };
+  saveProg();
+  return { ok: true, paid: c, lack: 0, already: false };
 }
 
 /** 最近学的课（老存档没这个字段 → 回落默认课八字，零破坏） */
@@ -219,18 +295,24 @@ export function examStat(hall, courseId) {
  */
 export function addExam(hall, res, courseId) {
   const box = examBox(courseId);
-  const old = box[hall] || { tries: 0, passed: false, best: 0 };
+  const old = box[hall] || { tries: 0, passed: false, best: 0, cd: '' };
   const before = examStat(hall, courseId);
   const tries = (old.tries || 0) + 1;
   const passed = !!res.passed || !!old.passed;
   const best = Math.max(old.best || 0, res.right || 0);
   const firstPass = !!res.passed && !before.passed;
-  // 只有「通过」才发官声；第几次过，就按第几档
-  const gain = res.passed ? creditOf(tries) : 0;
-  box[hall] = { tries: tries, passed: passed, best: best };
+  /* 【2026-10-02】同一章、同一天只发一次官声（重考照考、进度照记，只是不再发钱）。
+   * 存在理由：官声能换解盘之后，考选重考就成了印钞机——第三次起固定 10 官声、
+   * 无每日上限，刷二十题换十点再去换解盘，系统自己把自己刷崩。
+   * 口径与值房一致（按日计）：当日已发过 → gain = 0，但 tries/best/passed 照常更新。 */
+  const today = todayStr();
+  const paidToday = old.cd === today;
+  const gain = res.passed && !paidToday ? creditOf(tries) : 0;
+  const dayDone = !!res.passed && paidToday;
+  box[hall] = { tries: tries, passed: passed, best: best, cd: gain ? today : (old.cd || '') };
   if (gain) addCredit(gain);
   saveProg();
-  return { gain: gain, tries: tries, passed: passed, best: best, firstPass: firstPass };
+  return { gain: gain, tries: tries, passed: passed, best: best, firstPass: firstPass, dayDone: dayDone };
 }
 
 /** 已通课程数（三十六课） */
@@ -309,4 +391,4 @@ export function resetCache() {
 }
 
 export const STORAGE_KEY = KEY;
-export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };
+export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, trueUnlocked, unlockTruesight, keStat, keTake, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };

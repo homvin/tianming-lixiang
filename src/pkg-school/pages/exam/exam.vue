@@ -85,7 +85,8 @@
         <text class="r-title">{{ res.passed ? '及 第' : '未 第' }}</text>
         <text class="r-big">{{ res.right }} <text class="r-unit">/ {{ res.total }}</text></text>
         <text class="r-rate">答对 {{ res.rate }}% · 及第线 80%</text>
-        <text v-if="res.passed" class="r-credit">官声 +{{ gain }}</text>
+        <text v-if="res.passed && gain > 0" class="r-credit">官声 +{{ gain }}</text>
+        <text v-else-if="res.passed" class="r-tip">这一章今日的官声已记过了，明日再考还能再记一次。</text>
         <text v-else class="r-tip">还差 {{ res.pass - res.right }} 题。考不过不扣什么，回炉再考便是。</text>
         <view v-if="rankUp" class="r-up">晋秩：{{ rankUp.from }} → {{ rankUp.to }}</view>
       </view>
@@ -266,7 +267,11 @@ export default {
       this.credit = afterRep;
       this.wrongList = res.wrong.slice(0, 5).map((i) => this.qs[i]).filter(Boolean);
       this.mode = 'done';
-      uni.showToast({ title: res.passed ? '及第 · 官声 +' + r.gain : '未第 · 再考无妨', icon: 'none', duration: 2000 });
+      /* 当日第二次考过：官声不发（防刷），话要说明白，不然学生以为记漏了 */
+      const word = !res.passed
+        ? '未第 · 再考无妨'
+        : (r.gain > 0 ? '及第 · 官声 +' + r.gain : '及第 · 今日官声已记过，明日再考仍有');
+      uni.showToast({ title: word, icon: 'none', duration: 2000 });
     },
     retake() {
       this.start(this.hall);

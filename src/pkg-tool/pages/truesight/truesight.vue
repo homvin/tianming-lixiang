@@ -259,11 +259,24 @@
         </view>
       </block>
 
-      <!-- 未生成：这里不是付费墙，只是报告还没算出来 -->
-      <view v-if="!canView" class="card lock">
+      <!-- ① 报告压根没生成（没命籍 / 算不出来）：这不是墙，是还没东西 -->
+      <view v-if="!report || !report.ready" class="card lock">
         <view class="lockic">📖</view>
         <view class="lockt">本报告还没生成</view>
         <view class="locks">{{ report && report.lockText ? report.lockText : '先去「命籍」录入生辰，出来之后这里自动有。' }}</view>
+      </view>
+
+      <!-- ② 报告有，但还没换开：七章待换（以官声换，不用钱） -->
+      <view v-else-if="!unlocked" class="card lock">
+        <view class="lockic">📖</view>
+        <view class="lockt">{{ lockTitle }}</view>
+        <view class="locks">{{ lockSub }}</view>
+        <view class="btn unlock" @tap="unlock">{{ lockBtn }}</view>
+        <text v-if="!enough" class="locklack">{{ lockLack }}</text>
+        <text v-else class="lockhave">现有官声 {{ credit }}</text>
+      </view>
+      <view v-else class="card opened">
+        <text class="opt">{{ openedTag }} · 官声 {{ credit }}</text>
       </view>
 
       <text class="mini bottom">{{ report.disclaimer }}</text>
@@ -274,7 +287,8 @@
 <script>
 import { getChart } from '../../../store/session.js';
 import { truesightReport, pillarsStr, W5 } from '../../../logic/chart-view.js';
-import { load, save } from '../../../store/progress.js';
+import { load, save, creditTotal, trueUnlocked, unlockTruesight } from '../../../store/progress.js';
+import { TRUE_COST, TRUE_COPY } from '../../../data/true-unlock.js';
 
 export default {
   data() {
@@ -282,6 +296,18 @@ export default {
       chart: null,
       report: null,
       err: '',
+      /* 解锁态与官声都在这里存一份，不在 computed 里现算：
+       * computed 依赖响应式数据，而 trueUnlocked() / creditTotal() 读的是存储层缓存，
+       * 换完之后视图不会自己重算 → 由 build() 与 unlock() 手动刷新。 */
+      unlocked: false,
+      credit: 0,
+      cost: TRUE_COST,
+      lack: 0,
+      lockTitle: TRUE_COPY.title,
+      lockSub: TRUE_COPY.sub,
+      lockBtn: TRUE_COPY.btn(TRUE_COST),
+      lockLack: '',
+      openedTag: TRUE_COPY.opened,
     };
   },
   onLoad() { this.build(); },
@@ -291,8 +317,11 @@ export default {
     gender() { return this.chart ? (this.chart.gender === 1 ? '乾造' : '坤造') : ''; },
     level() { return this.chart && this.chart.strength ? this.chart.strength.level : ''; },
     yongWx() { return this.chart && this.chart.yong ? this.chart.yong.yongWx : ''; },
-    /** 付费会员体系已移除：报告全文对所有用户开放，不再有"免费速览/解锁全版"之分 */
-    canView() { return !!this.report && !!this.report.ready; },
+    /* 2026-10-02：付费会员体系早已移除，但关卡位留了下来，改用官声换。
+     * 免费速览三章（壹/叁/伍）永远开着，其余七章要以官声换开——
+     * 官声是学出来的，与钱无关，这也是当初敢留关卡的原因。 */
+    canView() { return !!this.report && !!this.report.ready && this.unlocked; },
+    enough() { return this.credit >= this.cost; },
     order() { return this.report && this.report.order ? this.report.order : []; },
     careerTrades() {
       if (!this.report || !this.report.career) return [];
@@ -306,6 +335,10 @@ export default {
   methods: {
     build() {
       this.chart = getChart();
+      this.unlocked = trueUnlocked();
+      this.credit = creditTotal();
+      this.lack = Math.max(0, this.cost - this.credit);
+      this.lockLack = TRUE_COPY.lack(this.lack);
       if (!this.chart) { this.report = null; return; }
       /* 渲染期安全壳：报告若出意外只降级本页面，不拖成死页 */
       try {
@@ -319,6 +352,31 @@ export default {
     },
     wxColor(wx) { return (W5 && W5[wx]) || '#8a7a5e'; },
     goChart() { uni.navigateTo({ url: '/pages/chart/chart' }); },
+    /* 以官声换开十章。换之前先问一句——两百官声不是小数目，手滑点掉会心疼。
+     * ⚠️ 文案绝不提钱：官声是学出来的（详见 data/true-unlock.js 顶部的红线说明）。 */
+    unlock() {
+      if (this.unlocked) return;
+      if (!this.enough) {
+        uni.showToast({ title: this.lockLack, icon: 'none', duration: 2400 });
+        return;
+      }
+      uni.showModal({
+        title: '以官声换全本',
+        content: TRUE_COPY.confirm(this.cost),
+        confirmText: '换',
+        cancelText: '再想想',
+        success: (r) => {
+          if (!r.confirm) return;
+          const res = unlockTruesight(this.cost);
+          if (!res.ok) { uni.showToast({ title: this.lockLack, icon: 'none', duration: 2400 }); return; }
+          // 手动刷新：存储层的解锁态不是响应式的，不等 build()
+          this.unlocked = true;
+          this.credit = creditTotal();
+          this.lack = 0;
+          uni.showToast({ title: TRUE_COPY.done(res.paid), icon: 'none', duration: 2400 });
+        },
+      });
+    },
   },
 };
 </script>
@@ -381,6 +439,10 @@ export default {
 .locks { font-size: 23rpx; color: #7c7059; line-height: 1.7; margin-bottom: 18rpx; }
 .btn { text-align: center; padding: 20rpx 0; border-radius: 14rpx; font-size: 28rpx; letter-spacing: 4rpx; }
 .btn.unlock { background: #8a4a26; color: #fff; }
+.locklack { display: block; font-size: 21rpx; color: #b4552d; margin-top: 14rpx; line-height: 1.6; }
+.lockhave { display: block; font-size: 21rpx; color: #a5947a; margin-top: 14rpx; }
+.opened { text-align: center; }
+.opt { font-size: 22rpx; color: #4a7c3f; letter-spacing: 2rpx; }
 .mini { display: block; text-align: center; font-size: 20rpx; color: #b0a184; margin-top: 12rpx; line-height: 1.6; }
 .mini.bottom { margin-top: 20rpx; }
 </style>

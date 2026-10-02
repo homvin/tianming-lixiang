@@ -20,6 +20,18 @@
     </view>
     <text class="kh-note">{{ guide }}</text>
 
+    <!-- 今日次数（2026-10-02 主人定：起课限次，超出的以官声换）
+         免费次数用完且官声也不够时，整块换成一张说明卡，不留空页。 -->
+    <view class="qbar">
+      <text class="qb-t">{{ quotaWord }}</text>
+      <text class="qb-s">官声 {{ credit }}</text>
+    </view>
+    <view v-if="blocked" class="card stop">
+      <text class="st-t">今日起满了</text>
+      <text class="st-s">{{ stopWord }}</text>
+      <view v-if="canPay" class="btn pay" @tap="payOnce">{{ payBtn }}</view>
+    </view>
+
     <block v-if="cur">
       <!-- ① 问什么事：先定科，再读课 -->
       <view class="card">
@@ -90,7 +102,7 @@
           <text class="stn">{{ s.i }}</text>
           <text class="stt">{{ s.from }} → {{ s.to }}（{{ s.note }}）</text>
         </view>
-        <text class="reg" @tap="refresh">按此刻重新起一课</text>
+        <text class="reg" @tap="reKe">按此刻重新起一课</text>
       </view>
 
       <!-- 变通取数 -->
@@ -143,6 +155,8 @@ import { godImg } from '../../../data/liuren-gods-img.js';
 const godImg = () => '';
 // #endif
 import { C_LIUREN } from '../../../data/course-ids.js';
+import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
+import { keTake, creditTotal } from '../../../store/progress.js';
 
 // 起课属课式展示，小程序端不上（H5 才渲染）。条件编译注释对 JS 生效。
 let show = false;
@@ -166,6 +180,13 @@ export default {
       dateStr: '',
       n1: '', n2: '', n3: '',
       guide: '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。',
+      // 今日起课额度：模板只能读 data，存储层的现算函数模板够不着
+      credit: 0,
+      blocked: false,
+      canPay: false,
+      quotaWord: '',
+      stopWord: '',
+      payBtn: KE_COPY.payBtn(KE_COST),
     };
   },
   computed: {
@@ -198,10 +219,41 @@ export default {
       setTimeout(() => { uni.reLaunch({ url: '/pages/home/home' }); }, 900);
       return;
     }
-    this.refresh();
+    this.take();
+    if (!this.blocked) this.refresh();
   },
   methods: {
     godImg,
+    /* 起一课，计一次额度。返回 false = 这次起不成（已提示过）。
+     * ⚠️ 只在这里计次数：调把手（换科、看掌诀、切变通）不算新的课。 */
+    take(pay) {
+      const r = keTake('xiao', pay);
+      this.credit = creditTotal();
+      this.quotaWord = r.q.left > 0 ? KE_COPY.left(r.q.left) : '今日免费次数已用完';
+      this.blocked = !r.ok;
+      /* ⚠️ 差多少要按**官声余额**算，不能只信 r.lack：
+       * 不带 pay 调 keTake 时它返回 lack=0（意思是"免费次数用完、可以换"），
+       * 并不代表真换得起。照 r.lack 判定会给身无分文的人摆一个点了必失败的按钮。 */
+      const lack = Math.max(0, KE_COST - this.credit);
+      this.canPay = !r.ok && lack === 0;
+      this.stopWord = lack > 0 ? KE_COPY.lack(lack) : KE_COPY.used;
+      if (!r.ok) {
+        uni.showToast({ title: this.stopWord, icon: 'none', duration: 2400 });
+        return false;
+      }
+      if (r.paid > 0) uni.showToast({ title: KE_COPY.paid(r.paid), icon: 'none', duration: 2000 });
+      return true;
+    },
+    /** 「按此刻重新起一课」：明确是再起一课，所以要计次 */
+    reKe() {
+      if (!this.take()) return;
+      this.refresh();
+    },
+    /** 免费次数用完后，以官声换一次 */
+    payOnce() {
+      if (!this.take(true)) return;
+      this.refresh();
+    },
     refresh() {
       if (!this.show) return;
       const now = new Date();
@@ -234,6 +286,8 @@ export default {
         : '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。';
     },
     qiByNum() {
+      // 变通取数也是起一课，同样计次
+      if (!this.take()) return;
       const r = qiKeByNums(this.n1 || 1, this.n2 || 1, this.n3 || 1);
       this.bt = r;
       this.cur = r;
@@ -342,4 +396,14 @@ export default {
 
 .btn { text-align: center; padding: 22rpx 0; border-radius: 14rpx; font-size: 30rpx; letter-spacing: 6rpx; margin-top: 8rpx; }
 .btn.ghost { background: #fff; border: 1rpx solid #c9b48a; color: #8a4a26; }
+
+/* 今日次数条 + 用完之后的说明卡（2026-10-02） */
+.qbar { display: flex; align-items: baseline; justify-content: space-between; padding: 10rpx 14rpx;
+  background: #f7efdd; border: 1rpx solid #ead9b8; border-radius: 12rpx; margin-bottom: 16rpx; }
+.qb-t { font-size: 21rpx; color: #8a4a26; }
+.qb-s { font-size: 21rpx; color: #a5947a; }
+.card.stop { text-align: center; }
+.st-t { display: block; font-size: 30rpx; font-weight: 600; color: #4a3c28; letter-spacing: 4rpx; margin-bottom: 10rpx; }
+.st-s { display: block; font-size: 22rpx; color: #7c7059; line-height: 1.7; }
+.btn.pay { background: #8a4a26; color: #fff8ea; border: 1rpx solid #8a4a26; margin-top: 16rpx; letter-spacing: 2rpx; }
 </style>

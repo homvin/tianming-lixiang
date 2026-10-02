@@ -192,7 +192,9 @@ A(KEX.indexOf('v-if="ans"') >= 0 && KEX.indexOf('ans.kindName') >= 0, '分科读
 A(KEX.indexOf('ans.fang') >= 0, '分科读法带方位指引');
 A(KEX.indexOf('v-for="g in palm"') >= 0 && KEX.indexOf('g.tag') >= 0, '掌诀六宫渲染并标步骤');
 A(KEX.indexOf('cur.god.alt') >= 0, '版本分歧如实标注（本门取哪一系、他家怎么说）');
-A(KEX.indexOf('@tap="refresh"') >= 0, '有「按此刻重新起一课」');
+/* 2026-10-02 起课限次：重起一课改走 reKe（计一次额度），不再是直接 refresh。
+ * 断言跟到新名字上，别因为改了入口名就把这条删了——按钮本身还在。 */
+A(KEX.indexOf('@tap="reKe"') >= 0 && KEX.indexOf('按此刻重新起一课') >= 0, '有「按此刻重新起一课」');
 scan('小六壬起课页（加厚版）', KEX);
 
 console.log('\n----------------------------------------');

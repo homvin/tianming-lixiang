@@ -20,7 +20,7 @@ import { courseOf } from '../src/data/courses.js';
 import { C_LIUREN, C_BAZI, DEFAULT_COURSE } from '../src/data/course-ids.js';
 import { CURRICULUM_LIUREN } from '../src/data/liuren-course.js';
 import { CURRICULUM_DA } from '../src/data/liuren-da-course.js';
-import { prog, addExam, addDuty, dutyStat, dutyDailyLeft, dutyDailyCap, exams, resetCache, lastCourse, setLastCourse } from '../src/store/progress.js';
+import { prog, addExam, addDuty, dutyStat, dutyDailyLeft, dutyDailyCap, exams, resetCache, lastCourse, setLastCourse, creditTotal } from '../src/store/progress.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -141,6 +141,16 @@ A(!!p0.examsX && !!p0.dutyX, '老存档 ensure 自动补齐 examsX / dutyX');
 addExam(0, { right: 20, total: 20, passed: true }, C_LIUREN);
 A(exams(C_LIUREN)[0] && exams(C_LIUREN)[0].passed === true, '六壬考选记在 examsX.liuren 上');
 A(!exams(C_BAZI)[0], '六壬的考选不串到八字账上（p.exams 仍空）');
+/* 【2026-10-02】同一章当日只发一次官声。
+ * 背景：官声能换解盘之后，考选重考（第三次起固定 10、无每日上限）就是印钞机——
+ * 刷二十题换十点再去换解盘。这条守的是「进度照记、钱只发一次」，勿回退成每次都发。 */
+const repBeforeExam = creditTotal();
+const r2 = addExam(0, { right: 18, total: 20, passed: true }, C_LIUREN);
+A(r2.gain === 0 && r2.dayDone === true, '同一章当日第二次考过：不再发官声（防刷）', 'gain=' + r2.gain);
+A(creditTotal() === repBeforeExam, '官声总额纹丝不动', repBeforeExam + ' → ' + creditTotal());
+A(r2.tries === 2 && exams(C_LIUREN)[0].best === 20, '进度照记：次数累加、最佳分保留', 'tries=' + r2.tries);
+A(R('src/pkg-school/pages/exam/exam.vue').indexOf('今日官声已记过') >= 0,
+  '考选页说清了「今日已记过」，不让学生以为记漏');
 addDuty({ allCorrect: true, right: 10, total: 10 }, C_LIUREN);
 A(dutyStat(C_LIUREN).floor === 1, '六壬记功 1 次', String(dutyStat(C_LIUREN).floor));
 A(dutyStat(C_BAZI).floor === 0, '六壬的功不串到八字账上（p.duty.floor 仍 0）');
