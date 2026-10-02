@@ -10,6 +10,7 @@
 // 保证「排盘用的时辰」与「起课用的时辰」是同一把尺子，不会两处打架。
 
 import { LIU_GODS, QIKE_STEPS, SHI_CHEN, LIUREN_SRC, LIUREN_DISCLAIMER } from '../data/liuren-xiao.js';
+import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../data/liuren-ask.js';
 import { Lunar } from '../engine/esm/lunar.js';
 import { solarTst, shichenIndex } from './course-clock.js';
 
@@ -37,6 +38,8 @@ export function qiKeByLunar(month, day, hourIdx) {
   const c = walk(b, h + 1); // 由日起子时，子时为第 1 个
   return build(c, 'lunar', {
     month: m, day: d, hourIdx: h, zhi: SHI_CHEN[h],
+    // 掌诀路线：起点大安(0) + 三步各落哪一宫。页面据此画出这一课在掌上走过的路。
+    route: [0, a, b, c],
     steps: [
       { i: 1, from: '大安', to: LIU_GODS[a].n, note: '正月数到 ' + m + ' 月' },
       { i: 2, from: LIU_GODS[a].n, to: LIU_GODS[b].n, note: '初一只数到 ' + d + ' 日' },
@@ -89,6 +92,7 @@ export function qiKeByNums(a, b, c) {
   const p3 = walk(p2, nc);
   const r = build(p3, 'number', {
     nums: [na, nb, nc],
+    route: [0, p1, p2, p3],
     steps: [
       { i: 1, from: '大安', to: LIU_GODS[p1].n, note: '第一数 ' + na },
       { i: 2, from: LIU_GODS[p1].n, to: LIU_GODS[p2].n, note: '第二数 ' + nb },
@@ -117,4 +121,69 @@ export function godAt(i) { return LIU_GODS[((i % N) + N) % N]; }
 /** 时辰序号 → 时辰名 */
 export function zhiOf(hourIdx) { return SHI_CHEN[((Number(hourIdx) || 0) % 12 + 12) % 12]; }
 
-export default { qiKeByLunar, qiKeBySolar, qiKeByNums, godAt, zhiOf, LIU_GODS, QIKE_STEPS };
+/* ==========================================================================
+ * 问事分科：起课之后，按「问的是哪一类事」读这一课
+ * --------------------------------------------------------------------------
+ * 民间真正的使用方式是「先问事、后落宫」——同一宫，问找东西与问出门，读法不是一回事。
+ * 少了这一层，起课页只能给一句放之四海皆准的套话（此前「回复比较简单」的根因）。
+ *
+ * ⚠️ 只讲这一段的行事节奏与宜/不宜，**不承诺结果、不判成败**。
+ *    疾病与婚姻两科不设：主人红线是不做个体化健康结论，婚姻另有两人盘面对照。
+ * ========================================================================== */
+
+/** 六科清单（页面上的选择器照这个渲染） */
+export function askKinds() {
+  return ASK_KINDS || [];
+}
+
+/** 按 key 取一科；取不到返回 null（页面据此降级） */
+export function askKindOf(k) {
+  const s = String(k || '').trim();
+  if (!s) return null;
+  return (ASK_KINDS || []).filter((x) => x.k === s)[0] || null;
+}
+
+/** 取读法：askRead(科key, 六神key 或 宫索引)；没这一格返回 null */
+export function askRead(kind, god) {
+  const t = (ASK_TABLE || {})[String(kind || '')];
+  if (!t) return null;
+  let gk = '';
+  if (typeof god === 'number') {
+    const g = LIU_GODS[((god % N) + N) % N];
+    gk = g ? g.k : '';
+  } else {
+    gk = String(god || '');
+  }
+  return t[gk] || null;
+}
+
+/**
+ * 把「一课 + 一科」合成一份可直接渲染的答复。
+ * @param {object} ke   qiKeBySolar / qiKeByNums 的返回
+ * @param {string} kind 科 key（'' 或取不到 → 返回 null，页面退回本课断辞）
+ */
+export function keAnswer(ke, kind) {
+  if (!ke || !ke.god) return null;
+  const k = askKindOf(kind);
+  if (!k) return null;
+  const r = askRead(k.k, ke.god.k);
+  if (!r) return null;
+  return {
+    kind: k.k,
+    kindName: k.n,
+    kindSub: k.sub,
+    god: ke.god.n,
+    godKey: ke.god.k,
+    duan: r.duan || '',
+    bai: r.bai || '',
+    yi: r.yi || '',
+    fang: r.fang || '',
+    src: ASK_SRC,
+    disclaimer: ASK_DISCLAIMER,
+  };
+}
+
+export default {
+  qiKeByLunar, qiKeBySolar, qiKeByNums, godAt, zhiOf, LIU_GODS, QIKE_STEPS,
+  askKinds, askKindOf, askRead, keAnswer,
+};

@@ -1,8 +1,10 @@
 <template>
-  <!-- 小六壬 · 起课（2026-10-01 建页，与「观象」下的入口配套）
+  <!-- 小六壬 · 起课（2026-10-01 建页，2026-10-02 加厚：问事分科 + 掌诀全图）
        两条起法：① 正统 —— 农历月、日、真太阳时时辰，自大安顺数三遍落宫；
                  ② 变通 —— 心里想着事，随手报三个数，同样顺数三遍（非正统，须标注）。
-       只说落宫与取象，不判结果 —— 与大六壬起一课、今日一课同一条规矩。
+       【2026-10-02 加厚】民间真正用法是「先问事、后落宫」——同一宫问找东西与问出门，
+       读法不是一回事。故加六科分科（寻物/出行/等人/办事/口舌/求财），选了科才出分科读法；
+       未选科则只看本课断辞，与加厚前一致。只说节奏与分寸，不判结果、不承诺成败。
        分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。 -->
   <view v-if="show" class="wrap">
     <!-- 抬头 -->
@@ -19,7 +21,24 @@
     <text class="kh-note">{{ guide }}</text>
 
     <block v-if="cur">
-      <!-- 落宫 -->
+      <!-- ① 问什么事：先定科，再读课 -->
+      <view class="card">
+        <text class="ct">问 的 是 什 么 事</text>
+        <text class="csub">同一宫，问的事不同，读法也不同。先挑一件，再往下看这一课怎么说。</text>
+        <view class="kinds">
+          <view
+            v-for="k in kinds" :key="k.k"
+            class="kd" :class="{ on: kind === k.k }"
+            @tap="pickKind(k.k)"
+          >
+            <text class="kdn">{{ k.n }}</text>
+            <text class="kds">{{ k.sub }}</text>
+          </view>
+        </view>
+        <text v-if="kind" class="kback" @tap="pickKind('')">不挑了，只看这一课</text>
+      </view>
+
+      <!-- ② 落宫 -->
       <view class="card godcard">
         <text class="ct">{{ cur.biantong ? '变通取数 · 落宫' : '正统课 · 落宫' }}</text>
         <view class="grow">
@@ -31,6 +50,37 @@
         <text class="gbai">{{ cur.god.bai }}</text>
         <text class="gyi">{{ cur.god.yi }}</text>
         <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
+        <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
+        <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
+      </view>
+
+      <!-- ③ 分科读法（选了科才出现） -->
+      <view v-if="ans" class="card anscard">
+        <text class="ct">{{ ans.kindName }} · 这 一 课 怎 么 读</text>
+        <text class="aduan">{{ ans.duan }}</text>
+        <text class="abai">{{ ans.bai }}</text>
+        <text class="ayi">{{ ans.yi }}</text>
+        <view class="afang">
+          <text class="afl">方位</text>
+          <text class="afv">{{ ans.fang }}</text>
+        </view>
+        <text class="asrc">{{ ans.src }}</text>
+        <text class="adisc">{{ ans.disclaimer }}</text>
+      </view>
+
+      <!-- ④ 掌诀：这一课在掌上走过的路 -->
+      <view class="card">
+        <text class="ct">掌 诀 · 三 步 落 处</text>
+        <text class="csub">自大安起，顺时针数三遍。格上的数字是这一课走过的地方。</text>
+        <view class="palm">
+          <view
+            v-for="g in palm" :key="g.k"
+            class="pg" :class="{ pon: g.on, plast: g.last }"
+          >
+            <text class="pgn">{{ g.n }}</text>
+            <text v-if="g.on" class="pgs">{{ g.tag }}</text>
+          </view>
+        </view>
       </view>
 
       <!-- 三步演算 -->
@@ -40,6 +90,7 @@
           <text class="stn">{{ s.i }}</text>
           <text class="stt">{{ s.from }} → {{ s.to }}（{{ s.note }}）</text>
         </view>
+        <text class="reg" @tap="refresh">按此刻重新起一课</text>
       </view>
 
       <!-- 变通取数 -->
@@ -79,7 +130,8 @@
 </template>
 
 <script>
-import { qiKeBySolar, qiKeByNums } from '../../../logic/liuren.js';
+import { qiKeBySolar, qiKeByNums, askKinds, keAnswer } from '../../../logic/liuren.js';
+import { LIU_GODS } from '../../../data/liuren-xiao.js';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
 import { courseLng } from '../../../store/course.js';
 // 六神图 165 KB 为 base64 内嵌，小程序端整块不渲染起课，静态 import 照样会被打进主包。
@@ -105,6 +157,8 @@ export default {
       ke: null,   // 正统课
       bt: null,   // 变通取数课
       cur: null,  // 当前看着的那一课
+      kinds: askKinds(),  // 六科清单（模板只能读 data，import 的裸函数模板够不着）
+      kind: '',   // 当前选的科；空 = 不挑科，只看本课断辞
       lunarStr: '',
       zhiStr: '子',
       tstStr: '--:--',
@@ -113,6 +167,28 @@ export default {
       n1: '', n2: '', n3: '',
       guide: '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。',
     };
+  },
+  computed: {
+    /** 分科读法：选了科且这一格有料才出；否则页面只显示本课断辞 */
+    ans() {
+      return keAnswer(this.cur, this.kind);
+    },
+    /** 掌诀六宫：标出这一课走过哪几宫、最后落在哪一宫 */
+    palm() {
+      const r = (this.cur && this.cur.route) || [];
+      const TAG = ['起', '一', '二', '落'];
+      return (LIU_GODS || []).map((g) => {
+        // 同一宫可能被走过多次，取最后一次经过时身份（倒序找）
+        let at = -1;
+        for (let j = r.length - 1; j >= 0; j--) { if (r[j] === g.idx) { at = j; break; } }
+        return {
+          k: g.k, n: g.n, idx: g.idx,
+          on: at >= 0,
+          last: r.length ? r[r.length - 1] === g.idx : false,
+          tag: at >= 0 ? TAG[at] : '',
+        };
+      });
+    },
   },
   onLoad() {
     // 起课属课式展示，小程序端不开放。若被路径直达/分享深链带进来，温和退回府邸，
@@ -148,6 +224,14 @@ export default {
       }
       this.bt = null;
       this.cur = this.ke;
+    },
+    /** 挑一件事：换科只换读法，不重起课（同一课能连着问几件事） */
+    pickKind(k) {
+      this.kind = k || '';
+      const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
+      this.guide = hit
+        ? hit.guide
+        : '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。';
     },
     qiByNum() {
       const r = qiKeByNums(this.n1 || 1, this.n2 || 1, this.n3 || 1);
@@ -189,6 +273,18 @@ export default {
 .kh-s { display: block; font-size: 20rpx; color: #a08a5c; margin-top: 4rpx; }
 .kh-note { display: block; font-size: 21rpx; color: #8a7a5e; line-height: 1.8; margin: 14rpx 4rpx 18rpx; }
 
+/* ① 问事分科选择器 */
+.kinds { display: flex; flex-wrap: wrap; margin-top: 14rpx; }
+.kd { width: 31%; margin: 0 3.5% 12rpx 0; padding: 14rpx 8rpx; text-align: center;
+  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 12rpx; background: #fff; }
+.kd:nth-child(3n) { margin-right: 0; }
+.kd.on { background: #f6e6c8; border-color: #c8863a; }
+.kdn { display: block; font-size: 26rpx; font-weight: 600; color: #8a4a26; }
+.kd.on .kdn { color: #a4561c; }
+.kds { display: block; font-size: 18rpx; color: #a08a5c; margin-top: 4rpx; line-height: 1.5; }
+.kback { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 4rpx; }
+
+/* ② 落宫 */
 .godcard { text-align: center; }
 .grow { display: flex; align-items: center; justify-content: center; margin-top: 6rpx; }
 .gimg { width: 108rpx; height: 108rpx; margin-right: 20rpx; flex-shrink: 0; }
@@ -199,12 +295,40 @@ export default {
 .gyi { display: block; font-size: 22rpx; color: #8a744a; line-height: 1.8; margin-top: 10rpx;
   background: #f6f1e2; border-radius: 10rpx; padding: 12rpx 14rpx; text-align: left; }
 .gnum { display: block; font-size: 20rpx; color: #a08a5c; margin-top: 10rpx; }
+.galt { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.7; margin-top: 10rpx;
+  background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 10rpx 12rpx; text-align: left; }
 
+/* ③ 分科读法 */
+.anscard { background: #fdf8ec; }
+.aduan { display: block; font-size: 28rpx; font-weight: 600; color: #a4561c; line-height: 1.8; }
+.abai { display: block; font-size: 24rpx; color: #5c4a26; line-height: 1.9; margin-top: 10rpx; }
+.ayi { display: block; font-size: 22rpx; color: #8a744a; line-height: 1.8; margin-top: 10rpx;
+  background: #f6f1e2; border-radius: 10rpx; padding: 12rpx 14rpx; }
+.afang { display: flex; align-items: center; margin-top: 12rpx; padding: 10rpx 14rpx;
+  background: #fff; border: 1rpx dashed #c9b48a; border-radius: 10rpx; }
+.afl { flex: 0 0 auto; font-size: 20rpx; color: #a08a5c; margin-right: 14rpx; }
+.afv { flex: 1; font-size: 24rpx; font-weight: 600; color: #8a4a26; }
+.asrc { display: block; font-size: 18rpx; color: #a08a5c; line-height: 1.7; margin-top: 12rpx; }
+.adisc { display: block; font-size: 18rpx; color: #9a8a68; line-height: 1.7; margin-top: 6rpx; }
+
+/* ④ 掌诀 */
+.palm { display: flex; flex-wrap: wrap; margin-top: 16rpx; }
+.pg { width: 31%; margin: 0 3.5% 12rpx 0; padding: 16rpx 0; text-align: center; position: relative;
+  border: 1rpx solid rgba(120, 100, 60, 0.2); border-radius: 12rpx; background: #fff; }
+.pg:nth-child(3n) { margin-right: 0; }
+.pg.pon { background: #f6e6c8; border-color: #c8863a; }
+.pg.plast { background: #e8cf9f; border-color: #a4561c; border-width: 2rpx; }
+.pgn { display: block; font-size: 28rpx; font-weight: 600; color: #6b5630; }
+.pg.plast .pgn { color: #a4561c; }
+.pgs { position: absolute; top: 4rpx; right: 8rpx; font-size: 17rpx; color: #a4561c; }
+
+/* 三步演算 */
 .st { display: flex; align-items: center; padding: 8rpx 0; border-top: 1rpx dashed #e6d6b4; }
 .st:first-child { border-top: none; }
 .stn { flex: 0 0 34rpx; height: 34rpx; line-height: 34rpx; text-align: center; border-radius: 50%;
   background: #8a4a26; color: #fff; font-size: 19rpx; }
 .stt { flex: 1; font-size: 22rpx; color: #5c4a26; line-height: 1.8; margin-left: 10rpx; }
+.reg { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 12rpx; }
 
 .inputs { display: flex; align-items: center; margin-top: 14rpx; }
 .in { width: 96rpx; height: 62rpx; border: 1rpx solid rgba(120, 100, 60, 0.3); border-radius: 10rpx;
