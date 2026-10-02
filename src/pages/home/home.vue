@@ -11,6 +11,18 @@
       </view>
     </view>
 
+    <!-- 当前命籍全局入口（2026-10-02 主人：新盘入监后，府邸主位上面要有一个显眼的入口，
+         藏在命籍分区里玩家找不到——排好的盘点这里看，点「存盘」收进存档阁。
+         全局常驻：不管停在哪个分区都看得见，存盘或同人入阁后自动熄掉 -->
+    <view v-if="curChart" class="newpan" @tap="openCur">
+      <text class="np-ic">📜</text>
+      <view class="np-body">
+        <text class="np-t">{{ curChart.name }} · 新盘已排，未存盘</text>
+        <text class="np-s">{{ curChart.info }}</text>
+      </view>
+      <text class="np-go">看排盘 · 可存盘 ›</text>
+    </view>
+
     <!-- 真机错误可视条：App.onError 落盘的最新一条，白屏时主人截图即得现场 -->
     <view v-if="bootErr" class="booterr" @tap="clearBootErr">
       <text class="booterr-t">启动报错：{{ bootErr }}</text>
@@ -40,17 +52,7 @@
       <!-- 命籍：存档格列表，点击档案进入个人命籍 -->
       <block v-if="cur === 'ming'">
         <view class="capline">存档阁 · 共 {{ slotN }} 格 · 已立 {{ usedN }} · 第 1 格为主位（本命神随主位）</view>
-        <!-- 当前命籍（排了盘还没存盘）：永远可见可点，杜绝「排好了却无处可看」 -->
-        <view v-if="curChart" class="card filecard curfile" @tap="openCur">
-          <view class="fc-top">
-            <view class="fc-av">🕯️</view>
-            <view class="fc-info">
-              <view class="fc-name">{{ curChart.name }} · 当前命籍</view>
-              <view class="fc-sub">{{ curChart.info }} · 还没收进存档阁</view>
-            </view>
-          </view>
-          <view class="fc-go">看命籍 · 可存盘 ›</view>
-        </view>
+        <!-- 当前命籍入口已升到府邸门面正下方（全局常驻），这里不再放第二张防重复 -->
         <view
           v-for="(s, i) in slots"
           :key="'slot' + i"
@@ -974,6 +976,16 @@ export default {
 .booterr-t { flex: 1; font-size: 20rpx; color: #8a3a3a; line-height: 1.6; word-break: break-all; }
 .booterr-x { flex-shrink: 0; font-size: 19rpx; color: #b4552d; margin-left: 12rpx; padding-top: 2rpx; }
 
+/* 当前命籍全局入口条（2026-10-02 主人：新盘入监后在主位上面要有一个入口）：
+   门面正下方常驻，暖纸底一眼可辨；存盘或同人入阁后随 curChart 熄掉 */
+.newpan { display: flex; align-items: center; background: #fdf3df; border: 1rpx solid #dcb26e;
+  border-radius: 12rpx; padding: 16rpx 18rpx; margin-bottom: 20rpx; }
+.np-ic { font-size: 36rpx; margin-right: 14rpx; flex-shrink: 0; }
+.np-body { flex: 1; min-width: 0; }
+.np-t { display: block; font-size: 25rpx; font-weight: 600; color: #8a4a26; }
+.np-s { display: block; font-size: 20rpx; color: #a08a5c; margin-top: 4rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-go { flex-shrink: 0; font-size: 21rpx; color: #a4561c; margin-left: 12rpx; border-bottom: 1rpx dashed #a4561c; padding-bottom: 2rpx; }
+
 /* 添加到桌面引导条（仅 H5）：素纸黄底 + 朱砂按钮，跟整体国风一致，不做浮层不挡内容。
    样式也要条件编译——模板/JS 的 #ifdef 管不到 <style>，不包起来小程序包会白扛这段 CSS */
 /* #ifdef H5 */
@@ -1023,9 +1035,7 @@ export default {
 .capline { font-size: 21rpx; color: #a5947a; margin: 4rpx 4rpx 14rpx; letter-spacing: 1rpx; }
 .filecard { display: flex; align-items: center; justify-content: space-between; }
 .filecard.empty { opacity: 0.62; }
-/* 当前命籍（未存盘）卡：比空位醒目，提示可存盘 */
-.filecard.curfile { border-color: #c9a26a; background: #fdf6e4; }
-.filecard.curfile .fc-av { background: #f0dcb4; }
+/* 销档 / 设为主位：贴在卷宗右下，与整卡点击分开（tap.stop 不冒泡） */
 .fc-top { display: flex; align-items: center; flex: 1; min-width: 0; }
 .fc-av { width: 84rpx; height: 84rpx; line-height: 84rpx; text-align: center; font-size: 40rpx; border-radius: 16rpx; background: #f3e3c8; margin-right: 20rpx; }
 .fc-name { font-size: 30rpx; font-weight: 600; color: #4a3c28; }
