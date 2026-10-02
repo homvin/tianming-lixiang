@@ -413,15 +413,15 @@ export default {
 .pdpage { font-size: 20rpx; color: #a5947a; }
 .pdnext { font-size: 22rpx; color: #a4561c; }
 
-/* ① 问的方向选择器 */
-.kinds { display: flex; flex-wrap: wrap; margin-top: 14rpx; }
-.kd { width: 31%; margin: 0 3.5% 12rpx 0; padding: 14rpx 8rpx; text-align: center;
-  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 12rpx; background: #fff; }
+/* ① 问的方向选择器（2026-10-02 主人：方块太大，收小一档） */
+.kinds { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.kd { width: 31%; margin: 0 3.5% 10rpx 0; padding: 10rpx 6rpx; text-align: center;
+  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 10rpx; background: #fff; }
 .kd:nth-child(3n) { margin-right: 0; }
 .kd.on { background: #f6e6c8; border-color: #c8863a; }
-.kdn { display: block; font-size: 26rpx; font-weight: 600; color: #8a4a26; }
+.kdn { display: block; font-size: 23rpx; font-weight: 600; color: #8a4a26; }
 .kd.on .kdn { color: #a4561c; }
-.kds { display: block; font-size: 18rpx; color: #a08a5c; margin-top: 4rpx; line-height: 1.5; }
+.kds { display: block; font-size: 17rpx; color: #a08a5c; margin-top: 2rpx; line-height: 1.4; }
 .kback { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 4rpx; }
 
 /* 起课按钮与输入 */
