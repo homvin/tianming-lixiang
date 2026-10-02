@@ -1,0 +1,181 @@
+{
+  "pages": [
+    {
+      "path": "pages/title/title",
+      "style": {
+        "navigationBarTitleText": "入 监"
+      }
+    },
+    {
+      "path": "pages/home/home",
+      "style": {
+        "navigationBarTitleText": "府 邸"
+      }
+    },
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "云 同 步"
+      }
+    },
+    {
+      "path": "pages/chart/chart",
+      "style": {
+        "navigationBarTitleText": "命 籍"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "pkg-school",
+      "pages": [
+        {
+          "path": "pages/school/school",
+          "style": {
+            "navigationBarTitleText": "学 本 事"
+          }
+        },
+        {
+          "path": "pages/lesson/lesson",
+          "style": {
+            "navigationBarTitleText": "功 课"
+          }
+        },
+        {
+          "path": "pages/quiz/quiz",
+          "style": {
+            "navigationBarTitleText": "答 问"
+          }
+        },
+        {
+          "path": "pages/result/result",
+          "style": {
+            "navigationBarTitleText": "结 课"
+          }
+        },
+        {
+          "path": "pages/exam/exam",
+          "style": {
+            "navigationBarTitleText": "考 选"
+          }
+        },
+        {
+          "path": "pages/duty/duty",
+          "style": {
+            "navigationBarTitleText": "值 房 当 班"
+          }
+        },
+        {
+          "path": "pages/course/course",
+          "style": {
+            "navigationBarTitleText": "日 课"
+          }
+        },
+        {
+          "path": "pages/journal/journal",
+          "style": {
+            "navigationBarTitleText": "起 居 注"
+          }
+        },
+        {
+          "path": "pages/shifu/shifu",
+          "style": {
+            "navigationBarTitleText": "拜 师"
+          }
+        },
+        {
+          "path": "pages/treasury/treasury",
+          "style": {
+            "navigationBarTitleText": "藏 书 阁"
+          }
+        }
+      ]
+    },
+    {
+      "root": "pkg-tool",
+      "pages": [
+        {
+          "path": "pages/hepan/hepan",
+          "style": {
+            "navigationBarTitleText": "两 人 对 照"
+          }
+        },
+        {
+          "path": "pages/career/career",
+          "style": {
+            "navigationBarTitleText": "职 业 天 赋"
+          }
+        },
+        {
+          "path": "pages/truesight/truesight",
+          "style": {
+            "navigationBarTitleText": "盘 中 真 意"
+          }
+        },
+        {
+          "path": "pages/ask/ask",
+          "style": {
+            "navigationBarTitleText": "问 师 父"
+          }
+        },
+        {
+          "path": "pages/hill/hill",
+          "style": {
+            "navigationBarTitleText": "小 道 下 山"
+          }
+        },
+        {
+          "path": "pages/share/share",
+          "style": {
+            "navigationBarTitleText": "命 盘 图"
+          }
+        },
+        {
+          "path": "pages/yaoshi/yaoshi",
+          "style": {
+            "navigationBarTitleText": "药 石 堂"
+          }
+        },
+        {
+          "path": "pages/cases/cases",
+          "style": {
+            "navigationBarTitleText": "案 卷 阁"
+          }
+        },
+        {
+          "path": "pages/ke/ke",
+          "style": {
+            "navigationBarTitleText": "大六壬 · 起课"
+          }
+        },
+        {
+          "path": "pages/kex/kex",
+          "style": {
+            "navigationBarTitleText": "小六壬 · 起课"
+          }
+        }
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/title/title": {
+      "network": "all",
+      "packages": ["pkg-school"]
+    },
+    "pages/home/home": {
+      "network": "all",
+      "packages": ["pkg-school", "pkg-tool"]
+    },
+    "pages/chart/chart": {
+      "network": "all",
+      "packages": ["pkg-tool"]
+    }
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "历象",
+    "navigationBarBackgroundColor": "#f3ead6",
+    "backgroundColor": "#f3ead6",
+    "backgroundTextStyle": "light"
+  }
+}

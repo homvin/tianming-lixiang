@@ -1,0 +1,291 @@
+// 学习进度 · 声望 · 段位 · 收集 —— 跨端存储层（H5 localStorage / 小程序 uni storage）
+// 主人注意：小程序里没有 localStorage，这里统一封起来，业务代码不用关心跑在哪一端
+
+const KEY = {
+  prog: 'tdca_prog',      // 学习进度（通关、错题、收集）
+  spring: 'tdca_spring',  // 养本命 · 灵泉（暂隐功能，数据保留）
+  chart: 'tdca_chart',    // 已录的生辰与命盘
+};
+
+// 判断运行环境：uni-app 环境有全局 uni，纯 Node 下没有（验证脚本用）
+function hasUni() {
+  return typeof uni !== 'undefined' && uni && typeof uni.getStorageSync === 'function';
+}
+
+// Node / 命令行下退化到内存存储，保证 tools/verify-*.mjs 也能跑
+const memStore = Object.create(null);
+
+function rawGet(k) {
+  if (hasUni()) return uni.getStorageSync(k);
+  if (typeof localStorage !== 'undefined') return localStorage.getItem(k);
+  return memStore[k] || null;
+}
+
+function rawSet(k, v) {
+  if (hasUni()) return uni.setStorageSync(k, v);
+  if (typeof localStorage !== 'undefined') return localStorage.setItem(k, v);
+  memStore[k] = v;
+}
+
+/** 读取并 JSON 反序列化；读不到返回 fallback */
+export function load(key, fallback) {
+  const s = rawGet(KEY[key] || key);
+  if (s === null || s === undefined || s === '') return fallback;
+  if (typeof s === 'object') return s; // 小程序同步接口可能直接返回对象
+  try {
+    return JSON.parse(s);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+/** 序列化写入 */
+export function save(key, val) {
+  rawSet(KEY[key] || key, typeof val === 'string' ? val : JSON.stringify(val));
+}
+
+/** 清空全部进度（用户注销 / 重置） */
+export function clearAll() {
+  Object.keys(KEY).forEach((k) => rawSet(KEY[k], ''));
+  memStoreCacheReset();
+}
+
+/* ---------- 进度数据结构与段位 ---------- */
+import { RANKS } from '../data/ranks.js';
+import { creditOf } from '../logic/exam.js';
+import { courseOf, DEFAULT_COURSE } from '../data/courses.js';
+
+let cache = null;
+
+/** 值房战绩的空壳（每门课一份，字段与八字 p.duty 同构） */
+function dutyShape() {
+  return { floor: 0, best: 0, lastDate: '', used: 0, clears: 0, runs: 0, gained: 0 };
+}
+
+/** 存档兜底补全（纯函数，Node 里可直测；老存档进来自动补齐新字段，绝不丢旧值） */
+export function ensure(x) {
+  const p = x && typeof x === 'object' ? x : {};
+  if (!Array.isArray(p.done)) p.done = [];
+  if (typeof p.rep !== 'number') p.rep = p.done.length * 10;
+  if (!p.lesson || typeof p.lesson !== 'object') p.lesson = {};
+  // 【多课程化 · 2026-10-01】八字课进度继续用 p.lesson（历史字段，勿动结构）；
+  // 第二门课起落在 p.lessonX[课程id]，同构扁平对象。老存档没有这个键，ensure 时补上空壳。
+  if (!p.lessonX || typeof p.lessonX !== 'object') p.lessonX = {};
+  if (!Array.isArray(p.tre)) p.tre = [];
+  if (!p.seen || typeof p.seen !== 'object') p.seen = {};
+  // 值房当班·当差战绩（走动 prog 一起云备份，不另开存储键）
+  // floor＝当前塔层（跨日保留）；best＝最高层；lastDate/used＝每日次数重置；clears＝通关局数；gained＝累计官声
+  if (!p.duty || typeof p.duty !== 'object') p.duty = {};
+  if (typeof p.duty.floor !== 'number') p.duty.floor = 0;
+  if (typeof p.duty.best !== 'number') p.duty.best = 0;
+  if (typeof p.duty.lastDate !== 'string') p.duty.lastDate = '';
+  if (typeof p.duty.used !== 'number') p.duty.used = 0;
+  if (typeof p.duty.clears !== 'number') p.duty.clears = 0;
+  if (typeof p.duty.runs !== 'number') p.duty.runs = 0;
+  if (typeof p.duty.gained !== 'number') p.duty.gained = 0;
+  // 考选（章节 Boss）记录：{ 章节号: { tries, passed, best } }，同样随 prog 云备份
+  if (!p.exams || typeof p.exams !== 'object') p.exams = {};
+  /* 【多课程化 · 2026-10-02】考选与值房的战绩也要按课程分账：
+   * 八字继续用 p.exams / p.duty（历史字段，老档不受影响）；
+   * 第二门课起落在 p.examsX[课程id] / p.dutyX[课程id]，字段同构。
+   * 老存档没有这两个键，ensure 时补空壳，绝不丢旧值。 */
+  if (!p.examsX || typeof p.examsX !== 'object') p.examsX = {};
+  if (!p.dutyX || typeof p.dutyX !== 'object') p.dutyX = {};
+  return p;
+}
+
+/** 某门课的考选账本（八字 → p.exams；其余 → p.examsX[课程id]） */
+function examBox(courseId) {
+  const p = prog();
+  const cid = courseId || DEFAULT_COURSE;
+  if (courseOf(cid).legacy) return p.exams;
+  if (!p.examsX[cid] || typeof p.examsX[cid] !== 'object') p.examsX[cid] = {};
+  return p.examsX[cid];
+}
+
+/** 某门课的值房战绩（八字 → p.duty；其余 → p.dutyX[课程id]），缺省自动补空壳 */
+function dutyBox(courseId) {
+  const p = prog();
+  const cid = courseId || DEFAULT_COURSE;
+  if (courseOf(cid).legacy) return p.duty;
+  if (!p.dutyX[cid] || typeof p.dutyX[cid] !== 'object') p.dutyX[cid] = dutyShape();
+  const d = p.dutyX[cid];
+  if (typeof d.floor !== 'number') d.floor = 0;
+  if (typeof d.best !== 'number') d.best = 0;
+  if (typeof d.lastDate !== 'string') d.lastDate = '';
+  if (typeof d.used !== 'number') d.used = 0;
+  if (typeof d.clears !== 'number') d.clears = 0;
+  if (typeof d.runs !== 'number') d.runs = 0;
+  if (typeof d.gained !== 'number') d.gained = 0;
+  return d;
+}
+
+function memStoreCacheReset() {
+  cache = null;
+}
+
+/** 取进度对象（单例缓存） */
+export function prog() {
+  if (!cache) cache = ensure(load('prog', null));
+  return cache;
+}
+
+export function saveProg() {
+  save('prog', prog());
+}
+
+/** 声望总额 */
+export function repTotal() {
+  return prog().rep || 0;
+}
+
+export function rankIdx(rep) {
+  let i = 0;
+  for (let k = 0; k < RANKS.length - 1; k++) if (rep >= RANKS[k].need) i = k;
+  return i;
+}
+
+export function rankOf(rep) {
+  return RANKS[rankIdx(rep)];
+}
+
+/** 下一级段位（最高级不再递进） */
+export function nextRank(rep) {
+  return RANKS[Math.min(RANKS.length - 2, rankIdx(rep) + 1)];
+}
+
+/** 加声望：仅在真正晋秩时提示 */
+export function addRep(n) {
+  const p = prog();
+  const before = repTotal();
+  const after = before + n;
+  p.rep = after;
+  saveProg();
+  const bi = rankIdx(before);
+  const ai = rankIdx(after);
+  return { up: ai > bi, from: RANKS[bi].n, to: RANKS[ai].n, rep: after };
+}
+
+/* ---------- 官声：等级的唯一数值（v2 方案 §二） ----------
+ * rep 就是官声的总账（存储键沿用，老档不受影响）。
+ * 日后值房改成「允许倒扣」时，负值也从 addCredit 这个口子走，别处不碰。
+ */
+export function creditTotal() {
+  return repTotal();
+}
+
+/** 发放官声（n 可为负——值房倒扣用） */
+export function addCredit(n) {
+  return addRep(n);
+}
+
+/* ---------- 考选 · 章节 Boss ---------- */
+export function exams(courseId) {
+  return examBox(courseId);
+}
+
+/** 某一章的考选记录 */
+export function examStat(hall, courseId) {
+  const r = examBox(courseId)[hall];
+  return { tries: (r && r.tries) || 0, passed: !!(r && r.passed), best: (r && r.best) || 0 };
+}
+
+/**
+ * 记一场考选，并按「首次 50 / 二次 20 / 三次起 10」发官声
+ * @param {number} hall 章节号 0/1/2
+ * @param {{right:number,total:number,passed:boolean}} res gradeExam 的结果
+ * @returns {{gain:number, tries:number, passed:boolean, best:number, firstPass:boolean}}
+ */
+export function addExam(hall, res, courseId) {
+  const box = examBox(courseId);
+  const old = box[hall] || { tries: 0, passed: false, best: 0 };
+  const before = examStat(hall, courseId);
+  const tries = (old.tries || 0) + 1;
+  const passed = !!res.passed || !!old.passed;
+  const best = Math.max(old.best || 0, res.right || 0);
+  const firstPass = !!res.passed && !before.passed;
+  // 只有「通过」才发官声；第几次过，就按第几档
+  const gain = res.passed ? creditOf(tries) : 0;
+  box[hall] = { tries: tries, passed: passed, best: best };
+  if (gain) addCredit(gain);
+  saveProg();
+  return { gain: gain, tries: tries, passed: passed, best: best, firstPass: firstPass };
+}
+
+/** 已通课程数（三十六课） */
+export function lessonDoneN() {
+  return Object.keys(prog().lesson || {}).length;
+}
+
+/* ---------- 值房当班 · 当差 ---------- */
+import { dailyCap as dutyDailyCapRaw, creditForFloor } from '../logic/duty.js';
+
+/** 今日日期串 YYYY-MM-DD（用于每日次数重置） */
+export function todayStr() {
+  const d = new Date();
+  const p2 = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+}
+
+/** 读值房战绩（floor/best/lastDate/used/clears/runs/gained）；按课程分账 */
+export function dutyStat(courseId) {
+  return dutyBox(courseId);
+}
+
+/** 每日次数上限：随官声（段位）放宽；基础 3、每 200 官声 +1、封顶 6 */
+export function dutyDailyCap() {
+  return dutyDailyCapRaw(repTotal());
+}
+
+/** 今日已用次数（跨日自动重置）；按课程分账 */
+export function dutyDailyUsed(courseId) {
+  const d = dutyBox(courseId);
+  const t = todayStr();
+  if (d.lastDate !== t) { d.used = 0; d.lastDate = t; saveProg(); }
+  return d.used || 0;
+}
+
+/** 今日剩余次数 */
+export function dutyDailyLeft(courseId) {
+  return Math.max(0, dutyDailyCap() - dutyDailyUsed(courseId));
+}
+
+/** 记一局值房：
+ *  res = { allCorrect, right, total }（gradeRun 的结果）
+ *  全对 → 发当层官声、塔层 +1、扣一次当日次数；失败不扣次数、不计官声、层不变（可再战）。
+ *  返回 {gain, floorUp, newFloor, best, left}
+ */
+export function addDuty(res, courseId) {
+  if (!res) return { gain: 0, floorUp: false, newFloor: 0, best: 0, left: 0 };
+  const d = dutyBox(courseId);
+  const t = todayStr();
+  if (d.lastDate !== t) { d.used = 0; d.lastDate = t; }
+  d.runs = (d.runs || 0) + 1;
+  let gain = 0, floorUp = false;
+  if (res.allCorrect) {
+    d.used = (d.used || 0) + 1;     // 2026-09-29 主人定：每成功通过一次，计数才减一；失败不扣
+    gain = creditForFloor(d.floor);   // 按「刚通过的这一层」发官声
+    addCredit(gain);
+    d.gained = (d.gained || 0) + gain;
+    d.clears = (d.clears || 0) + 1;
+    d.floor = (d.floor || 0) + 1;
+    floorUp = true;
+  }
+  d.best = Math.max(d.best || 0, d.floor);
+  saveProg();
+  return {
+    gain: gain,
+    floorUp: floorUp,
+    newFloor: d.floor,
+    best: d.best,
+    left: Math.max(0, dutyDailyCap() - d.used),
+  };
+}
+
+/** 重置内存缓存（测试用） */
+export function resetCache() {
+  memStoreCacheReset();
+}
+
+export const STORAGE_KEY = KEY;
+export default { load, save, clearAll, prog, saveProg, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };

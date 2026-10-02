@@ -1,0 +1,22 @@
+{
+  "name": "lixiang",
+  "appid": "wx727528d0e783e7e2",
+  "description": "历象 · 国学典籍与历法学习",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "mp-weixin": {
+    "appid": "wx727528d0e783e7e2",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "postcss": true,
+      "minified": true
+    },
+    "usingComponents": true,
+    "__usePrivacyCheck__": true
+  },
+  "vueVersion": "3",
+  "h5": {
+    "title": "历象"
+  }
+}

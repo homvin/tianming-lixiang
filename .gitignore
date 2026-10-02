@@ -1,0 +1,28 @@
+# 依赖与产物
+node_modules/
+dist/
+vite.config.js.timestamp-*.mjs
+
+# 构建中间目录（在 D 盘，绕 EBUSY 用的）
+/tianming-build/
+
+# 编译产物中转（含 app.js/app.json，每次编译重新生成）
+.tmp-*/
+.mp-harness*/
+.mp-harness-*/
+
+# 旧产物备份（h5-sync 的 rename 兜底，量大且可再生）
+天命长安-h5_bak_*/
+
+# 探针与临时快照
+*.yaml
+.playwright-cli/
+ke-http.log
+smoke-*.txt
+smoke-*.out
+
+# 本地编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+{
+  "desc": "历象 · 国学典籍与历法学习",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "pages/home/home"
+    },
+    {
+      "action": "allow",
+      "page": "pages/school/school"
+    },
+    {
+      "action": "allow",
+      "page": "pages/course/course"
+    },
+    {
+      "action": "allow",
+      "page": "pages/lesson/lesson"
+    },
+    {
+      "action": "allow",
+      "page": "pages/treasury/treasury"
+    },
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}
