@@ -8,15 +8,20 @@
 //   ② **绝不提钱**：超出次数是「以官声换」，官声是学出来的。
 //      ⚠️ 注释也会被全库合规扫描器读（verify-compliance 读整个文件），别在注释里抄禁用词。
 
-/** 每日免费次数（2026-10-02 主人改：小六壬一天测 2 次，多了用官声换；大六壬维持 3） */
-export const KE_DAILY = { xiao: 2, da: 3 };
+import { TEST_OPEN, TEST_DAILY, TEST_NOTE } from './test-open.js';
+
+/** 正式口径（2026-10-02 主人改：小六壬一天测 2 次，多了用官声换；大六壬维持 3） */
+const BASE_DAILY = { xiao: 2, da: 3 };
+
+/** 每日免费次数（测试期全开开关：见 logic/test-open.js，测完只改那一处） */
+export const KE_DAILY = TEST_OPEN ? { xiao: TEST_DAILY, da: TEST_DAILY } : BASE_DAILY;
 
 /** 超出之后，换一次要多少官声（≈ 一课的量） */
 export const KE_COST = 10;
 
 export const KE_COPY = {
-  /** 还有免费次数 */
-  left: (n) => '今日还可测 ' + n + ' 次',
+  /** 还有免费次数（测试期在文案里露一句，免得测完忘关） */
+  left: (n) => (TEST_OPEN ? '今日不限次数 · ' + TEST_NOTE : '今日还可测 ' + n + ' 次'),
   /** 免费次数用完 */
   used: '今日测得够多了，歇一歇明日再来',
   /** 用官声换一次 */

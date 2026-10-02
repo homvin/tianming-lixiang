@@ -14,6 +14,7 @@
 
 import { KE_DAILY, KE_COST, KE_COPY } from '../src/logic/ke-quota.js';
 import { prog, addCredit, creditTotal, keStat, keTake, resetCache } from '../src/store/progress.js';
+import { TEST_OPEN, TEST_DAILY } from '../src/logic/test-open.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +35,12 @@ const scan = makeScan(A);
 
 /* ---------------- 一、常量与文案 ---------------- */
 head('一、次数与定价');
-A(KE_DAILY.xiao === 2 && KE_DAILY.da === 3, '每日免费：小六壬 2 次（2026-10-02 主人改）/ 大六壬 3 次', KE_DAILY.xiao + ' / ' + KE_DAILY.da);
+/* 测试期（logic/test-open.js）次数被放开，断言按分支：关掉开关自动回到 2 / 3 的严格口径。 */
+if (TEST_OPEN) console.log('  ⚠️ 测试期开关开着（logic/test-open.js）：本段按「全开」口径断言');
+A(TEST_OPEN ? (KE_DAILY.xiao === TEST_DAILY && KE_DAILY.da === TEST_DAILY)
+  : (KE_DAILY.xiao === 2 && KE_DAILY.da === 3),
+  TEST_OPEN ? '测试期：次数放开到 ' + TEST_DAILY : '每日免费：小六壬 2 次 / 大六壬 3 次',
+  KE_DAILY.xiao + ' / ' + KE_DAILY.da);
 A(KE_COST === 10, '超出一次 10 官声（≈ 一课的量）', String(KE_COST));
 const ALL_COPY = [KE_COPY.left(3), KE_COPY.used, KE_COPY.payBtn(KE_COST),
   KE_COPY.lack(5), KE_COPY.paid(KE_COST), KE_COPY.hint].join(' ');
@@ -46,35 +52,51 @@ scan('起课次数全部对外文案', ALL_COPY);
 /* ---------------- 二、逻辑层 ---------------- */
 head('二、次数与官声');
 resetCache();
-A(keStat('xiao').left === KE_DAILY.xiao, '初始：小六壬今日 ' + KE_DAILY.xiao + ' 次', String(keStat('xiao').left));
-for (let i = 0; i < KE_DAILY.xiao; i++) {
-  const r = keTake('xiao');
-  if (!r.ok || r.paid !== 0) { A(false, '第 ' + (i + 1) + ' 次应当免费测成', JSON.stringify(r)); }
+/* 测试期整段走「全开」口径：放行、不扣官声、不记账。
+ * ⚠️ 严格口径一条没删，关掉开关自动回来。 */
+if (TEST_OPEN) {
+  A(keStat('xiao').left === TEST_DAILY, '测试期：小六壬额度放开', String(keStat('xiao').left));
+  A(keStat('da').left === TEST_DAILY, '测试期：大六壬额度也放开', String(keStat('da').left));
+  addCredit(30);
+  for (let i = 0; i < 12; i++) {
+    const r = keTake('xiao');
+    if (!r.ok) { A(false, '测试期第 ' + (i + 1) + ' 次应当放行', JSON.stringify(r)); break; }
+  }
+  A(creditTotal() === 30, '测试期：连测 12 次官声一分没动', String(creditTotal()));
+  const rt = keTake('da', true);
+  A(rt.ok && rt.paid === 0, '测试期：换一次也不扣官声', 'paid=' + rt.paid);
+  A(!prog().keQ || !prog().keQ.xiao, '测试期：不往账上写次数（关掉开关数据依旧干净）');
+} else {
+  A(keStat('xiao').left === KE_DAILY.xiao, '初始：小六壬今日 ' + KE_DAILY.xiao + ' 次', String(keStat('xiao').left));
+  for (let i = 0; i < KE_DAILY.xiao; i++) {
+    const r = keTake('xiao');
+    if (!r.ok || r.paid !== 0) { A(false, '第 ' + (i + 1) + ' 次应当免费测成', JSON.stringify(r)); }
+  }
+  A(keStat('xiao').left === 0 && keStat('xiao').used === KE_DAILY.xiao, KE_DAILY.xiao + ' 次用完', 'used=' + keStat('xiao').used);
+  const over1 = keTake('xiao');
+  A(!over1.ok && over1.lack === 0, '免费额度用完之后：拦住（可以拿官声换）');
+  A(keStat('da').left === KE_DAILY.da, '大六壬的次数不受小六壬影响（两本账）', String(keStat('da').left));
+
+  A(creditTotal() === 0, '还没挣官声', String(creditTotal()));
+  const poorBuy = keTake('xiao', true);
+  A(!poorBuy.ok && poorBuy.lack === KE_COST, '官声不够换不成，并报出差多少', 'lack=' + poorBuy.lack);
+  A(creditTotal() === 0, '换不成时官声一分没动');
+  addCredit(30);
+  const buy = keTake('xiao', true);
+  A(buy.ok && buy.paid === KE_COST, '官声够了：扣 ' + KE_COST + ' 换一次', 'paid=' + buy.paid);
+  A(creditTotal() === 30 - KE_COST, '账面对得上', String(creditTotal()));
+  A(keStat('xiao').used === KE_DAILY.xiao + 1, '换过之后次数照记（不是白送）', String(keStat('xiao').used));
+
+  // 大六壬独立走一遍
+  for (let i = 0; i < KE_DAILY.da; i++) keTake('da');
+  A(keStat('da').left === 0, '大六壬三次用完');
+  A(!keTake('da').ok, '大六壬第四次同样拦住');
+
+  // 跨日清零
+  prog().keQ.date = '2020-01-01';
+  A(keStat('xiao').used === 0 && keStat('da').used === 0, '跨日自动清零（换个日期就算新的一天）');
+  A(keStat('xiao').left === KE_DAILY.xiao, '新的一日额度回满', String(keStat('xiao').left));
 }
-A(keStat('xiao').left === 0 && keStat('xiao').used === KE_DAILY.xiao, KE_DAILY.xiao + ' 次用完', 'used=' + keStat('xiao').used);
-const over1 = keTake('xiao');
-A(!over1.ok && over1.lack === 0, '免费额度用完之后：拦住（可以拿官声换）');
-A(keStat('da').left === KE_DAILY.da, '大六壬的次数不受小六壬影响（两本账）', String(keStat('da').left));
-
-A(creditTotal() === 0, '还没挣官声', String(creditTotal()));
-const poorBuy = keTake('xiao', true);
-A(!poorBuy.ok && poorBuy.lack === KE_COST, '官声不够换不成，并报出差多少', 'lack=' + poorBuy.lack);
-A(creditTotal() === 0, '换不成时官声一分没动');
-addCredit(30);
-const buy = keTake('xiao', true);
-A(buy.ok && buy.paid === KE_COST, '官声够了：扣 ' + KE_COST + ' 换一次', 'paid=' + buy.paid);
-A(creditTotal() === 30 - KE_COST, '账面对得上', String(creditTotal()));
-A(keStat('xiao').used === KE_DAILY.xiao + 1, '换过之后次数照记（不是白送）', String(keStat('xiao').used));
-
-// 大六壬独立走一遍
-for (let i = 0; i < KE_DAILY.da; i++) keTake('da');
-A(keStat('da').left === 0, '大六壬三次用完');
-A(!keTake('da').ok, '大六壬第四次同样拦住');
-
-// 跨日清零
-prog().keQ.date = '2020-01-01';
-A(keStat('xiao').used === 0 && keStat('da').used === 0, '跨日自动清零（换个日期就算新的一天）');
-A(keStat('xiao').left === KE_DAILY.xiao, '新的一日额度回满', String(keStat('xiao').left));
 
 /* ---------------- 三、页面接线 ---------------- */
 head('三、页面接线');

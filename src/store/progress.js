@@ -56,6 +56,7 @@ import { creditOf } from '../logic/exam.js';
 import { courseOf, openCourses, DEFAULT_COURSE } from '../data/courses.js';
 import { TRUE_COST } from '../data/true-unlock.js';
 import { KE_DAILY, KE_COST } from '../logic/ke-quota.js';
+import { TEST_OPEN, TEST_DAILY } from '../logic/test-open.js';
 
 let cache = null;
 
@@ -120,6 +121,9 @@ function keBox() {
 
 /** 今日起课额度（kind: 'xiao' | 'da'） */
 export function keStat(kind) {
+  // 测试期全开（见 logic/test-open.js）：直接报「额度很多」，且**不落盘**——
+  // 关掉开关后账上仍是干净的真实数据，不会留下 999 次的脏记录。
+  if (TEST_OPEN) return { kind: kind === 'da' ? 'da' : 'xiao', date: '', used: 0, limit: TEST_DAILY, left: TEST_DAILY, free: true };
   const k = kind === 'da' ? 'da' : 'xiao';
   const q = keBox();
   const limit = Number(KE_DAILY[k]) || 0;
@@ -135,6 +139,8 @@ export function keStat(kind) {
  *   ok=false 且 lack>0 → 官声也不够；ok=false 且 lack=0 → 只是免费次数用完、可以换。
  */
 export function keTake(kind, pay) {
+  // 测试期全开：一律放行、不扣官声、不记账（见 logic/test-open.js）
+  if (TEST_OPEN) return { ok: true, paid: 0, lack: 0, q: keStat(kind) };
   const k = kind === 'da' ? 'da' : 'xiao';
   const q = keBox();
   const limit = Number(KE_DAILY[k]) || 0;
@@ -156,6 +162,8 @@ export function keTake(kind, pay) {
 
 /** 盘中真意是否已用官声换开（十章全开） */
 export function trueUnlocked() {
+  // 测试期全开：直接算作已换开（见 logic/test-open.js）
+  if (TEST_OPEN) return true;
   return !!(prog().trueUnlock && prog().trueUnlock.at);
 }
 
@@ -165,6 +173,8 @@ export function trueUnlocked() {
  * @returns {{ok:boolean, paid:number, lack:number, already:boolean}}
  */
 export function unlockTruesight(cost) {
+  // 测试期全开：不扣官声、不落账（见 logic/test-open.js）
+  if (TEST_OPEN) return { ok: true, paid: 0, lack: 0, already: false };
   const c = Number(cost) > 0 ? Number(cost) : TRUE_COST;
   if (trueUnlocked()) return { ok: true, paid: 0, lack: 0, already: true };
   const rep = repTotal();

@@ -13,6 +13,7 @@ import ASKAI from '../data/ask-ai.js';
 import ACC from '../data/ask-corpus.js';
 import AGD from '../data/ask-guard.js';
 import ASAFE from '../data/ask-safe.js';
+import { TEST_OPEN } from './test-open.js'; // 测试期全开开关（见该文件，测完只改一处）
 import { CITY_LIST, LUNAR_MONTHS } from '../data/constants.js';
 
 /* 职业天赋数据的安全壳：mp 端模块顶层导出偶发拿不到（tenGod / report.js 之鉴），
@@ -1860,13 +1861,14 @@ export function hillState(o) {
   const lacks = [];
   if (!hasChart) lacks.push('chart');
   if (lessonDone < total) lacks.push('lesson');
-  if (rep < 150) lacks.push('rep');
+  // 测试期全开：不看官声这一项（见 logic/test-open.js）
+  if (!TEST_OPEN && rep < 150) lacks.push('rep');
   if (!examPassed) lacks.push('exam');
   return {
     ready: lacks.length === 0,
     lacks,
     // 够资格考出师试：已立命籍 + 三十六课全通 + 声望到太史
-    canExam: hasChart && lessonDone >= total && rep >= 150,
+    canExam: hasChart && lessonDone >= total && (TEST_OPEN || rep >= 150),
     lessonDone, total, rep, hasChart, examPassed,
     pct: Math.min(100, Math.round((lessonDone / Math.max(1, total)) * 100)),
   };

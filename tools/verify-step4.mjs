@@ -5,6 +5,7 @@ import { chartFromLunar } from '../src/logic/chart-from-lunar.js';
 import { masterAnswer, hillState, careerReport } from '../src/logic/chart-view.js';
 import { ASK_TOPICS, MASTER_TONE, ASK_TAIL, ASK_DISCLAIM, ASK_NO_CHART, HILL_COPY } from '../src/data/ask-copy.js';
 import { CURRICULUM } from '../src/data/curriculum.js';
+import { TEST_OPEN } from '../src/logic/test-open.js';
 
 let asserts = 0;
 let bad = 0;
@@ -118,14 +119,20 @@ const CH = res.chart;
   s = hillState({ hasChart: true, lessonDone: 20, total: 36, rep: 160, examPassed: true });
   A(s.ready === false && s.lacks.join() === 'lesson' && s.canExam === false, '课没学满：不许考也不许下山');
 
+  /* 测试期（logic/test-open.js）官声这一项不看，下面三条按分支断言。
+   * ⚠️ 严格口径一条没删——关掉开关自动回到「四项全缺 / 声望不足不许下山」。 */
   s = hillState({ hasChart: true, lessonDone: 36, total: 36, rep: 100, examPassed: true });
-  A(s.ready === false && s.lacks.join() === 'rep', '声望未到太史：不许下山');
+  A(TEST_OPEN ? s.ready === true : (s.ready === false && s.lacks.join() === 'rep'),
+    '声望未到太史：不许下山' + (TEST_OPEN ? '（测试期放开官声这一项）' : ''));
 
   s = hillState({ hasChart: false, lessonDone: 36, total: 36, rep: 200, examPassed: true });
   A(s.ready === false && s.lacks.join() === 'chart', '未立命籍：不许下山');
 
   s = hillState({ hasChart: false, lessonDone: 0, total: 36, rep: 0, examPassed: false });
-  A(s.lacks.length === 4 && s.canExam === false && s.pct === 0, '新入门：四项全缺');
+  A(TEST_OPEN
+    ? (s.lacks.length === 3 && s.canExam === false && s.pct === 0)
+    : (s.lacks.length === 4 && s.canExam === false && s.pct === 0),
+    '新入门：' + (TEST_OPEN ? '三项缺（测试期官声不算缺）' : '四项全缺'));
 
   // 脏数据
   [undefined, null, {}, { hasChart: true }].forEach((o, i) => {

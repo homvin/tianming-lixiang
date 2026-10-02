@@ -13,6 +13,7 @@
 import { TRUE_COST, TRUE_FREE_N, TRUE_COPY } from '../src/data/true-unlock.js';
 import { TRUE_ORDER } from '../src/data/truesight.js';
 import { prog, addCredit, creditTotal, trueUnlocked, unlockTruesight, resetCache } from '../src/store/progress.js';
+import { TEST_OPEN } from '../src/logic/test-open.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -51,25 +52,35 @@ A(hitMoney.length === 0, '零「付费/购买/充值/会员」字样', hitMoney.
 A(ALL_COPY.indexOf('官声') >= 0, '文案讲的是官声');
 scan('真意解锁全部对外文案', ALL_COPY);
 
-/* ---------------- 三、逻辑层：换得动 ---------------- */
+/* ---------------- 三、逻辑层：换得动 ----------------
+ * ⚠️ 测试期（TEST_OPEN）存储层直接放行，下面这段严格口径整段跳过，
+ *    换成「放行且不扣官声」两条断言。**别删严格断言**——关掉开关它们会自己回来。 */
 head('三、以官声换开');
 resetCache();
-A(trueUnlocked() === false, '初始未解锁');
-addCredit(150);
-const r1 = unlockTruesight();
-A(!r1.ok && r1.lack === TRUE_COST - 150, '官声不够换不开，并报出差多少', 'lack=' + r1.lack);
-A(creditTotal() === 150, '换不开时官声一分没动', String(creditTotal()));
-A(trueUnlocked() === false, '没换成就没落下解锁标记');
-addCredit(100);
-const r2 = unlockTruesight();
-A(r2.ok && r2.paid === TRUE_COST, '官声够了：扣 ' + TRUE_COST, 'paid=' + r2.paid);
-A(creditTotal() === 50, '账面对得上（250 - 200 = 50）', String(creditTotal()));
-A(trueUnlocked() === true, '解锁标记落下');
-const r3 = unlockTruesight();
-A(r3.ok && r3.already === true && r3.paid === 0, '已开过再换：不重复扣', 'paid=' + r3.paid);
-A(creditTotal() === 50, '重复换不啃官声', String(creditTotal()));
-A(!!prog().trueUnlock.at && prog().trueUnlock.cost === TRUE_COST, '解锁记录带日期与花费');
-A(unlockTruesight(77).paid === 0, '传个奇怪的价格也不重复扣（已解锁优先）');
+if (TEST_OPEN) {
+  console.log('  ⚠️ 测试期开关开着（logic/test-open.js）：本段按「全开」口径断言');
+  A(trueUnlocked() === true, '测试期：直接算作已换开');
+  addCredit(150);
+  const rt = unlockTruesight();
+  A(rt.ok && rt.paid === 0 && creditTotal() === 150, '测试期：换开不扣官声', 'paid=' + rt.paid);
+} else {
+  A(trueUnlocked() === false, '初始未解锁');
+  addCredit(150);
+  const r1 = unlockTruesight();
+  A(!r1.ok && r1.lack === TRUE_COST - 150, '官声不够换不开，并报出差多少', 'lack=' + r1.lack);
+  A(creditTotal() === 150, '换不开时官声一分没动', String(creditTotal()));
+  A(trueUnlocked() === false, '没换成就没落下解锁标记');
+  addCredit(100);
+  const r2 = unlockTruesight();
+  A(r2.ok && r2.paid === TRUE_COST, '官声够了：扣 ' + TRUE_COST, 'paid=' + r2.paid);
+  A(creditTotal() === 50, '账面对得上（250 - 200 = 50）', String(creditTotal()));
+  A(trueUnlocked() === true, '解锁标记落下');
+  const r3 = unlockTruesight();
+  A(r3.ok && r3.already === true && r3.paid === 0, '已开过再换：不重复扣', 'paid=' + r3.paid);
+  A(creditTotal() === 50, '重复换不啃官声', String(creditTotal()));
+  A(!!prog().trueUnlock.at && prog().trueUnlock.cost === TRUE_COST, '解锁记录带日期与花费');
+  A(unlockTruesight(77).paid === 0, '传个奇怪的价格也不重复扣（已解锁优先）');
+}
 
 /* ---------------- 四、页面接线 ---------------- */
 head('四、页面接线');
