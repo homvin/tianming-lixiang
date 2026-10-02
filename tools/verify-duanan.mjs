@@ -240,7 +240,7 @@ const HOME = R('src/pages/home/home.vue');
 // uni 分包页面的官方写法是 /<root>/<path>（单 root）。
 // 全项目另有一批 /pkg-tool/pkg-tool/... 的双 root 旧写法（H5 编译时会被映射成 /pages/... 侥幸可用，
 // 小程序端则找不到页）—— 案卷阁是新页，不跟着走那条老路。
-A(HOME.indexOf('/pkg-tool/pages/cases/cases') >= 0, '府邸观象屏挂案卷阁入口（分包写法 /root/path）');
+A(HOME.indexOf('/pkg-tool/pages/cases/cases') < 0, '观象屏不挂案卷阁（观象是起课测算区，案卷是学习资料，归书院）');
 A(HOME.indexOf('pkg-tool/pkg-tool/pages/cases') < 0, '入口不得写成双 root（小程序端会找不到页）');
 const SCH = R('src/pkg-school/pages/school/school.vue');
 A(SCH.indexOf('/pkg-tool/pages/cases/cases') >= 0, '书院六壬课下挂案卷阁入口');

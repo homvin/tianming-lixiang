@@ -165,16 +165,6 @@
           </view>
           <text class="arrow">›</text>
         </view>
-        <!-- 案卷阁：《六壬断案》206 案，与起课两件套同列（小程序端同口径不挂） -->
-        <view v-if="showKe" class="card tool" @tap="go('/pkg-tool/pages/cases/cases')">
-          <view class="toolic">📜</view>
-          <view class="toolbody">
-            <view class="toolt">案卷阁 · 六壬断案</view>
-            <view class="tools">邵彦和 206 案 · 照案自排，排得出原课</view>
-          </view>
-          <text class="arrow">›</text>
-        </view>
-
         <view class="card tool" @tap="go('/pkg-tool/pages/hepan/hepan')">
           <view class="toolic">💞</view>
           <view class="toolbody">
