@@ -186,4 +186,20 @@ export function autoArchive(profile) {
   return -1;
 }
 
-export default { slotCount, loadSlots, saveTo, removeAt, profileKey, displayName, syncNameToSlots, autoArchive, usedCount, autoArchiveOnFirst, promoteToMain, slotExtra, nextSlotPrice, nextSlotNo, buySlot };
+/**
+ * 查这个人是否已在阁中：同身份键（农历+时辰+城市+性别）的格位下标，没有返回 -1。
+ * 2026-10-03 加：入监页用它分辨「真新盘」与「重复录入」——
+ * 重复录入不能再喊「未存盘，红卡可去存盘」（府邸哨兵条对已入阁的人不亮，喊了也找不到）。
+ */
+export function findSameSlot(profile) {
+  const key = profileKey(profile);
+  if (!key) return -1;
+  const arr = load(KEY, []);
+  for (let i = 0; i < arr.length; i++) {
+    const s = arr[i];
+    if (s && s.profile && profileKey(s.profile) === key) return i;
+  }
+  return -1;
+}
+
+export default { slotCount, loadSlots, saveTo, removeAt, profileKey, displayName, syncNameToSlots, autoArchive, usedCount, autoArchiveOnFirst, promoteToMain, findSameSlot, slotExtra, nextSlotPrice, nextSlotNo, buySlot };

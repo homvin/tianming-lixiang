@@ -93,7 +93,7 @@ import { LUNAR_MONTHS, LUNAR_DAYS, CITY_LIST } from '../../data/constants.js';
 import { lunarCheck, cityInfo, chartFromLunar } from '../../logic/chart-from-lunar.js';
 import { textRisk } from '../../logic/chart-view.js';
 import { setProfile, getProfile } from '../../store/session.js';
-import { syncNameToSlots, autoArchiveOnFirst } from '../../store/archives.js';
+import { syncNameToSlots, autoArchiveOnFirst, findSameSlot } from '../../store/archives.js';
 
 export default {
   data() {
@@ -277,7 +277,19 @@ export default {
       if (landed >= 0) {
         uni.showToast({ title: '已立命籍 · 第 ' + (landed + 1) + ' 格', icon: 'none', duration: 1800 });
       } else {
-        uni.showToast({ title: '命籍已排 · 未存盘，府邸红卡可去存盘', icon: 'none', duration: 2200 });
+        // 分辨「真新盘」与「重复录入」（2026-10-03 主人实测撞上）：
+        // 同生辰的人已在阁中时，府邸的「新盘未存盘」哨兵条不会亮（他本来就存着），
+        // 这里若还喊「未存盘可去存盘」，玩家照着找就扑空 —— 必须说实话、指到格位上。
+        let same = -1;
+        try {
+          same = findSameSlot(getProfile());
+        } catch (e2) { same = -1; }
+        if (same >= 0) {
+          const zh = ['一', '二', '三', '四', '五', '六', '七', '八'][same] || (same + 1);
+          uni.showToast({ title: '这位已在存档阁 · 第 ' + zh + ' 格，点格位即可看盘', icon: 'none', duration: 2400 });
+        } else {
+          uni.showToast({ title: '命籍已排 · 未存盘，府邸红卡可去存盘', icon: 'none', duration: 2200 });
+        }
       }
       uni.navigateTo({ url: '/pages/home/home' });
     },

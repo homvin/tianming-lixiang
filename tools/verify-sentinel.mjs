@@ -1,7 +1,7 @@
 // 府邸「当前命籍」哨兵卡断言：排了盘未存盘 → 必须亮卡；存盘/同人 → 必须熄卡
 // 背景：2026-09-28 教训 —— 入监后存档阁全空，命籍无处可看，第二次复发后立此存照。
 import { getProfile, setProfile, clearChart } from '../src/store/session.js';
-import { loadSlots, saveTo, removeAt, profileKey, slotCount, autoArchive, usedCount, autoArchiveOnFirst, promoteToMain } from '../src/store/archives.js';
+import { loadSlots, saveTo, removeAt, profileKey, slotCount, autoArchive, usedCount, autoArchiveOnFirst, promoteToMain, findSameSlot } from '../src/store/archives.js';
 import { readFileSync } from 'fs';
 
 let n = 0, bad = 0;
@@ -137,6 +137,26 @@ ok(titleSrc.indexOf('autoArchive') > titleSrc.indexOf('goShifu'), 'goShifu 里�
 ok(titleSrc.indexOf('autoArchive') < titleSrc.indexOf("/pages/home/home"), '落档在跳转之前完成（进府邸时格子里已有人）');
 const homeSrc = readFileSync(new URL('../src/pages/home/home.vue', import.meta.url), 'utf8');
 ok(homeSrc.indexOf('curChart') >= 0 && homeSrc.indexOf('openCur') >= 0, '府邸有当前命籍哨兵卡');
+
+console.log('[捌] 重复录入不撒谎（2026-10-03 主人实测：同生辰再录，toast 喊「未存盘」而府邸条不亮，指路扑空）');
+ok(titleSrc.indexOf('findSameSlot') >= 0, '入监页先查「这位是否已在阁中」（findSameSlot 接线）');
+const dupBranch = titleSrc.slice(titleSrc.indexOf('let same = -1'), titleSrc.indexOf("url: '/pages/home/home'"));
+ok(dupBranch.length > 0, '重复录入分支存在');
+ok(dupBranch.indexOf('已在存档阁') >= 0 && dupBranch.indexOf('点格位即可看盘') >= 0, '重复录入说实话：指出已在第几格、点格位看盘');
+ok(dupBranch.indexOf('未存盘') > dupBranch.indexOf('else'), '「未存盘」只留给真新盘分支（重复录入不再误报）');
+// 行为面：findSameSlot 对同人命中、异人放过
+{
+  const a = mkProfile('张三', { y: 2000, mAbs: 5, d: 3, time: '12:00', gender: 0 });
+  a.chart = { v: 9, name: '张三' };
+  const b2 = mkProfile('李四', { y: 2000, mAbs: 5, d: 3, time: '12:00', gender: 1 }); // 仅性别不同 = 另一个人
+  b2.chart = { v: 9, name: '李四' };
+  store.clear();
+  ok(findSameSlot(a) === -1, '空阁时 findSameSlot 返回 -1');
+  saveTo(2, a);
+  ok(findSameSlot(a) === 2, '同生辰同人 → 命中第 3 格（下标 2）');
+  ok(findSameSlot(b2) === -1, '性别不同 = 另一个人 → 不命中');
+  ok(findSameSlot(null) === -1 && findSameSlot({ chart: 1 }) === -1, '空档案不命中');
+}
 
 console.log('\n' + (bad ? '❌' : '✅') + ' 命籍哨兵断言 ' + n + ' 条' + (bad ? '，失败 ' + bad + ' 处' : '，全部通过'));
 process.exit(bad ? 1 : 0);
