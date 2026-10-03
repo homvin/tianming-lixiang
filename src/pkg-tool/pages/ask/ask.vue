@@ -83,10 +83,13 @@
       </block>
     </view>
 
-    <!-- 额度用完时的中性提示（付费会员体系已移除，不再出现任何开通/解锁入口） -->
+    <!-- 额度用完时的中性提示（旧版那套分级入口已移除，不再出现任何开通/解锁说法） -->
     <view v-if="showWall" class="card wall">
       <view class="lockt">今日问得够多了</view>
       <text class="lockd">每人每日 {{ quota.limit }} 问，明日零点自动恢复。想接着琢磨，可以先去读两页《滴天髓》。</text>
+      <!-- 十问用尽后：以官声再换几句（官声不够只引导去挣，不提别的来路） -->
+      <view v-if="showBuy" class="btn pay" @tap="buyAsk">以 {{ buy.cost }} 官声再问一句</view>
+      <text v-else-if="showBuyFull" class="mini left">今日续问也用完了（每天 {{ buy.max }} 句），明日再来。</text>
     </view>
 
     <text class="mini">{{ (ans && !ans.noChart && ans.disclaimer) || '命理为传统文化研习，所有结果仅供参考，不能替代现实判断。' }}</text>
@@ -98,9 +101,11 @@ import { getChart } from '../../../store/session.js';
 import { askFree, askQuota, askConsume, textRisk } from '../../../logic/chart-view.js';
 import { MASTERS, avatarOf, todayKey } from '../../../data/masters.js';
 import { ASK_QUOTA_COPY, ASK_AI_NOTE } from '../../../data/ask-ai.js';
+import { ASK_BUY_WORDS } from '../../../data/rep-price.js';
+import { askBuyStat, askBuyTake } from '../../../store/progress.js';
 import { load, save } from '../../../store/progress.js';
 
-/** 每日提问计数键（付费会员体系已移除，全员同一额度） */
+/** 每日提问计数键（旧版分级已移除，全员同一额度） */
 const ASK_KEY = 'tdca_ask';
 
 /* 测试期不限次。转正（或提审）时把 true 改成 false 即恢复每日限额（ASK_QUOTA.daily）。
@@ -124,6 +129,9 @@ export default {
       askSt: { date: '', n: 0 },
       quota: { date: '', n: 0, limit: 10, left: 10, can: true, word: '' },
       showWall: false,
+      // 官声续问：免费十问用尽后，可用官声再换几句（2026-10-03 新开的消耗点）
+      buy: { bought: 0, max: 3, cost: 5, left: 3, canBuy: true },
+      paidOnce: false, // 本次已换到一句、还没发出去
       aiNote: ASK_AI_NOTE || '',
       // AI 作答开关：H5/App 端可接云端大模型；小程序端因资质限制走本地按盘作答。
       // 主人确认接云后把这里打开即可，页面其余部分不用动。
@@ -139,8 +147,12 @@ export default {
     },
     canSend() {
       const t = (this.q || '').trim();
-      return !!t && t.length <= 50 && !this.asking && !!this.quota.can;
+      // 免费额度用尽、但已用官声换到一句时，这一问照样发得出去
+      return !!t && t.length <= 50 && !this.asking && (!!this.quota.can || !!this.paidOnce);
     },
+    /** 模板读不到模块常量 ASK_TEST_ALL，经这里转一手（测试期不显示续问入口） */
+    showBuy() { return !ASK_TEST_ALL && !!this.buy.canBuy; },
+    showBuyFull() { return !ASK_TEST_ALL && !this.buy.canBuy; },
   },
   onLoad() {
     this.chart = getChart();
@@ -166,11 +178,48 @@ export default {
     refreshState() {
       let st = null;
       try { st = uni.getStorageSync(ASK_KEY) || null; } catch (e) { st = null; }
+      // ⚠️ 容错必须和 store/progress.js 的 load() 一致：续问是本层（progress）写的，
+      //    它把对象序列化成字符串存；uni 同步接口有时直接吐对象、有时吐字符串。
+      //    这里只认对象的话，一买续问就把免费计数读丢了（十问凭空白送回去）。
+      if (typeof st === 'string') {
+        try { st = JSON.parse(st); } catch (e2) { st = null; }
+      }
       this.askSt = st && typeof st === 'object' ? st : { date: '', n: 0 };
       this.quota = ASK_TEST_ALL
         ? { date: todayKey(), n: 0, limit: 9999, left: 9999, can: true, word: '测试期 · 不限次' }
         : askQuota(this.askSt, todayKey());
+      try { this.buy = askBuyStat(todayKey()); } catch (e) { /* 续问账坏了不拦提问 */ }
       this.showWall = !this.quota.can;
+    },
+    /** 以官声换一句：先问后换，官声不够一分不动 */
+    buyAsk() {
+      if (!(this.q || '').trim()) {
+        uni.showToast({ title: ASK_QUOTA_COPY.empty || '先写好要问的话', icon: 'none' });
+        return;
+      }
+      let probe = null;
+      try { probe = askBuyTake(false); } catch (e) { probe = null; }
+      if (!probe) { uni.showToast({ title: '这次没换成，稍后再试', icon: 'none' }); return; }
+      if (probe.done) { uni.showToast({ title: probe.word, icon: 'none', duration: 2200 }); return; }
+      uni.showModal({
+        title: '再问一句',
+        content: probe.word || ASK_BUY_WORDS.ask(probe.cost),
+        confirmText: '换一句',
+        cancelText: '算了',
+        success: (res) => {
+          if (!res.confirm) return;
+          let r = null;
+          try { r = askBuyTake(true); } catch (e) { r = null; }
+          if (!r || !r.ok) {
+            uni.showToast({ title: (r && r.word) || '这次没换成', icon: 'none', duration: 2200 });
+            return;
+          }
+          this.paidOnce = true;
+          this.buy = r.stat || askBuyStat(todayKey());
+          this.showWall = !this.buy.canBuy;
+          uni.showToast({ title: r.word + '，接着问便是', icon: 'none', duration: 2000 });
+        },
+      });
     },
     send() {
       const text = (this.q || '').trim();
@@ -196,7 +245,14 @@ export default {
       }
 
       // ① 先花额度：花不掉就提示今日已满（测试期不扣、不限次）
-      if (!ASK_TEST_ALL) {
+      //    已用官声换到一句时，这一问走换来的那句，不动免费额度。
+      if (!ASK_TEST_ALL && this.paidOnce) {
+        this.paidOnce = false; // 换来的这一句用掉了
+        try {
+          this.buy = askBuyStat(todayKey());
+          this.showWall = !this.buy.canBuy;
+        } catch (e) { /* 续问账坏了不拦作答 */ }
+      } else if (!ASK_TEST_ALL) {
         const r = askConsume(this.askSt, todayKey());
         if (!r.ok) {
           this.quota = r.q;
@@ -206,7 +262,9 @@ export default {
         }
         this.askSt = r.st;
         this.quota = r.q;
-        try { uni.setStorageSync(ASK_KEY, r.st); } catch (e) { /* 存不上只影响计数，不拦作答 */ }
+        // ⚠️ 写回时必须带上 b（已续几句）：askConsume 只产出 {date,n}，
+        //    直接存会把续问记录抹掉，续问次数就白送了。
+        try { uni.setStorageSync(ASK_KEY, { date: r.st.date, n: r.st.n, b: Number(this.buy.bought) || 0 }); } catch (e) { /* 存不上只影响计数，不拦作答 */ }
         this.showWall = !r.q.can;
       } else {
         this.showWall = false;
@@ -327,5 +385,8 @@ export default {
 .lockd { display: block; font-size: 22rpx; color: #7c7059; line-height: 1.8; margin-bottom: 18rpx; }
 .btn { display: inline-block; font-size: 25rpx; border-radius: 24rpx; padding: 14rpx 44rpx; }
 .btn.unlock { background: #8a4a26; color: #fff; }
+/* 续问按钮：与「解锁」旧按钮同色系，明示是拿官声换，不是掏别的 */
+.btn.pay { background: #f6e6c8; color: #8a4a26; border: 1rpx solid #c8863a; }
+.btn.pay:active { opacity: 0.85; }
 .mini { display: block; text-align: center; font-size: 20rpx; color: #b0a184; margin-top: 16rpx; line-height: 1.6; }
 </style>

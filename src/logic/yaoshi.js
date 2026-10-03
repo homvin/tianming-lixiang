@@ -6,7 +6,8 @@
 //   ③ 今日脉案 —— 每天一道情境题，讲的是「古人怎么想」，不是给人开方子。
 // 身体相关的文案一律来自 data/wuxing-health.js 的通用稿，不因人而异。
 
-import { load, save, addCredit } from '../store/progress.js';
+import { load, save, addCredit, repTotal } from '../store/progress.js';
+import { MA_COST, MA_BUY_MAX, MA_BUY_WORDS, REP_COPY } from '../data/rep-price.js';
 import { wxDist } from './chart-view.js';
 import { WX_HEALTH, SEA_WUXING, ZHI_WUXING, wxHealthOf } from '../data/wuxing-health.js';
 import { HERBS, HERB_WXS, deriveWxs, breakdown, mainOf } from '../data/yaoshi-herbs.js';
@@ -382,10 +383,96 @@ export function maReset() {
   save(MA_KEY, { last: '', today: null, streak: 0, n: 0 });
 }
 
+/* ---------------- 脉案加练（2026-10-03 新开的官声去处） ----------------
+ * 每天一道「今日脉案」是白给的；想多看一道，用官声再加练。
+ * ⚠️ 加练**不发官声**（答对也不记功）——它是加餐不是挣钱口子，
+ *    否则花 4 挣 2 成了左手倒右手，玩家一眼看穿、主人看着也荒唐。 */
+
+const MA_X_KEY = 'yaoshi_ma_x'; // 加练记录 { date, n（已买几道）, picks（{题号:选项}） }
+
+/** 第 k 道加练题在题库里的下标：按日期错开今日脉案，彼此也不撞车 */
+function maExtraIndex(day, k) {
+  const L = MA_CASES.length;
+  const today = ((day % L) + L) % L;
+  // 偏移 5+3k：k=1→8、k=2→11、k=3→14，既不等于今日题(0)，彼此也不同
+  return (today + 5 + k * 3) % L;
+}
+
+/** 今日加练快照：已买几道、还能买几道 */
+export function maExtraStat(d) {
+  const td = todayStr(d);
+  const log = load(MA_X_KEY, null) || {};
+  const n = log.date === td ? (Number(log.n) || 0) : 0; // 老档/跨天 → 0（零破坏）
+  return {
+    date: td, n, max: MA_BUY_MAX, cost: MA_COST,
+    left: Math.max(0, MA_BUY_MAX - n),
+    canBuy: n < MA_BUY_MAX,
+  };
+}
+
+/** 当前待答的那道加练题（还没买、或买过的都答完了 → null） */
+export function maExtraCase(d) {
+  const s = maExtraStat(d);
+  if (!s.n) return null;
+  const log = load(MA_X_KEY, null) || {};
+  const picks = log.date === s.date ? (log.picks || {}) : {};
+  for (let k = 1; k <= s.n; k++) {
+    const c = MA_CASES[maExtraIndex(dayIndex(todayStr(d)), k)];
+    if (!c) continue;
+    if (!picks[c.id]) return { id: c.id, no: k, scene: c.scene, ask: c.ask, opts: c.opts, exp: c.exp, src: c.src, ans: c.ans };
+  }
+  return null;
+}
+
+/**
+ * 买一道加练题：付官声开新题。
+ * @param {boolean} pay true = 已同意付官声；false = 只探路（页面拿去弹确认）
+ * @returns {{ok, paid, lack, need, done, cost, word, stat}}
+ */
+export function maExtraTake(pay, d) {
+  const s0 = maExtraStat(d);
+  if (!s0.canBuy) {
+    return { ok: false, paid: 0, lack: 0, need: false, done: true, cost: MA_COST, word: MA_BUY_WORDS.full, stat: s0 };
+  }
+  if (!pay) {
+    return { ok: false, paid: 0, lack: 0, need: true, done: false, cost: MA_COST, word: '', stat: s0 };
+  }
+  const rep = repTotal();
+  if (rep < MA_COST) {
+    const lack = MA_COST - rep;
+    return { ok: false, paid: 0, lack, need: true, done: false, cost: MA_COST, word: REP_COPY.lack(lack), stat: s0 };
+  }
+  addCredit(-MA_COST);
+  const log = load(MA_X_KEY, null) || {};
+  const td = todayStr(d);
+  save(MA_X_KEY, { date: td, n: s0.n + 1, picks: log.date === td ? (log.picks || {}) : {} });
+  return { ok: true, paid: MA_COST, lack: 0, need: false, done: false, cost: MA_COST, word: MA_BUY_WORDS.done(MA_COST), stat: maExtraStat(d) };
+}
+
+/** 答加练题：只对答案给点评，**不发官声** */
+export function maExtraAnswer(id, pick, d) {
+  const c = MA_CASES.filter((x) => x.id === id)[0];
+  if (!c) return { ok: false, right: false, credit: 0 };
+  const right = String(pick) === String(c.ans);
+  const log = load(MA_X_KEY, null) || {};
+  const td = todayStr(d);
+  const picks = log.date === td ? (log.picks || {}) : {};
+  picks[id] = pick;
+  save(MA_X_KEY, { date: td, n: log.date === td ? (Number(log.n) || 0) : 0, picks });
+  return { ok: true, right, credit: 0, exp: c.exp, src: c.src };
+}
+
+/** 清加练（只给测试用） */
+export function maExtraReset() {
+  save(MA_X_KEY, { date: '', n: 0, picks: {} });
+}
+
 export default {
   distOf, rowsOf, suggestOf, wangOf, yaoshiRead, yaoshiReset, yaoshiStat, markRead, todayYang, seaOfMonth,
   herbGot, herbStat, herbReset, grabRound, submitGrab, grabLeft,
-  maToday, maAnswer, maStat, maReset, todayStr,
+  maToday, maAnswer, maStat, maReset,
+  maExtraStat, maExtraCase, maExtraTake, maExtraAnswer, maExtraReset,
+  todayStr,
   ROW_BONUS, HERB_NEED, MA_BONUS, GRAB_BONUS, GRAB_PASS, GRAB_N, GRAB_DAY_CAP,
   ZHI_WUXING, SEA_WUXING,
 };

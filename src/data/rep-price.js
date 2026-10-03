@@ -57,7 +57,38 @@ export const REP_COPY = {
   done: (n) => '换得痛快 · 官声 -' + n,
 };
 
+/** 问师父 · 续问：免费每日 10 问（data/ask-ai.js ASK_QUOTA.daily）之外，每多问一句多少官声 */
+export const ASK_COST = 5;
+
+/** 每天最多用官声续几问 → 一日上限 = 免费 10 + 续 3 = 13 问 */
+export const ASK_BUY_MAX = 3;
+
+export const ASK_BUY_WORDS = {
+  /** 探路/确认：n 为要付的官声 */
+  ask: (n) => '今日十问已满。以 ' + n + ' 官声再问一句？',
+  done: (n) => '已换一句 · 官声 -' + n,
+  full: '今日续问也已用完，明日再来',
+};
+
+/** 药石堂 · 脉案加练：每天一道（logic/yaoshi.js maToday）之外，用官声多开一道新题。
+ *  ⚠️ 加练**不发官声**（答对也不记功）——它是「多看一道」的加餐，不是攒官声的口子；
+ *  否则花 4 挣 2 成了左手倒右手，玩家一眼看穿、主人看着也荒唐。 */
+export const MA_COST = 4;
+
+/** 每天最多加练几道 */
+export const MA_BUY_MAX = 2;
+
+export const MA_BUY_WORDS = {
+  ask: (n) => '以 ' + n + ' 官声再加练一道？',
+  done: (n) => '已开一道新脉案 · 官声 -' + n,
+  full: '今日加练已用完，明日再来',
+  /** 加练题卡上的小注，说明它不记功 */
+  noCredit: '加练题 · 不计官声，只为多看一道',
+};
+
 export default {
   INCENSE_COST, INCENSE_BUY_MAX, INCENSE_BUY_WORDS, INCENSE_BUY_FULL,
   SLOT_PRICE, SLOT_BASE_N, SLOT_MAX_N, REP_COPY,
+  ASK_COST, ASK_BUY_MAX, ASK_BUY_WORDS,
+  MA_COST, MA_BUY_MAX, MA_BUY_WORDS,
 };

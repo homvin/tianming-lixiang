@@ -6,6 +6,10 @@ const KEY = {
   spring: 'tdca_spring',  // 养本命 · 灵泉（暂隐功能，数据保留）
   chart: 'tdca_chart',    // 已录的生辰与命盘
   incense: 'tdca_incense',// 本命神 · 今日香火（含换购续炷；2026-10-03 收编进本层）
+  // ⚠️ 问师父计数：页面（ask.vue 的 ASK_KEY）本来就写 'tdca_ask'，
+  //    本层续问若不登记这条，load('ask') 会落到物理键 'ask' —— 两个键各记一套，
+  //    清档清不掉、免费计数与续问计数也对不上账（2026-10-03 实测撞过）。
+  ask: 'tdca_ask',
 };
 
 // 判断运行环境：uni-app 环境有全局 uni，纯 Node 下没有（验证脚本用）
@@ -59,7 +63,7 @@ import { TRUE_COST } from '../data/true-unlock.js';
 import { KE_DAILY, KE_COST } from '../logic/ke-quota.js';
 import { TEST_OPEN, TEST_DAILY } from '../logic/test-open.js';
 import { INCENSE_COST, incenseToday, incenseBought, buyIncenseState, lightIncense, INCENSE_MAX } from '../logic/incense-pay.js';
-import { REP_COPY } from '../data/rep-price.js';
+import { REP_COPY, ASK_COST, ASK_BUY_MAX, ASK_BUY_WORDS } from '../data/rep-price.js';
 
 let cache = null;
 
@@ -242,6 +246,58 @@ export function incenseTake(pay) {
   addCredit(-INCENSE_COST);
   save('incense', nx.state);
   return { ok: true, lit: true, paid: INCENSE_COST, lack: 0, need: false, cost: INCENSE_COST, full: false, word: nx.word, stat: incenseStat(d) };
+}
+
+/* ---------- 问师父 · 续问：免费每日 10 问 + 以官声续问（2026-10-03 新开的消耗点） ----------
+ * ⚠️ 零破坏铁律：免费那 10 问仍由 chart-view 的 askQuota / askConsume 管（verify 有断言）。
+ *    本层只在「十问已尽」之后记一笔已续几次（tdca_ask 的 b 字段），老档无 b → 读 0。 */
+
+/** 今日续问快照：今天已续几句、还能续几句。不写盘不动账 */
+export function askBuyStat(today) {
+  const d = today || todayStr();
+  const raw = load('ask', null);
+  const st = raw && typeof raw === 'object' ? raw : null;
+  const b = st && st.date === d ? (Number(st.b) || 0) : 0; // 老档没有 b 字段 → 0（零破坏）
+  return {
+    date: d, bought: b, max: ASK_BUY_MAX, cost: ASK_COST,
+    left: Math.max(0, ASK_BUY_MAX - b),
+    canBuy: b < ASK_BUY_MAX,
+  };
+}
+
+/**
+ * 续问一问：免费额度用尽后，以官声换一句。
+ * @param {boolean} [pay] true = 已同意付官声。false = 只探路（页面拿去弹确认）。
+ * @returns {{ok, paid, lack, need, done, cost, word, stat}}
+ *   need=true  ← 还能续，页面据此弹「要不要以 N 官声再问一句」
+ *   done=true  ← 今日续问也已用完
+ *   lack>0     ← 官声不够，账上一分未动
+ */
+export function askBuyTake(pay) {
+  const d = todayStr();
+  const s0 = askBuyStat(d);
+  if (!s0.canBuy) {
+    return { ok: false, paid: 0, lack: 0, need: false, done: true, cost: ASK_COST, word: ASK_BUY_WORDS.full, stat: s0 };
+  }
+  if (!pay) {
+    return { ok: false, paid: 0, lack: 0, need: true, done: false, cost: ASK_COST, word: '', stat: s0 };
+  }
+  const rep = repTotal();
+  if (rep < ASK_COST) {
+    const lack = ASK_COST - rep;
+    return { ok: false, paid: 0, lack, need: true, done: false, cost: ASK_COST, word: REP_COPY.lack(lack), stat: s0 };
+  }
+  addCredit(-ASK_COST);
+  const raw = load('ask', null);
+  const old = raw && typeof raw === 'object' ? raw : null;
+  // ⚠️ 写回时必须保住免费计数 n：ask.vue 存的是 askConsume 产出的 {date,n}，
+  //    这里若只写 {date,b} 会把 n 抹掉，免费额度会从 10 变回 10（白送十问）。
+  save('ask', {
+    date: d,
+    n: old && old.date === d ? (Number(old.n) || 0) : 0,
+    b: s0.bought + 1,
+  });
+  return { ok: true, paid: ASK_COST, lack: 0, need: false, done: false, cost: ASK_COST, word: ASK_BUY_WORDS.done(ASK_COST), stat: askBuyStat(d) };
 }
 
 /** 最近学的课（老存档没这个字段 → 回落默认课八字，零破坏） */
@@ -460,4 +516,4 @@ export function resetCache() {
 }
 
 export const STORAGE_KEY = KEY;
-export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, trueUnlocked, unlockTruesight, incenseStat, incenseTake, keStat, keTake, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };
+export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, trueUnlocked, unlockTruesight, incenseStat, incenseTake, askBuyStat, askBuyTake, keStat, keTake, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };

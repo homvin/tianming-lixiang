@@ -169,6 +169,34 @@
       </view>
     </view>
 
+    <!-- ============ 四之二、脉 案 加 练（以官声多看一道） ============ -->
+    <view v-if="view === 'hall'" class="card">
+      <text class="sec">脉 案 加 练</text>
+      <block v-if="maX">
+        <view class="mabox">
+          <text class="scene">{{ maX.scene }}</text>
+          <text class="ask">{{ maX.ask }}</text>
+          <view
+            v-for="(o, i) in maX.opts" :key="'mx' + i"
+            class="opt" :class="{ right: maXPicked && o === maX.ans, wrong: maXPicked === o && o !== maX.ans }"
+            @tap="pickMaX(o)"
+          >
+            <text class="opttxt">{{ o }}</text>
+          </view>
+          <view v-if="maXPicked" class="expbox">
+            <text class="expline">{{ maX.exp }}</text>
+            <text class="qsrc">—— {{ maX.src }}</text>
+          </view>
+          <text class="mini left">{{ maXNote }}</text>
+        </view>
+      </block>
+      <block v-else>
+        <text class="mini left">每日脉案只有一道。想再看一道，可用官声加练——加练不计官声，只为多看一道。</text>
+        <view v-if="maXStat.canBuy" class="btn grab" @tap="buyMa">以 {{ maXStat.cost }} 官声再加练一道</view>
+        <text v-else class="mini left">今日加练已用完（每天 {{ maXStat.max }} 道），明日再来。</text>
+      </block>
+    </view>
+
     <text class="disclaimer">{{ disclaimer }}</text>
   </view>
 </template>
@@ -179,7 +207,9 @@ import {
   rowsOf, suggestOf,
   grabRound, submitGrab, grabLeft, herbStat, HERB_NEED, GRAB_PASS, GRAB_DAY_CAP,
   maToday, maAnswer, maStat,
+  maExtraStat, maExtraCase, maExtraTake, maExtraAnswer,
 } from '../../../logic/yaoshi.js';
+import { MA_BUY_WORDS } from '../../../data/rep-price.js';
 import { WX_HEALTH, WU_RU, YAOSHI_DISCLAIMER, wxHealthOf } from '../../../data/wuxing-health.js';
 import { THEORY_SRC } from '../../../data/yaoshi-herbs.js';
 
@@ -203,6 +233,11 @@ export default {
       ma: { opts: [], scene: '', ask: '', exp: '', src: '' },
       maPicked: '',
       maStat: { n: 0, streak: 0 },
+      // 脉案加练（2026-10-03 新开的官声去处）：每日脉案之外，用官声多看一道
+      maX: null,
+      maXPicked: '',
+      maXStat: { n: 0, max: 2, cost: 4, left: 2, canBuy: true },
+      maXNote: MA_BUY_WORDS.noCredit,
       cabs: [],
       need: HERB_NEED,
       grabLeft: 0,
@@ -264,6 +299,7 @@ export default {
       };
       this.maPicked = m.pick || '';
       this.maStat = maStat();
+      this.refreshMaX();
       if (this.view === 'hall') {
         if (!this.d) {
           const first = (this.suggest && this.suggest[0]) || '木';
@@ -275,6 +311,44 @@ export default {
       this.cur = wx;
       this.d = wxHealthOf(wx);
       this.showRaw = false;
+    },
+    /** 刷新加练区：有买过且没答完的题就摆出来，否则回到「想再加练」的入口 */
+    refreshMaX() {
+      try { this.maX = maExtraCase(); } catch (e) { this.maX = null; }
+      try { this.maXStat = maExtraStat(); } catch (e) { /* 账坏了只影响加练 */ }
+    },
+    /** 以官声加练一道：先问后换，官声不够一分不动 */
+    buyMa() {
+      let probe = null;
+      try { probe = maExtraTake(false); } catch (e) { probe = null; }
+      if (!probe) { uni.showToast({ title: '这次没换成，稍后再试', icon: 'none' }); return; }
+      if (probe.done) { uni.showToast({ title: probe.word, icon: 'none', duration: 2200 }); return; }
+      uni.showModal({
+        title: '加练一道',
+        content: probe.word || MA_BUY_WORDS.ask(probe.cost),
+        confirmText: '换一道',
+        cancelText: '算了',
+        success: (res) => {
+          if (!res.confirm) return;
+          let r = null;
+          try { r = maExtraTake(true); } catch (e) { r = null; }
+          if (!r || !r.ok) {
+            uni.showToast({ title: (r && r.word) || '这次没换成', icon: 'none', duration: 2200 });
+            return;
+          }
+          this.maXPicked = '';
+          this.refreshMaX();
+          uni.showToast({ title: r.word, icon: 'none', duration: 2000 });
+        },
+      });
+    },
+    /** 答加练题：只对答案给讲解，不计官声 */
+    pickMaX(o) {
+      if (!this.maX || this.maXPicked) return;
+      let r = null;
+      try { r = maExtraAnswer(this.maX.id, o); } catch (e) { r = null; }
+      this.maXPicked = o;
+      uni.showToast({ title: r && r.right ? '答对了 · 加练不计官声' : '看看讲解怎么说', icon: 'none' });
     },
     pickMa(o) {
       if (this.ma.answered) return;

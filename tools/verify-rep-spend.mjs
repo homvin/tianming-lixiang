@@ -15,9 +15,11 @@
  *      微信宗教类目极严，故 home.vue 用条件编译把续炷锁在 H5。
  */
 
-import { INCENSE_COST, INCENSE_BUY_MAX, SLOT_PRICE, SLOT_BASE_N, SLOT_MAX_N } from '../src/data/rep-price.js';
+import { INCENSE_COST, INCENSE_BUY_MAX, SLOT_PRICE, SLOT_BASE_N, SLOT_MAX_N, ASK_COST, ASK_BUY_MAX, MA_COST, MA_BUY_MAX } from '../src/data/rep-price.js';
+import { maExtraStat, maExtraCase, maExtraTake, maExtraAnswer, maExtraReset } from '../src/logic/yaoshi.js';
+import { maToday } from '../src/logic/yaoshi.js';
 import { INCENSE_MAX, INCENSE_TOTAL, INCENSE_BUY_FULL, incenseBought, incenseAll, canBuyIncense, buyIncenseState } from '../src/logic/incense-pay.js';
-import { incenseStat, incenseTake, addCredit, repTotal, prog, resetCache } from '../src/store/progress.js';
+import { incenseStat, incenseTake, askBuyStat, askBuyTake, addCredit, repTotal, prog, resetCache, load, save } from '../src/store/progress.js';
 import { slotCount, slotExtra, nextSlotPrice, nextSlotNo, buySlot } from '../src/store/archives.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
@@ -120,14 +122,96 @@ const full = buySlot(true);
 A(full.ok === false && full.done === true, '第九格：封顶拦下并说明已开满');
 addCredit(-repTotal());
 
+/* ---------- 四之二、问师父续问（2026-10-03 第二批） ----------
+ * ⚠️ 零破坏：免费十问仍由 chart-view 的 askQuota / askConsume 管，本层只记 tdca_ask 的 b。 */
+console.log('[续问] 问师父：免费十问之外，以 ' + ASK_COST + ' 官声续问（每日 ' + ASK_BUY_MAX + ' 句）');
+A(ASK_COST > 0 && ASK_BUY_MAX > 0, '续问物价与上限都定下了');
+addCredit(-repTotal());
+{
+  const s0 = askBuyStat('2026-10-03');
+  A(s0.bought === 0 && s0.canBuy === true, '老档/当日未续 → 已续 0 句（零破坏，b 字段缺失读 0）');
+  const poor = askBuyTake(true);
+  A(poor.ok === false && poor.lack === ASK_COST, '官声 0 续问：拦下并报还差 ' + ASK_COST);
+  A(repTotal() === 0, '官声不够 → 账上一分未动');
+  const probe = askBuyTake(false);
+  A(probe.ok === false && probe.need === true && probe.cost === ASK_COST, '探路：只回「要不要以 N 官声换」，不写盘');
+  addCredit(ASK_COST * ASK_BUY_MAX);
+  let left = repTotal();
+  for (let i = 1; i <= ASK_BUY_MAX; i++) {
+    const r = askBuyTake(true);
+    A(r.ok && r.paid === ASK_COST, '续第 ' + i + ' 句：付 ' + ASK_COST);
+    left -= ASK_COST;
+    A(repTotal() === left, '第 ' + i + ' 次扣费准确（余 ' + repTotal() + '）');
+  }
+  const full = askBuyTake(true);
+  A(full.ok === false && full.done === true, '续满 ' + ASK_BUY_MAX + ' 句后封顶拦下');
+  addCredit(-repTotal());
+}
+// 免费计数 n 不能被续问写盘抹掉
+save('ask', { date: '2026-10-03', n: 10 });
+addCredit(ASK_COST);
+askBuyTake(true);
+{
+  const st = load('ask', null) || {};
+  A(Number(st.n) === 10 && Number(st.b) === 1, '续问写盘保住免费计数 n=10（不能把十问白送回去）');
+}
+save('ask', { date: '2026-10-03', n: 0, b: 0 });
+addCredit(-repTotal());
+
+/* ---------- 四之三、药石堂脉案加练 ---------- */
+console.log('[加练] 药石堂：每日脉案之外，以 ' + MA_COST + ' 官声多看一道（每日 ' + MA_BUY_MAX + ' 道，不计官声）');
+A(MA_COST > 0 && MA_BUY_MAX > 0, '加练物价与上限都定下了');
+A(maExtraCase() === null, '没买过 → 没有加练题（零破坏）');
+{
+  const s0 = maExtraStat();
+  A(s0.n === 0 && s0.canBuy === true, '老档/当日未加练 → 已买 0 道');
+  const poor = maExtraTake(true);
+  A(poor.ok === false && poor.lack === MA_COST, '官声 0 加练：拦下并报还差 ' + MA_COST);
+  A(repTotal() === 0, '官声不够 → 账上一分未动');
+  addCredit(MA_COST * MA_BUY_MAX);
+  let left = repTotal();
+  const ids = [];
+  for (let i = 1; i <= MA_BUY_MAX; i++) {
+    const r = maExtraTake(true);
+    A(r.ok && r.paid === MA_COST, '加练第 ' + i + ' 道：付 ' + MA_COST);
+    left -= MA_COST;
+    A(repTotal() === left, '第 ' + i + ' 次扣费准确（余 ' + repTotal() + '）');
+    const c = maExtraCase();
+    A(!!c, '加练第 ' + i + ' 道：开出新题');
+    if (c) { ids.push(c.id); A(maExtraAnswer(c.id, c.opts[0]).credit === 0, '加练不计官声（答对也不发）'); }
+  }
+  A(ids.length === MA_BUY_MAX && ids[0] !== ids[1], '加练两道互不重复');
+  const today = maToday();
+  A(ids.indexOf(today.id) < 0, '加练题不与今日脉案撞题');
+  const full = maExtraTake(true);
+  A(full.ok === false && full.done === true, '加练满 ' + MA_BUY_MAX + ' 道后封顶拦下');
+  maExtraReset();
+  addCredit(-repTotal());
+}
+
 /* ---------- 五、合规 ---------- */
 const PRICE_SRC = readFileSync(join(ROOT, 'src/data/rep-price.js'), 'utf8');
 const HOME_SRC = readFileSync(join(ROOT, 'src/pages/home/home.vue'), 'utf8');
+const ASK_SRC = readFileSync(join(ROOT, 'src/pkg-tool/pages/ask/ask.vue'), 'utf8');
+const YAO_SRC = readFileSync(join(ROOT, 'src/pkg-tool/pages/yaoshi/yaoshi.vue'), 'utf8');
 scan('物价表', PRICE_SRC);
 scan('府邸页', HOME_SRC);
+scan('问师父页', ASK_SRC);
+scan('药石堂页', YAO_SRC);
 ['钱', '付费', '购买', '会员', '充值'].forEach((w) => {
   A(PRICE_SRC.indexOf(w) < 0, '物价表不出现「' + w + '」');
+  A(ASK_SRC.indexOf(w) < 0, '问师父页不出现「' + w + '」');
+  A(YAO_SRC.indexOf(w) < 0, '药石堂页不出现「' + w + '」');
 });
+// 问师父：先问后付、官声不够只引导去挣
+A(ASK_SRC.indexOf('askBuyTake(false)') >= 0 && ASK_SRC.indexOf('showModal') >= 0, '续问先问后付（不点确认不动账）');
+A(ASK_SRC.indexOf('官声 还差') >= 0 || ASK_SRC.indexOf('REP_COPY.lack') >= 0 || PRICE_SRC.indexOf('lack:') >= 0,
+  '官声不够只引导去挣（走 REP_COPY.lack）');
+A(ASK_SRC.indexOf('paidOnce') >= 0, '换到的一句挂在本次发问上（paidOnce，不占免费额度）');
+A(ASK_SRC.indexOf("b: Number(this.buy.bought)") >= 0, '免费计数写盘时带上续问 b（防把十问白送回去）');
+// 药石堂：加练入口、不计官声说明
+A(YAO_SRC.indexOf('maExtraTake(false)') >= 0 && YAO_SRC.indexOf('showModal') >= 0, '加练先问后付');
+A(YAO_SRC.indexOf('maXNote') >= 0 && PRICE_SRC.indexOf('noCredit') >= 0, '加练卡注明「不计官声，只为多看一道」');
 A(HOME_SRC.indexOf('canPayIncense') >= 0 && HOME_SRC.indexOf('// #ifdef H5') >= 0
   && HOME_SRC.indexOf('canPayIncense = true') >= 0, '香火续炷用条件编译锁在 H5（小程序端不开）');
 A(HOME_SRC.indexOf('以 \' + probe.cost + \' 官声再敬一炷') >= 0
