@@ -5,6 +5,7 @@ const KEY = {
   prog: 'tdca_prog',      // 学习进度（通关、错题、收集）
   spring: 'tdca_spring',  // 养本命 · 灵泉（暂隐功能，数据保留）
   chart: 'tdca_chart',    // 已录的生辰与命盘
+  incense: 'tdca_incense',// 本命神 · 今日香火（含换购续炷；2026-10-03 收编进本层）
 };
 
 // 判断运行环境：uni-app 环境有全局 uni，纯 Node 下没有（验证脚本用）
@@ -57,6 +58,8 @@ import { courseOf, openCourses, DEFAULT_COURSE } from '../data/courses.js';
 import { TRUE_COST } from '../data/true-unlock.js';
 import { KE_DAILY, KE_COST } from '../logic/ke-quota.js';
 import { TEST_OPEN, TEST_DAILY } from '../logic/test-open.js';
+import { INCENSE_COST, incenseToday, incenseBought, buyIncenseState, lightIncense, INCENSE_MAX } from '../logic/incense-pay.js';
+import { REP_COPY } from '../data/rep-price.js';
 
 let cache = null;
 
@@ -183,6 +186,62 @@ export function unlockTruesight(cost) {
   prog().trueUnlock = { at: todayStr(), cost: c };
   saveProg();
   return { ok: true, paid: c, lack: 0, already: false };
+}
+
+/* ---------- 本命神 · 香火：免费三炷 + 以官声续炷（2026-10-03 新开的消耗点） ----------
+ * ⚠️ 免费那三炷的行为由 logic/chart-view.js 的 lightIncense 负责，语义未改（verify-incense 守着）。
+ *    本层只负责「超额之后要不要收官声」。 */
+
+/** 今日香火总账：不动钱不写盘，只给页面读着看的快照 */
+export function incenseStat(today) {
+  const d = today || todayStr();
+  const raw = load('incense', null);
+  const st = raw && typeof raw === 'object' ? raw : null;
+  const n = incenseToday(st, d).n;
+  const b = incenseBought(st, d);
+  return { date: d, n, b, total: n + b };
+}
+
+/**
+ * 上一炷香。免费三炷照旧；三炷之后每炷付 INCENSE_COST 官声，每天最多再续 INCENSE_BUY_MAX 炷。
+ * @param {boolean} [pay] true = 这次同意付官声。false = 只探路（页面拿去弹确认）。
+ * @returns {{ok, lit, paid, lack, need, cost, full, word, stat}}
+ *   need=true  ← 免费额度没了、还能续，页面据此问「要不要以 N 官声再敬一炷」
+ *   full=true  ← 今天六炷全满
+ *   lack>0     ← 官声不够，账上一分未动
+ */
+export function incenseTake(pay) {
+  const d = todayStr();
+  const raw = load('incense', null);
+  const st = raw && typeof raw === 'object' ? raw : null;
+
+  // ① 还有免费额度：照旧点上，不收钱（老行为由 verify-incense 断言守着，别改成收钱）
+  if (incenseToday(st, d).n < INCENSE_MAX) {
+    const r = lightIncense(st, d);
+    if (r.lit) save('incense', r.state);
+    return { ok: true, lit: !!r.lit, paid: 0, lack: 0, need: false, cost: 0, full: false, word: r.word, stat: incenseStat(d) };
+  }
+
+  // ② 免费额度已尽：先看今天还能不能续
+  const nx = buyIncenseState(st, d);
+  if (!nx.ok && nx.why === 'full') {
+    return { ok: false, lit: false, paid: 0, lack: 0, need: false, cost: 0, full: true, word: nx.word, stat: incenseStat(d) };
+  }
+
+  // ③ 能续但还没付账 → 把「要不要付」抛回给页面决定
+  if (!pay) {
+    return { ok: false, lit: false, paid: 0, lack: 0, need: true, cost: INCENSE_COST, full: false, word: '', stat: incenseStat(d) };
+  }
+
+  // ④ 真付账：官声不够就一分不动
+  const rep = repTotal();
+  if (rep < INCENSE_COST) {
+    const lack = INCENSE_COST - rep;
+    return { ok: false, lit: false, paid: 0, lack, need: true, cost: INCENSE_COST, full: false, word: REP_COPY.lack(lack), stat: incenseStat(d) };
+  }
+  addCredit(-INCENSE_COST);
+  save('incense', nx.state);
+  return { ok: true, lit: true, paid: INCENSE_COST, lack: 0, need: false, cost: INCENSE_COST, full: false, word: nx.word, stat: incenseStat(d) };
 }
 
 /** 最近学的课（老存档没这个字段 → 回落默认课八字，零破坏） */
@@ -401,4 +460,4 @@ export function resetCache() {
 }
 
 export const STORAGE_KEY = KEY;
-export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, trueUnlocked, unlockTruesight, keStat, keTake, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };
+export default { load, save, clearAll, prog, saveProg, lastCourse, setLastCourse, trueUnlocked, unlockTruesight, incenseStat, incenseTake, keStat, keTake, creditTotal, addCredit, exams, examStat, addExam, repTotal, rankIdx, rankOf, nextRank, addRep, lessonDoneN, todayStr, dutyStat, dutyDailyCap, dutyDailyUsed, dutyDailyLeft, addDuty, resetCache, STORAGE_KEY };

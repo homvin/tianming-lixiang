@@ -20,7 +20,7 @@
     "verify:askai": "node tools/verify-askai.mjs",
     "verify:askcorpus": "node tools/verify-askcorpus.mjs",
     "verify:personality": "node tools/verify-personality.mjs",
-    "verify:step4": "node tools/verify-step4.mjs",
+    "verify:step4": "node tools/verify-step4.mjs && node tools/verify-rep-spend.mjs",
     "verify:course": "node tools/verify-course.mjs",
     "verify:curriculum": "node tools/verify-curriculum.mjs",
     "verify:liuren": "node tools/verify-liuren.mjs",

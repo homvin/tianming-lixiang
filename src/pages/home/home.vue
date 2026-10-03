@@ -78,6 +78,15 @@
             <view v-if="i > 0" class="fc-act main" @tap.stop="setMain(i)">设为主位</view>
           </view>
         </view>
+        <!-- 加格：5 格之外再开第 6/7/8 格，拿官声换（学出来的官声才有去处） -->
+        <view v-if="slotBuy.price > 0" class="card buycard" @tap="buySlot">
+          <view class="bc-l">
+            <text class="bc-t">加 一 格</text>
+            <text class="bc-s">第 {{ slotBuy.no }} 格 · 以 {{ slotBuy.price }} 官声开启</text>
+          </view>
+          <view class="bc-go">加 格 ›</view>
+        </view>
+        <view v-else-if="slotBuy.done" class="capend">存档阁已开满 {{ slotN }} 格</view>
       </block>
 
       <!-- 观象：十二消息卦 + 盘面对读工具，以后陆续增加 -->
@@ -123,14 +132,16 @@
                 <view v-if="god.sub" class="godsub">{{ god.sub }}</view>
                 <view class="incense">
                   <view class="sticks">
-                    <view v-for="i in 3" :key="'stick' + i" class="stick" :class="{ lit: i <= incenseN }">
+                    <view v-for="i in incShow" :key="'stick' + i" class="stick" :class="{ lit: i <= incenseN, gold: i > 3 }">
                       <view class="flame"></view>
                       <view class="sbody"></view>
                     </view>
                   </view>
                   <view class="lightbtn" @tap.stop="lightIncense">敬香</view>
                 </view>
-                <view class="inctip">每日三炷香 · 今日已上 {{ incenseN }}/3</view>
+                <view class="inctip">
+                  每日三炷香 · 今日已上 {{ incenseN }}/{{ incShow }}<text v-if="canPayIncense" class="inctip2"> · 三炷之后可用官声续</text>
+                </view>
                 <!-- 灵泉 → 本命神成长 -->
                 <view class="godgrow">
                   <view class="ggrow">
@@ -322,18 +333,20 @@
 <script>
 import { pickMasterQ, avatarOf } from '../../data/masters.js';
 import { RANKS } from '../../data/ranks.js';
-import { prog as progProg, repTotal, rankOf, nextRank, lessonDoneN, dutyStat, dutyDailyLeft, dutyDailyCap } from '../../store/progress.js';
+import { prog as progProg, repTotal, rankOf, nextRank, lessonDoneN, dutyStat, dutyDailyLeft, dutyDailyCap, incenseStat, incenseTake } from '../../store/progress.js';
+// 官声消耗点：香火续炷（纯配额，见 logic/incense-pay.js）
+import { INCENSE_MAX, INCENSE_TOTAL } from '../../logic/incense-pay.js';
 import { examList } from '../../logic/exam.js';
 import { unlocked as dutyUnlocked } from '../../logic/duty.js';
 import { getChart, getProfile, setProfile } from '../../store/session.js';
 import { pillarsStr } from '../../logic/chart-from-lunar.js';
-import { godOf, godImgOf, guaxiangOf, godStageOf, incenseToday, lightIncense } from '../../logic/chart-view.js';
+import { godOf, godImgOf, guaxiangOf, godStageOf, lightIncense } from '../../logic/chart-view.js';
 import { consumeGodFx } from '../../store/godfx.js';
 import { peekPendingTab } from '../../store/navtab.js';
 import { courseOf } from '../../data/courses.js';
 import { C_LIUREN } from '../../data/course-ids.js';
 import { progOf } from '../../logic/lesson.js';
-import { slotCount, loadSlots, removeAt, profileKey, displayName, promoteToMain } from '../../store/archives.js';
+import { slotCount, loadSlots, removeAt, profileKey, displayName, promoteToMain, nextSlotPrice, nextSlotNo, buySlot } from '../../store/archives.js';
 import { solarTst, courseList } from '../../logic/course-clock.js';
 import { courseLng, todayRec, noteState } from '../../store/course.js';
 import { yaoshiStat, suggestOf } from '../../logic/yaoshi.js';
@@ -346,6 +359,15 @@ import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE } from '../../data/copy
 let showKe = false;
 // #ifdef H5
 showKe = true;
+// #endif
+
+/* 香火续炷：只在 H5 开。
+ * ⚠️ 小程序端绝不能开——神像 + 香火 + 花官声＝「付费供奉」形态，
+ *    微信对宗教类目极严，这一项本就挂在《小程序推送清单》的未闭合风险里。
+ *    小程序端维持「每日三炷免费香」的传统文化形态，一处不改。 */
+let canPayIncense = false;
+// #ifdef H5
+canPayIncense = true;
 // #endif
 
 export default {
@@ -379,6 +401,11 @@ export default {
       godStage: { i: 0, name: '一缕灵光', nextName: '灵芽破土', nextAt: 8, pct: 0, maxed: false },
       incenseN: 0,
       incenseState: { date: '', n: 0 },
+      // 香火续炷（仅 H5 生效）：能否续 / 一天总共几炷可点
+      canPayIncense: canPayIncense,
+      incShow: canPayIncense ? INCENSE_TOTAL : INCENSE_MAX,
+      // 存档阁加格：下一格价钱与编号（买满则 done）
+      slotBuy: { price: 0, no: 0, done: false },
       // 云同步：账号与上次同步时间（未登录为空）
       cloudOn: false,
       cloudEmail: '',
@@ -525,6 +552,8 @@ export default {
       //    refresh 半路断掉，存档阁整页空白）。
       // 存档阁为手动存盘（命籍页「存盘」按钮），这里只读不写
       this.slotN = slotCount();
+      // 加格入口：价钱/编号（官声买格，买满 price=0 且 done=true）
+      this.slotBuy = { price: nextSlotPrice() || 0, no: nextSlotNo(), done: !nextSlotPrice() };
       this.slots = loadSlots().map((s) => {
         if (!s || !s.profile || !s.profile.chart) return null;
         let info = '';
@@ -600,15 +629,9 @@ export default {
           // 灵泉与成长阶：打完课攒的灵泉，喂给本命神推进成长
           this.spring = noteState().spring;
           this.godStage = godStageOf(this.spring);
-          // 今日香火：跨天由 incenseToday 自动归零
-          let st = null;
-          try {
-            st = uni.getStorageSync('tdca_incense') || null;
-          } catch (e2) {
-            st = null;
-          }
-          this.incenseState = incenseToday(st, this.todayStr());
-          this.incenseN = this.incenseState.n;
+          // 今日香火：跨天自动归零。total = 免费那几炷 + 用官声续的几炷
+          this.incenseState = incenseStat(this.todayStr());
+          this.incenseN = this.incenseState.total;
         } catch (e) {
           // 旧编译块缺新导出时走到这里：本命神卡降级，命籍照常
           this.god = { name: '', sub: '' };
@@ -819,20 +842,91 @@ export default {
       const pad = (x) => (x < 10 ? '0' + x : '' + x);
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     },
-    /** 敬香：每天三炷，上满温和拦住；纯函数在 chart-view（verify 有断言）。出错不连累页面 */
+    /**
+     * 敬香：每日免费三炷照旧；三炷之后**仅 H5** 可问一句要不要以官声续一炷。
+     * ⚠️ 免费那三炷一律走 chart-view 的 lightIncense（老行为，verify-incense 守着 lit=false），
+     *    续炷走 store 的 incenseTake，两条路互不相干，小程序端压根不进第二条。
+     */
     lightIncense() {
+      const d = this.todayStr();
       try {
-        const r = lightIncense(this.incenseState, this.todayStr());
-        this.incenseState = r.state;
-        this.incenseN = r.state.n;
-        if (r.lit) {
-          try {
-            uni.setStorageSync('tdca_incense', r.state);
-          } catch (e) { /* 存不上只影响今日计数，不拦互动 */ }
+        // ① 免费三炷（小程序端一生只走这一条，与改前完全一致）
+        if (!this.canPayIncense || (this.incenseState && this.incenseState.n < INCENSE_MAX)) {
+          const r = lightIncense(this.incenseState, d);
+          this.incenseState = r.state;
+          this.incenseN = r.state.n;
+          if (r.lit) {
+            try {
+              uni.setStorageSync('tdca_incense', r.state);
+            } catch (e) { /* 存不上只影响今日计数，不拦互动 */ }
+          }
+          uni.showToast({ title: r.word, icon: 'none' });
+          return;
         }
-        uni.showToast({ title: r.word, icon: 'none' });
+        // ② 三炷已满：先探路，看今天还续不续得动、要多少官声
+        const probe = incenseTake(false);
+        if (probe.full) {
+          uni.showToast({ title: probe.word || '今日香火已上满，明日再来', icon: 'none' });
+          return;
+        }
+        if (!probe.need) { this.applyIncense(probe); return; }
+        // ③ 要花官声：先问一句，主人点头才动账
+        uni.showModal({
+          title: '再 敬 一 炷',
+          content: '今日三炷已满。以 ' + probe.cost + ' 官声再敬一炷？',
+          confirmText: '敬',
+          cancelText: '算了',
+          success: (res) => { if (res.confirm) this.payIncense(); },
+        });
       } catch (e) {
         uni.showToast({ title: '香火这次没点上，重进再试试', icon: 'none' });
+      }
+    },
+    /** 真付账：官声不够时 incenseTake 一分不动，只回来一句话 */
+    payIncense() {
+      try {
+        this.applyIncense(incenseTake(true));
+      } catch (e) {
+        uni.showToast({ title: '香火这次没点上，重进再试试', icon: 'none' });
+      }
+    },
+    /** 把香火结果写回界面：n 是免费那几炷，total 是免费 + 续的 */
+    applyIncense(r) {
+      const st = r.stat || incenseStat();
+      this.incenseState = st;
+      this.incenseN = st.total;
+      if (r.paid > 0) {
+        // 扣了官声：身份行与段位条的数字要跟手，不然页面上的声望是旧数
+        const rep = repTotal();
+        this.rep = rep;
+        this.rank = rankOf(rep);
+        this.next = nextRank(rep);
+        this.needNext = Math.max(1, this.next.need - rep);
+        this.rankPct = Math.min(100, Math.round((rep / Math.max(1, this.next.need)) * 100));
+      }
+      if (r.word) uni.showToast({ title: r.word, icon: 'none' });
+      else if (r.full) uni.showToast({ title: '今日香火已上满，明日再来', icon: 'none' });
+      else if (r.lack > 0) uni.showToast({ title: '官声还差 ' + r.lack + '，去学本事、考选、值房当班挣了再来', icon: 'none' });
+    },
+    /** 存档阁加一格：官声换格位，先问后付；买满自动收口 */
+    buySlot() {
+      try {
+        const probe = buySlot(false);
+        if (probe.done) { uni.showToast({ title: probe.word, icon: 'none' }); return; }
+        uni.showModal({
+          title: '加 一 格',
+          content: '以 ' + probe.price + ' 官声开启第 ' + probe.no + ' 格？',
+          confirmText: '开',
+          cancelText: '算了',
+          success: (res) => {
+            if (!res.confirm) return;
+            const r = buySlot(true);
+            if (r.ok) this.refresh();
+            uni.showToast({ title: r.word || (r.lack > 0 ? '官声还差 ' + r.lack : '这回没开成'), icon: 'none' });
+          },
+        });
+      } catch (e) {
+        uni.showToast({ title: '这回没开成，重进再试试', icon: 'none' });
       }
     },
     soon(name) {
@@ -1047,6 +1141,15 @@ export default {
 .fc-act { font-size: 21rpx; color: #7c7059; border: 1rpx solid #d8c8a8; border-radius: 999rpx; padding: 6rpx 16rpx; background: #fdf8ec; }
 .fc-act.main { color: #8a4a26; border-color: #d3ab7a; }
 
+/* 存档阁 · 加格（官声换格位） */
+.buycard { display: flex; align-items: center; justify-content: space-between;
+  border: 1rpx dashed #c9a26a; background: #fdf6e4; }
+.bc-l { flex: 1; min-width: 0; }
+.bc-t { display: block; font-size: 28rpx; font-weight: 600; color: #8a4a26; }
+.bc-s { display: block; font-size: 21rpx; color: #a5947a; margin-top: 6rpx; }
+.bc-go { flex-shrink: 0; font-size: 24rpx; color: #8a4a26; margin-left: 16rpx; }
+.capend { font-size: 20rpx; color: #a5947a; text-align: center; margin: 16rpx 4rpx 6rpx; letter-spacing: 1rpx; }
+
 /* 通用工具卡 */
 .tool { display: flex; align-items: center; }
 .toolic { width: 72rpx; height: 72rpx; line-height: 72rpx; text-align: center; font-size: 36rpx; margin-right: 18rpx; flex-shrink: 0; }
@@ -1102,9 +1205,14 @@ export default {
 .stick.lit .flame { background: #e8842a; box-shadow: 0 0 10rpx #e8842a; }
 .sbody { width: 8rpx; height: 52rpx; border-radius: 4rpx; background: #d8c9a6; }
 .stick.lit .sbody { background: #8a4a26; }
+/* 第 4–6 炷是用官声续的：香体描金，与免费三炷一眼分得开 */
+.stick.gold .flame { background: #f0d089; }
+.stick.gold.lit .flame { background: #f5c542; box-shadow: 0 0 12rpx #f5c542; }
+.stick.gold.lit .sbody { background: linear-gradient(#c9a24a, #8a4a26); }
 .lightbtn { margin-left: 12rpx; padding: 12rpx 36rpx; border-radius: 30rpx; background: #b4552d; color: #fff; font-size: 24rpx; letter-spacing: 2rpx; }
 .lightbtn:active { opacity: 0.85; }
 .inctip { font-size: 20rpx; color: #a5947a; margin-top: 12rpx; }
+.inctip2 { color: #b4552d; }
 .godempty { text-align: center; font-size: 27rpx; color: #8a4a26; padding: 26rpx 0 12rpx; border-bottom: none; }
 .godcard .mini { text-align: center; margin-top: 14rpx; }
 /* 灵泉 → 本命神成长（与 H5 共用，落 godinfo 内） */

@@ -1,13 +1,63 @@
 // 命籍存档阁：一卷命籍占一格，全员统一 5 格。
 // 说明：付费会员体系已按合规要求整体移除（2026-09-30），不再区分普通/会员格数。
 // 日后若要恢复，把 tdca_member 的读写、isVip()、VIP_N 三处从 git 历史取回即可。
-import { load, save } from './progress.js';
+import { load, save, prog, saveProg, repTotal, addCredit } from './progress.js';
+import { SLOT_PRICE, SLOT_BASE_N, SLOT_MAX_N, REP_COPY } from '../data/rep-price.js';
 
 const KEY = 'tdca_archives';
-const SLOT_N = 5;
+/** 基础格数：人人都有 5 格；再往上要拿官声买（2026-10-03 新开的消耗点） */
+const SLOT_N = SLOT_BASE_N;
 
+/**
+ * 已用官声加购的格数（0..SLOT_PRICE.length）。
+ * ⚠️ 老档 p.slots 不存在 → Number(undefined)=NaN → 走 !(n>=0) 兜底返回 0，**零破坏**。
+ *    （没去改 progress.js 的 ensure 补字段，就是为了让旧档一条不动。）
+ */
+export function slotExtra() {
+  const n = Math.floor(Number(prog().slots));
+  if (!(n >= 0)) return 0;
+  return Math.min(SLOT_PRICE.length, n);
+}
+
+/** 当前总格数 = 基础 5 + 已加购 */
 export function slotCount() {
-  return SLOT_N;
+  return SLOT_N + slotExtra();
+}
+
+/** 下一个可买格位的价钱；已到上限返回 null */
+export function nextSlotPrice() {
+  const i = slotExtra();
+  return i < SLOT_PRICE.length ? SLOT_PRICE[i] : null;
+}
+
+/** 下一个可买的是第几格（1 起）；买满了返回 0 */
+export function nextSlotNo() {
+  const i = slotExtra();
+  return i < SLOT_PRICE.length ? SLOT_BASE_N + i + 1 : 0;
+}
+
+/**
+ * 以官声开下一格。@param {boolean} [pay] false = 只探路，页面拿去弹确认。
+ * @returns {{ok, paid, lack, price, no, need, done, word}}
+ *   need=true ← 要付或有得买；lack>0 ← 官声不够，账上一分未动；done=true ← 已到 8 格上限
+ */
+export function buySlot(pay) {
+  const price = nextSlotPrice();
+  if (price === null) {
+    return { ok: false, paid: 0, lack: 0, price: 0, no: 0, need: false, done: true, word: '八格已全开，再没有地方放新命籍了' };
+  }
+  const no = nextSlotNo();
+  if (!pay) return { ok: false, paid: 0, lack: 0, price, no, need: true, done: false, word: '' };
+  const rep = repTotal();
+  if (rep < price) {
+    const lack = price - rep;
+    return { ok: false, paid: 0, lack, price, no, need: true, done: false, word: REP_COPY.lack(lack) };
+  }
+  addCredit(-price);
+  const p = prog();
+  p.slots = slotExtra() + 1;
+  saveProg();
+  return { ok: true, paid: price, lack: 0, price, no, need: false, done: false, word: '第 ' + no + ' 格已开 · 官声 -' + price };
 }
 
 /** 取全部格位：定长数组，空位为 null。多出的旧档保留但不显示 */
@@ -136,4 +186,4 @@ export function autoArchive(profile) {
   return -1;
 }
 
-export default { slotCount, loadSlots, saveTo, removeAt, profileKey, displayName, syncNameToSlots, autoArchive, usedCount, autoArchiveOnFirst, promoteToMain };
+export default { slotCount, loadSlots, saveTo, removeAt, profileKey, displayName, syncNameToSlots, autoArchive, usedCount, autoArchiveOnFirst, promoteToMain, slotExtra, nextSlotPrice, nextSlotNo, buySlot };
