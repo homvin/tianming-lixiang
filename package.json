@@ -6,9 +6,9 @@
   "description": "天命长安 · 八字学习 App（H5 / 微信小程序 / iOS+Android 一套代码）",
   "scripts": {
     "dev:h5": "uni",
-    "build:h5": "node tools/clean-out.mjs h5 && uni build",
+    "build:h5": "node tools/stamp-ver.mjs && node tools/clean-out.mjs h5 && uni build",
     "dev:mp": "uni --platform mp-weixin",
-    "build:mp": "node tools/clean-out.mjs mp && uni build --platform mp-weixin",
+    "build:mp": "node tools/stamp-ver.mjs && node tools/clean-out.mjs mp && uni build --platform mp-weixin",
     "verify": "node tools/verify-step1.mjs",
     "verify:step2": "node tools/verify-step2.mjs",
     "verify:step3": "node tools/verify-step3.mjs",
