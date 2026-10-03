@@ -20,7 +20,8 @@ const DID = 'tdca_did';
 const GROUPS = {
   chart: ['tdca_chart'],
   prog: ['tdca_prog'],
-  course: ['tdca_course', 'tdca_streak', 'tdca_notes', 'tdca_courselog'],
+  // tdca_anytime = 随时课（2026-10-03 新增），漏了它换设备就丢当天次数
+  course: ['tdca_course', 'tdca_streak', 'tdca_notes', 'tdca_courselog', 'tdca_anytime'],
 };
 export const GROUP_LABEL = { chart: '命盘档案', prog: '学习进度', course: '日课与灵泉' };
 

@@ -102,4 +102,38 @@ export function groupStat(read) {
   return out;
 }
 
-export default { scNoteId, allNotes, noteById, pickNote, noteReward, groupStat };
+/** 分组显示名与副题（帖柜页与日课弹帖共用，别在页面里各写一份） */
+export const NOTE_META = {
+  shichen: { n: '时辰', sub: '十二时辰' },
+  wuxing: { n: '五行', sub: '五行归类' },
+  siqi: { n: '四气', sub: '四时调摄' },
+  jieqi: { n: '节气', sub: '七十二候' },
+  gudian: { n: '典故', sub: '起居典故' },
+};
+
+/**
+ * 给展示用的装饰：补出角标 tag 与副题 sub。
+ * 时辰帖的角标是地支，其余是分组名；副题尽量带出「这是什么、什么时候」。
+ */
+export function noteDecorate(n) {
+  if (!n) return null;
+  const m = NOTE_META[n.g] || { n: '知时', sub: '' };
+  let sub = m.sub;
+  if (n.g === 'shichen') sub = (n.span || '') + ' · ' + (n.jingFull || '') + '当令';
+  else if (n.g === 'jieqi') sub = (n.jie || '') + ' · ' + m.sub;
+  else if (n.g === 'wuxing') sub = (n.wx || '') + '行 · ' + m.sub;
+  else if (n.g === 'siqi') sub = (n.sea || '') + '三月 · ' + m.sub;
+  return Object.assign({}, n, { tag: n.g === 'shichen' ? n.zhi : m.n, sub: sub });
+}
+
+/** 按分组取帖（含装饰）；g 为空或 'all' 则全量 */
+export function notesOfGroup(g) {
+  const pool = allNotes();
+  const list = !g || g === 'all' ? pool : pool.filter((n) => n.g === g);
+  return list.map(noteDecorate);
+}
+
+export default {
+  scNoteId, allNotes, noteById, pickNote, noteReward, groupStat,
+  NOTE_META, noteDecorate, notesOfGroup,
+};

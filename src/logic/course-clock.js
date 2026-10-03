@@ -6,7 +6,7 @@
 
 import { trueSolarTime } from '../engine/esm/bazi.js';
 import { Lunar } from '../engine/esm/lunar.js';
-import { SHICHEN, COURSES, COURSE_TOTAL, COURSE_PASS, SHICHEN_NOTES } from '../data/daycourse.js';
+import { SHICHEN, COURSES, COURSE_TOTAL, COURSE_PASS, SHICHEN_NOTES, ANYTIME, ANYTIME_MAX } from '../data/daycourse.js';
 
 /** 今日农历与干支：日课卡抬头用（拿不到就返回 null，页面降级不显示，绝不许抛） */
 export function lunarToday(d) {
@@ -37,6 +37,27 @@ export function jieqiToday(d) {
 /* ---------------- 日期与键 ---------------- */
 
 export function pad2(n) { return String(n).padStart(2, '0'); }
+
+/**
+ * 日期 → 距 epoch 的天数（用 UTC 算，避开夏令时地区的小时偏差）。
+ * 日期串不合法时退回 hash —— 宁可乱一点，也不许抛。
+ */
+function dayIndexOf(dayKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayKey === undefined || dayKey === null ? '' : dayKey));
+  if (!m) return hash(String(dayKey || '')) % 100000;
+  return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+}
+
+/** 稳定取整：把任意字符串揉成一个非负整数（与 course-notes.js 同一算法，结果一致） */
+function hash(s) {
+  const str = String(s === undefined || s === null ? '' : s);
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = (h * 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
 
 /** Date → 'YYYY-MM-DD'（本地时区） */
 export function todayKey(d) {
@@ -131,16 +152,70 @@ export function openCourse(minutes) {
   return null;
 }
 
-/** 四课一览：给页面渲染用 */
-export function courseList(minutes, rec) {
+/**
+ * 稳定抽动作：同课同日结果一致（刷新不跳），隔日整批转一格（天天来不重样）。
+ * 池 6 个只摆 3 个 —— 一次全给会挑花眼，池大是为了「明天来的不是今天这几件」。
+ * ⚠️ dayKey 是最后一个可选参数（零破坏铁律：老调用点一行不动）。
+ */
+export function pickActs(courseKey, dayKey, n) {
+  const c = courseOf(courseKey);
+  const pool = (c && c.acts) || (String(courseKey) === ANYTIME.key ? ANYTIME.acts : []);
+  if (!pool.length) return [];
+  const want = Math.max(1, Math.min(Number(n) || 3, pool.length));
+  // ⚠️ 起点怎么定，踩过一次坑：原本用 hash(课|日期) % n，FNV 分布不均，
+  //    实测 31 天只转出 2–3 种组合（天天老三样）。改用「日期序数 + 每课固定偏移」：
+  //    隔日必进一格，池 6 个就是 6 天一轮，六种组合都能轮到，可预测也好验。
+  const di = dayIndexOf(dayKey);
+  const bias = hash(String(courseKey || '')) % pool.length; // 每课岔开起点，四课不同步
+  const off = (((di + bias) % pool.length) + pool.length) % pool.length;
+  const out = [];
+  for (let i = 0; i < want; i++) out.push(pool[(off + i) % pool.length]);
+  return out;
+}
+
+/** 四课一览：给页面渲染用。dayKey 可选（缺省今天），只影响摆出来的那三件动作 */
+export function courseList(minutes, rec, dayKey) {
+  const dk = dayKey || todayKey();
   return COURSES.map((c) => {
     const st = courseStatus(c.key, minutes, rec);
     return {
       key: c.key, name: c.name, zhi: c.zhi, si: c.si, siWord: c.siWord,
-      winStr: c.winStr, tip: c.tip, acts: c.acts, quote: c.quote, src: c.src, bai: c.bai,
+      winStr: c.winStr, tip: c.tip, acts: pickActs(c.key, dk), quote: c.quote, src: c.src, bai: c.bai,
       status: st,
     };
   });
+}
+
+/* ---------------- 随时课（不拘时辰的兜底） ---------------- */
+
+/** 今日已做几次随时课（跨天自动清零，与四课记录同一套口径） */
+export function anytimeCount(rec, today) {
+  const r = rec && typeof rec === 'object' ? rec : {};
+  const t = today || todayKey();
+  if (r.date !== t) return 0;
+  return Math.max(0, Number(r.n) || 0);
+}
+
+export function anytimeLeft(rec, today) {
+  return Math.max(0, ANYTIME_MAX - anytimeCount(rec, today));
+}
+
+/** 做一次随时课：返回新记录；已到上限则 added=false，调用方据此只提示不重复入账 */
+export function anytimeTake(rec, today) {
+  const t = today || todayKey();
+  const n = anytimeCount(rec, t);
+  if (n >= ANYTIME_MAX) return { date: t, n: n, added: false };
+  return { date: t, n: n + 1, added: true };
+}
+
+/** 随时课的对象（带今天摆出来的三件动作）：给页面渲染用 */
+export function anytimeCard(dayKey) {
+  return {
+    key: ANYTIME.key,
+    name: ANYTIME.name,
+    desc: ANYTIME.desc,
+    acts: pickActs(ANYTIME.key, dayKey || todayKey()),
+  };
 }
 
 /* ---------------- 打卡与灵泉 ---------------- */
@@ -207,6 +282,7 @@ export function mendStreak(prev, mends) {
 
 export default {
   pad2, todayKey, dayGap, jieqiToday, solarTst, shichenIndex, shichenAt, noteOfZhi, nowSnapshot,
-  courseStatus, courseOf, openCourse, courseList,
+  courseStatus, courseOf, openCourse, courseList, pickActs,
+  anytimeCount, anytimeLeft, anytimeTake, anytimeCard,
   doneCount, isPass, isPerfect, springOf, punch, streakUpdate, mendStreak,
 };

@@ -41,6 +41,11 @@
         <text class="ty-r">{{ yang.wx }}行 · {{ yang.short }}</text>
         <text class="ty-s">—— {{ yang.src }}（{{ yang.why }}）›</text>
       </view>
+      <!-- 知时帖常驻入口：此前只有打完一课才弹一张，96 帖基本没人见着 -->
+      <view class="td-note" @tap="readTodayNote">
+        <text class="tn-l">今日一帖</text>
+        <text class="tn-r">已读 {{ readN }}/96 · 读一帖 →</text>
+      </view>
     </view>
 
     <!-- 四课 -->
@@ -69,14 +74,33 @@
       <text class="arrow">›</text>
     </view>
 
+    <!-- 随时课：四课都有时辰，这一课没有 —— 什么时候打开都有事可做。
+         不计四课进度、不给灵泉，只保相续 + 打完弹一帖（口径见 data/daycourse.js 的 ANYTIME） -->
+    <view class="ccard anytime" :class="{ off: anyLeft <= 0 }" @tap="openAny">
+      <view class="an-l"><text class="an-i">随</text></view>
+      <view class="an-b">
+        <view class="an-t">
+          随时课
+          <text class="an-tag" :class="{ off: anyLeft <= 0 }">{{ anyLeft > 0 ? '今日还可做 ' + anyLeft + ' 件' : '今日已做 ' + anyMax + ' 件' }}</text>
+        </view>
+        <view class="an-s">{{ anyDesc }}</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
     <!-- 今日一课 · 小六壬卡已撤（2026-10-01 主人拍板：观象屏已有「小六壬 · 起课」卡，日课不再重复挂） -->
 
     <view class="ccard tipcard">
       <text class="tip-t">怎么算完成</text>
       <text class="tip-s">计时课要陪着走完那段时间，起身课要离开屏幕真去做 —— 点一下不算。</text>
       <text class="tip-s">中途退出只是暂停，已走过的时间都留着，明天接着来。</text>
+      <text class="tip-s">随时课不拘时辰，一天最多 {{ anyMax }} 件；它不计入四课，也不给灵泉，只算「今天来过」。</text>
     </view>
 
+    <view class="jlink" @tap="goNotes">
+      <text class="jl-l">知时帖 · 帖柜</text>
+      <text class="jl-r">已读 {{ readN }}/96 · 翻一翻 →</text>
+    </view>
     <view class="jlink" @tap="goJournal">
       <text class="jl-l">起居注</text>
       <text class="jl-r">看看这些天走过的 →</text>
@@ -152,13 +176,13 @@
 </template>
 
 <script>
-import { COURSES, COURSE_DISCLAIMER, FOUR_SEASONS, COURSE_PASS, COURSE_TOTAL } from '../../data/daycourse.js';
-import { lunarToday, jieqiToday, solarTst, shichenAt, courseList, pad2, todayKey } from '../../logic/course-clock.js';
-import { allNotes, noteById, pickNote } from '../../logic/course-notes.js';
+import { COURSES, COURSE_DISCLAIMER, FOUR_SEASONS, COURSE_PASS, COURSE_TOTAL, ANYTIME, ANYTIME_MAX } from '../../data/daycourse.js';
+import { lunarToday, jieqiToday, solarTst, shichenAt, courseList, anytimeCard, pad2, todayKey } from '../../logic/course-clock.js';
+import { allNotes, noteById, pickNote, noteDecorate } from '../../logic/course-notes.js';
 import { todayYang } from '../../logic/yaoshi.js';
 import { getChart } from '../../store/session.js';
 import { taskCreate, taskElapsed, taskLeft, taskCanFinish, taskPause, taskResume, taskQuit, taskLeaveWord, waitingLines } from '../../logic/course-timer.js';
-import { courseLng, cityName, todayRec, punchCourse, streakState, readNote, noteState, noteReadN } from '../../store/course.js';
+import { courseLng, cityName, todayRec, punchCourse, streakState, readNote, noteState, noteReadN, anytimeStat, anytimeDone } from '../../store/course.js';
 import { godStageOf, godReact } from '../../logic/chart-view.js';
 import { setGodFx } from '../../store/godfx.js';
 import { setPendingTab } from '../../store/navtab.js';
@@ -166,24 +190,8 @@ import { setPendingTab } from '../../store/navtab.js';
 // 计时页底部轮换的短句：取全部 96 帖，比只用十二时辰帖厚得多
 const WAIT_LINES = allNotes().map((n) => n.q + ' —— ' + n.s);
 
-/** 帖子的分组显示名与副题 */
-const NOTE_META = {
-  shichen: { n: '时辰', sub: '十二时辰' },
-  wuxing: { n: '五行', sub: '五行归类' },
-  siqi: { n: '四气', sub: '四时调摄' },
-  jieqi: { n: '节气', sub: '七十二候' },
-  gudian: { n: '典故', sub: '起居典故' },
-};
-function decorate(n) {
-  if (!n) return null;
-  const m = NOTE_META[n.g] || { n: '知时', sub: '' };
-  let sub = m.sub;
-  if (n.g === 'shichen') sub = (n.span || '') + ' · ' + (n.jingFull || '') + '当令';
-  else if (n.g === 'jieqi') sub = n.jie + ' · ' + m.sub;
-  else if (n.g === 'wuxing') sub = n.wx + '行 · ' + m.sub;
-  else if (n.g === 'siqi') sub = n.sea + '三月 · ' + m.sub;
-  return Object.assign({}, n, { tag: n.g === 'shichen' ? n.zhi : m.n, sub: sub });
-}
+// 帖子的角标与副题由 logic/course-notes.js 的 noteDecorate 统一给（帖柜页共用同一份）
+const decorate = noteDecorate;
 
 /**
  * 日课面板：2026-09-29 由独立页抽成组件。
@@ -220,6 +228,11 @@ export default {
       list: [],
       done: 0,
       pct: 0,
+      /** 随时课：不拘时辰的兜底（不计四课进度、不给灵泉，只保相续 + 弹一帖） */
+      anyDesc: ANYTIME.desc,
+      anyN: 0,
+      anyLeft: ANYTIME_MAX,
+      anyMax: ANYTIME_MAX,
       streak: { n: 0 },
       spring: 0,
       readN: 0,
@@ -285,6 +298,10 @@ export default {
       this.done = this.list.filter((c) => c.status === 'done').length;
       this.pct = Math.round((this.done / COURSES.length) * 100);
       this.streak = streakState();
+      const a = anytimeStat();
+      this.anyN = a.n;
+      this.anyLeft = a.left;
+      this.anyMax = a.max;
       this.spring = noteState().spring;
       this.readN = noteReadN();
       // 今日宜养：只按命籍决定「今天先提哪一行」，提示文字是通用稿
@@ -376,6 +393,19 @@ export default {
       const key = this.cur.key;
       this.task = null;
       this.stopTick();
+      // 随时课：不计四课进度、不给灵泉（防随时可刷），只保相续 + 弹一帖
+      if (key === ANYTIME.key) {
+        const r = anytimeDone();
+        this.anyN = r.n;
+        this.anyLeft = r.left;
+        this.anyMax = r.max;
+        this.streak = r.streak;
+        if (!r.added) {
+          uni.showToast({ title: '今日随时课做满 ' + r.max + ' 件了，明日再来', icon: 'none' });
+        }
+        this.drawNote();
+        return;
+      }
       const res = punchCourse(key);
 
       // 灵泉浇灌本命神：打完课 → 灵泉 +N，本命神给出反应；若成长阶进阶则特别提示
@@ -402,7 +432,13 @@ export default {
         this._fxT = setTimeout(() => { this.springFx = null; }, 2200);
       }
 
-      // 抽帖：贴题优先（今日节气 → 当季 → 时辰五行 → 时辰帖 → 典故兜底），未读优先
+      this.drawNote();
+    },
+    /**
+     * 抽一帖并记已读（打完课 / 点「今日一帖」都走这里）
+     * 贴题优先：今日节气 → 当季 → 时辰五行 → 时辰帖 → 典故兜底；未读优先
+     */
+    drawNote() {
       const now = new Date();
       const seq = this.done + 1;
       let note = pickNote({
@@ -418,6 +454,23 @@ export default {
     closeNote() {
       this.note = null;
       this.noteMend = 0;
+    },
+    /** 今日一帖：知时帖的常驻入口（此前只有打完一课才弹，96 帖基本没人见着） */
+    readTodayNote() {
+      if (this.note) return;
+      this.drawNote();
+    },
+    /** 随时课：不拘时辰，任何时候都能挑一件去做 */
+    openAny() {
+      if (this.anyLeft <= 0) {
+        uni.showToast({ title: '今日随时课做满 ' + this.anyMax + ' 件了，明日再来', icon: 'none' });
+        return;
+      }
+      this.cur = anytimeCard(todayKey(new Date()));
+      this.showActs = true;
+    },
+    goNotes() {
+      uni.navigateTo({ url: '/pkg-school/pages/notes/notes' });
     },
     goJournal() {
       uni.navigateTo({ url: '/pkg-school/pages/journal/journal' });
@@ -482,6 +535,9 @@ export default {
 .fill { height: 100%; background: #c8863a; border-radius: 3px; }
 .td-meta { font-size: 12px; color: #8a6f3c; margin-top: 10px; }
 .td-yang { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e2d3b4; }
+.td-note { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2d3b4; }
+.tn-l { font-size: 12px; color: #8a4a26; letter-spacing: 2px; }
+.tn-r { font-size: 12px; color: #a4561c; }
 .ty-l { font-size: 12px; color: #8a4a26; letter-spacing: 2px; }
 .ty-r { font-size: 13px; color: #4a3c28; margin-left: 8px; }
 .ty-s { font-size: 11px; color: #a5947a; margin-left: 6px; }
@@ -501,6 +557,17 @@ export default {
 .les-w { font-size: 11px; color: #a08a5c; margin-top: 2px; }
 .les-q { font-size: 12px; color: #6b5630; margin-top: 4px; }
 .arrow { color: #c0ae86; font-size: 18px; }
+
+/* 随时课：与四课同一套卡片骨架，只是左边那个字换成「随」 */
+.anytime { display: flex; align-items: center; padding: 12px 14px; background: #fffaf0; border-color: rgba(200, 134, 58, 0.4); }
+.anytime.off { opacity: 0.62; }
+.an-l { width: 44px; text-align: center; margin-right: 12px; }
+.an-i { font-size: 22px; color: #a4561c; line-height: 1.2; }
+.an-b { flex: 1; }
+.an-t { font-size: 15px; color: #3d2f14; }
+.an-tag { font-size: 10px; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #f6ddb8; color: #a4561c; }
+.an-tag.off { background: #ece3cf; color: #8a6f3c; }
+.an-s { font-size: 11px; color: #8a6f3c; margin-top: 4px; line-height: 1.6; }
 
 .tipcard { background: #f6f1e2; }
 .tip-t { font-size: 13px; font-weight: 500; color: #4a3a1c; }

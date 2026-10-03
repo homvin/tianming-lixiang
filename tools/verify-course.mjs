@@ -2,7 +2,7 @@
 // 跑法：node tools/verify-course.mjs
 import {
   COURSE_DISCLAIMER, SHICHEN, JING_SONG, FOUR_SEASONS,
-  COURSES, COURSE_TOTAL, COURSE_PASS, SHICHEN_NOTES, ACT_KINDS,
+  COURSES, COURSE_TOTAL, COURSE_PASS, SHICHEN_NOTES, ACT_KINDS, ANYTIME, ANYTIME_MAX,
 } from '../src/data/daycourse.js';
 import {
   taskCreate, taskElapsed, taskLeft, taskProgress,
@@ -52,7 +52,10 @@ COURSES.forEach((c) => {
   A(c.win[0] >= prevEnd, c.name + '窗口与前一课不重叠', c.win[0] + ' / ' + prevEnd);
   prevEnd = c.win[1];
   A(shichenAt(Math.floor(c.win[0] / 60)).zhi === c.zhi, c.name + '窗口落在其所属时辰「' + c.zhi + '」');
-  A(Array.isArray(c.acts) && c.acts.length === 3, c.name + '三选一动作', c.acts && c.acts.length);
+  // 2026-10-03 主人定：池扩到 6 个，每天按「课+日期」摆 3 个（pickActs），天天来不重样
+  A(Array.isArray(c.acts) && c.acts.length === 6, c.name + '动作池 6 个', c.acts && c.acts.length);
+  A(c.acts.filter((a) => a.kind === 'timer').length >= 2, c.name + '池里至少 2 个计时陪伴项');
+  A(c.acts.filter((a) => a.kind === 'action').length >= 2, c.name + '池里至少 2 个起身项');
   c.acts.forEach((a) => {
     const tag = c.name + '·' + a.t;
     A(!!a.t && !!a.hint, tag + ' 有名称与提示');
@@ -209,7 +212,9 @@ A(waitingLines([], 0, 120) === null, '空句库不出错');
 head('合规：全量文案扫描');
 const ALL = [COURSE_DISCLAIMER, JING_SONG.text, JING_SONG.src, FOUR_SEASONS.text, FOUR_SEASONS.src]
   .concat(SHICHEN.map((s) => s.name + s.jing + s.jingFull))
-  .concat(COURSES.map((c) => c.name + c.tip + c.bai + c.quote + c.src + c.acts.join('')))
+  // ⚠️ acts 是对象数组，直接 join 会变成 [object Object] 扫了个寂寞 —— 拼 t+hint 才是真扫
+  .concat(COURSES.map((c) => c.name + c.tip + c.bai + c.quote + c.src + c.acts.map((a) => a.t + a.hint).join('')))
+  .concat([ANYTIME.name + ANYTIME.desc + ANYTIME.acts.map((a) => a.t + a.hint).join('')])
   .concat(SHICHEN_NOTES.map((t) => t.name + t.quote + t.src + t.bai + t.jing + t.jingFull));
 ALL.forEach((s, i) => scan('第 ' + (i + 1) + ' 段', s));
 A(ALL.every((s) => String(s).trim().length > 0), '无空文案');

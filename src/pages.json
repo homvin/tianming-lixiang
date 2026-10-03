@@ -78,6 +78,12 @@
           }
         },
         {
+          "path": "pages/notes/notes",
+          "style": {
+            "navigationBarTitleText": "知 时 帖"
+          }
+        },
+        {
           "path": "pages/shifu/shifu",
           "style": {
             "navigationBarTitleText": "拜 师"

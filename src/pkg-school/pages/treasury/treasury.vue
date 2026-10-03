@@ -31,6 +31,12 @@
       </view>
     </view>
 
+    <!-- 知时帖：与纳音/神煞不同源头，单独给一个入口（日课页也有一处，这里是藏书阁的常驻门） -->
+    <view class="jlink" @tap="goNotes">
+      <text class="jl-l">知时帖 · 帖柜</text>
+      <text class="jl-r">九十六帖 · 翻一翻 →</text>
+    </view>
+
     <text class="mini">纳音谱取自《李虚中命书》，神煞十神取自《三命通会》《子平真诠》</text>
   </view>
 </template>
@@ -85,6 +91,9 @@ export default {
       this.cur = k;
       this.render();
     },
+    goNotes() {
+      uni.navigateTo({ url: '/pkg-school/pages/notes/notes' });
+    },
     flip(it) {
       if (!it.got) {
         uni.showToast({ title: '此件尚未入册', icon: 'none', duration: 1400 });
@@ -119,5 +128,9 @@ export default {
 .idesc.full { display: block; -webkit-line-clamp: unset; margin-top: 6rpx; }
 .imore { margin-top: 6rpx; padding-top: 6rpx; border-top: 1rpx dashed #e2d3b4; }
 .isrc { font-size: 18rpx; color: #a5947a; }
+.jlink { display: flex; align-items: center; justify-content: space-between; background: #fffcf3;
+  border: 1rpx solid #ead9b8; border-radius: 10rpx; padding: 16rpx 18rpx; margin-top: 14rpx; }
+.jl-l { font-size: 24rpx; color: #4a3c28; }
+.jl-r { font-size: 20rpx; color: #a4561c; }
 .mini { display: block; text-align: center; font-size: 19rpx; color: #b0a184; margin-top: 14rpx; }
 </style>

@@ -6,14 +6,18 @@
 //   tdca_streak   { last:'YYYY-MM-DD', n:12, best:12, mends:2 }
 //   tdca_notes    { read:{ '卯':1, '午':2 }, spring:36 }
 import { load, save } from './progress.js';
-import { COURSES } from '../data/daycourse.js';
+import { COURSES, ANYTIME_MAX } from '../data/daycourse.js';
 import { CITY_LIST } from '../data/constants.js';
 import { getProfile } from './session.js';
-import { todayKey, punch, streakUpdate, doneCount, isPass, isPerfect, springOf } from '../logic/course-clock.js';
+import {
+  todayKey, punch, streakUpdate, doneCount, isPass, isPerfect, springOf,
+  anytimeCount, anytimeLeft, anytimeTake,
+} from '../logic/course-clock.js';
 
 const K_REC = 'tdca_course';
 const K_STREAK = 'tdca_streak';
 const K_NOTES = 'tdca_notes';
+const K_ANY = 'tdca_anytime';   // { date:'YYYY-MM-DD', n:2 } —— 随时课，跨天清零
 const K_LOG = 'tdca_courselog'; // { 'YYYY-MM-DD': 当日课数 } —— 起居注日历用
 const LOG_KEEP = 400;           // 最多留 400 天，超了从最早的开始丢
 
@@ -147,6 +151,41 @@ export function noteReadN() {
   return Object.keys(noteState().read).length;
 }
 
+/* ---------------- 随时课 ---------------- */
+// ⚠️ 三条口径（详见 data/daycourse.js 的 ANYTIME 注释）：
+//   不计入四课进度（功成仍按四课算）/ 不给灵泉（防随时可刷）/ 只保相续 + 弹一帖。
+
+/** 今日随时课状态（老档没有 tdca_anytime → n=0、left=满，零破坏） */
+export function anytimeStat() {
+  const today = todayKey();
+  const s = load(K_ANY, null);
+  const rec = s && typeof s === 'object' ? s : { date: today, n: 0 };
+  return {
+    date: today,
+    n: anytimeCount(rec, today),
+    left: anytimeLeft(rec, today),
+    max: ANYTIME_MAX,
+  };
+}
+
+/** 做成一件随时课：计一次 + 保相续（今日来过就算）。到上限则 added=false，调用方只提示 */
+export function anytimeDone() {
+  const today = todayKey();
+  const s = load(K_ANY, null);
+  const rec = s && typeof s === 'object' ? s : { date: today, n: 0 };
+  const next = anytimeTake(rec, today);
+  if (next.added) save(K_ANY, next);
+  const st = streakUpdate(load(K_STREAK, null), today);
+  save(K_STREAK, st);
+  return {
+    added: next.added,
+    n: next.n,
+    left: Math.max(0, ANYTIME_MAX - next.n),
+    max: ANYTIME_MAX,
+    streak: st,
+  };
+}
+
 /** 打卡日志：{ 'YYYY-MM-DD': 课数 } */
 export function courseLog() {
   return load(K_LOG, {});
@@ -186,4 +225,5 @@ export function logSummary() {
 export default {
   courseLng, cityName, todayRec, punchCourse, streakState, useMend,
   readNote, noteState, noteReadN, courseLog, recentDays, logSummary,
+  anytimeStat, anytimeDone,
 };

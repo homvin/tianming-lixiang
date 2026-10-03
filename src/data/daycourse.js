@@ -59,10 +59,14 @@ export const COURSES = [
     src: '《击壤歌》',
     bai: '天亮就起身，天黑就歇下 —— 跟着太阳走，是最省力的活法。',
     tip: '卯时又叫「日出」，大肠经当令。古人这时起身、盥洗、进食。',
+    // 池 6 个，每天按「课 + 日期」稳定抽 3 个摆出来（pickActs），天天来不重样
     acts: [
       { t: '喝一杯温水', kind: 'action', hold: 45, hint: '去倒一杯水，慢慢喝完再回来' },
       { t: '梳头一百下', kind: 'timer', min: 2, hint: '从前额往后梳，不快不慢，梳满两分钟' },
       { t: '窗前深吸三口气', kind: 'timer', min: 1, hint: '站到窗边，跟着呼吸圆慢慢来' },
+      { t: '起身舒展肩颈', kind: 'timer', min: 2, hint: '肩、颈、腰一处一处松开，不赶' },
+      { t: '慢慢吃一顿早饭', kind: 'action', hold: 90, hint: '手机先放下，这一顿好好吃完' },
+      { t: '站到亮处看天色', kind: 'action', hold: 40, hint: '看看今天的天，也算给眼睛松一松' },
     ],
   },
   {
@@ -81,6 +85,9 @@ export const COURSES = [
       { t: '闭目养神十分钟', kind: 'timer', min: 10, hint: '闭上眼，跟着呼吸圆走；脑子里想事情也没关系' },
       { t: '慢慢吃一顿饭', kind: 'action', hold: 60, hint: '手机先放下，好好吃这一顿' },
       { t: '站起来舒展一下', kind: 'timer', min: 2, hint: '肩颈、腰、腿，一处一处慢慢松开' },
+      { t: '放下手机歇一会儿', kind: 'action', hold: 45, hint: '屏幕朝下放好，先不看消息' },
+      { t: '走两步晒晒太阳', kind: 'timer', min: 5, hint: '出门或到窗边都行，慢慢走' },
+      { t: '记一笔上午做的事', kind: 'action', hold: 40, hint: '一句就够，写给自己看的' },
     ],
   },
   {
@@ -99,6 +106,9 @@ export const COURSES = [
       { t: '缓步走十分钟', kind: 'timer', min: 10, hint: '走得慢一点，看看路边；走完了回来点完成' },
       { t: '记一行今日小结', kind: 'action', hold: 60, hint: '一句话就够，写给自己看的' },
       { t: '早一点收工', kind: 'action', hold: 30, hint: '没做完的事记一笔，明天接着来' },
+      { t: '把桌面归置一下', kind: 'action', hold: 90, hint: '东西各归各位，明早就不用找了' },
+      { t: '跟家里人说几句话', kind: 'action', hold: 60, hint: '不谈正事，随便聊几句也算' },
+      { t: '舒展腰腿三分钟', kind: 'timer', min: 3, hint: '坐了一天，慢慢松开腰和腿' },
     ],
   },
   {
@@ -117,6 +127,9 @@ export const COURSES = [
       { t: '热水泡脚', kind: 'timer', min: 10, hint: '水温别烫，坐下来安安静静待一会儿' },
       { t: '熄灯，不看手机', kind: 'action', hold: 30, hint: '屏幕朝下放好，先躺一会儿' },
       { t: '把明早的事记一笔', kind: 'action', hold: 60, hint: '记下来，心里就不用惦记着了' },
+      { t: '静坐五分钟', kind: 'timer', min: 5, hint: '坐直也好、靠着也好，就坐着待一会儿' },
+      { t: '温水洗漱', kind: 'action', hold: 60, hint: '慢慢洗，把这一天洗掉' },
+      { t: '翻两页书', kind: 'timer', min: 5, hint: '纸书最好，读两页就放下' },
     ],
   },
 ];
@@ -124,6 +137,40 @@ export const COURSES = [
 /** 每日课数上限与「功成」门槛（2026-09-29 主人拍板：三课功成） */
 export const COURSE_TOTAL = 4;
 export const COURSE_PASS = 3;
+
+/**
+ * 随时课 · 四课窗口之外的兜底（2026-10-03 主人定）
+ *
+ * 为什么要有它：四课各有时辰，17 点打开只剩夕课一课能做，多数时刻进来无事可做。
+ *
+ * ⚠️ 三条口径，改之前先想清楚：
+ *   ① **不计入四课进度** —— 「到什么时辰做什么事」是这套玩法的本意，随时课不冲淡它，
+ *      功成仍按四课算（3/4），随时课做得再多也不算功成、不算圆满。
+ *   ② **不给灵泉** —— 灵泉只由四课出（一课 1 滴、圆满 +2）。
+ *      2026-10-02 主人的口径是「开去路必须同时堵来路」，随时课不限时辰，
+ *      一旦给灵泉就成了随时可刷的口子。
+ *   ③ **保相续 + 弹一帖** —— 今天真的来过、真的做过一件，就算数（streakUpdate）；
+ *      做完照例弹一张知时帖，这是它真正的奖励。
+ *   每日上限 ANYTIME_MAX 次，防刷。
+ */
+export const ANYTIME = {
+  key: 'any',
+  name: '随时课',
+  desc: '四课都有时辰，随时课没有 —— 什么时候想动一动，就挑一件去做。',
+  acts: [
+    { t: '静读一帖', kind: 'action', hold: 30, hint: '读完这一帖再回来点完成' },
+    { t: '记一笔今日小结', kind: 'action', hold: 60, hint: '一句话就够，写给自己看的' },
+    { t: '缓步走五分钟', kind: 'timer', min: 5, hint: '走得慢一点，走完了回来点完成' },
+    { t: '舒展肩颈两分钟', kind: 'timer', min: 2, hint: '肩、颈一处一处松开，不赶' },
+    { t: '喝一杯温水', kind: 'action', hold: 45, hint: '去倒一杯水，慢慢喝完再回来' },
+    { t: '闭目五分钟', kind: 'timer', min: 5, hint: '闭上眼，跟着呼吸圆走' },
+    { t: '归置手边的东西', kind: 'action', hold: 60, hint: '东西各归各位，心里也清爽' },
+    { t: '写一行明天的安排', kind: 'action', hold: 45, hint: '记下来，就不用一直惦记着' },
+  ],
+};
+
+/** 随时课每日上限（超了只提示，不做任何惩罚） */
+export const ANYTIME_MAX = 3;
 
 /**
  * 打卡动作的两种形态 —— 「点一下就代表完成」这个问题，解法在这一层：
@@ -185,4 +232,5 @@ export const SHICHEN_NOTES = [
 export default {
   COURSE_DISCLAIMER, SHICHEN, JING_SONG, FOUR_SEASONS,
   COURSES, COURSE_TOTAL, COURSE_PASS, SHICHEN_NOTES,
+  ANYTIME, ANYTIME_MAX,
 };
