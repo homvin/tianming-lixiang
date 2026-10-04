@@ -35,7 +35,7 @@
     <view v-if="athShow" class="athbar">
       <view class="ath-l">
         <text class="ath-t">装到桌面，用起来像 App</text>
-        <text class="ath-s">{{ athIsIos ? '点底部「分享」→「添加到主屏幕」' : '点右边按钮，一键装到桌面' }}</text>
+        <text class="ath-s">{{ athTip }}</text>
       </view>
       <view class="ath-r">
         <text v-if="athCanInstall" class="ath-btn" @tap="doInstall">添加到桌面</text>
@@ -430,10 +430,10 @@ export default {
       keXiaoLabel: KE_LABEL_XIAO,
       keDaLabel: KE_LABEL_DA,
       bootErr: null,
-      /** 添加到桌面引导（仅 H5）：是否显示 / 能否一键安装 / 是否 iOS（iOS 只能手动引导） */
+      /** 添加到桌面引导（仅 H5）：是否显示 / 能否一键安装 / 引导文案（按浏览器环境分流） */
       athShow: false,
       athCanInstall: false,
-      athIsIos: false,
+      athTip: '点右边按钮，一键装到桌面',
       slots: [],
       usedN: 0,
       /** 存档阁总格数（全员统一，付费会员体系已移除） */
@@ -749,11 +749,18 @@ export default {
         const ua = navigator.userAgent || '';
         const ios =
           /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        this.athIsIos = ios;
         if (ios) {
+          // iOS 也要分家：Safari 底部才有「分享」键；微信等 App 内嵌浏览器没有底栏，
+          // 得先从右上「⋯」用 Safari 打开（2026-10-04 主人实测：内嵌浏览器里找不到「分享」）。
+          const inApp = /MicroMessenger|QQ\/|Weibo|FxiOS|EdgiOS|GSA|DingTalk|Alipay|baiduboxapp|QBWebView/i.test(ua)
+            || !/Safari\//i.test(ua);
+          this.athTip = inApp
+            ? '点右上「⋯」→「在 Safari 中打开」，再点 Safari 底部「分享」→「添加到主屏幕」'
+            : '点底部「分享」→「添加到主屏幕」';
           this.athShow = true;
           return;
         }
+        this.athTip = '点右边按钮，一键装到桌面';
         if (this._athLis) return; // 监听只挂一次，onShow 会反复进
         this._athLis = true;
         window.addEventListener('beforeinstallprompt', (e) => {
