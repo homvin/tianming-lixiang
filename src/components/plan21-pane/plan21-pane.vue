@@ -13,7 +13,6 @@
         <text class="td-day">第 {{ cur }} 天</text>
         <text class="td-stage">{{ card ? card.stage.name : '' }} · 二十一日</text>
       </view>
-      <text class="td-sub">{{ slogan }} · {{ sub }}</text>
       <view class="td-prog">
         <text class="pbt">已达成 {{ prog.doneN }}/{{ totalN }} 天</text>
         <view class="bar"><view class="fill" :style="{ width: prog.pct + '%' }"></view></view>
@@ -214,7 +213,7 @@
 
 <script>
 import {
-  PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_SLOGAN, PLAN_SUB,
+  PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS,
   PLAN_STAGES, PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER, PLAN_TEST_OPEN,
   PLAN_REVIEW_ASK, PLAN_REVIEW_QUOTE, PLAN_REVIEW_SRC,
 } from '../../data/plan21.js';
@@ -250,8 +249,6 @@ export default {
       totalN: PLAN_TOTAL,
       passN: PLAN_PASS,
       perDay: PLAN_PER_DAY,
-      slogan: PLAN_SLOGAN,
-      sub: PLAN_SUB,
       disclaimer: PLAN_DISCLAIMER,
       fallback: PLAN_MINI_FALLBACK,
       badge: PLAN_BADGE,
@@ -696,7 +693,6 @@ export default {
 .td-top { display: flex; align-items: baseline; justify-content: space-between; }
 .td-day { font-size: 20px; font-weight: 600; color: #4a3a1c; }
 .td-stage { font-size: 13px; color: #8a6f3c; }
-.td-sub { display: block; font-size: 12px; color: #a08a5c; margin-top: 4px; }
 .td-prog { margin-top: 12px; }
 .pbt { font-size: 12px; color: #6b5630; }
 .bar { height: 6px; background: rgba(120, 100, 60, 0.14); border-radius: 3px; margin-top: 6px; overflow: hidden; }

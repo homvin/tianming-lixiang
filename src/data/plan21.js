@@ -116,10 +116,6 @@ export const PLAN_BADGE = {
   word: '二十一日走完 —— 不是习惯已经长成，是这件事已经做熟了。',
 };
 
-/** 对外统一口径：不承诺「21 天养成习惯」（伦敦大学 2009 年实测中位数 66 天） */
-export const PLAN_SLOGAN = '二十一日，是把一件事做熟的开始';
-export const PLAN_SUB = '一天三件，做成两件就算今天来过';
-
 /** 三阶段：素材三张周表的标题 */
 export const PLAN_STAGES = [
   {
@@ -596,7 +592,7 @@ export default {
   PLAN_MEND_FREE, PLAN_MEND_MAX, PLAN_MEND_COST, PLAN_BREAK_AT, PLAN_TEST_OPEN,
   PLAN_REP, PLAN_REP_CAP,
   PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
-  PLAN_BADGE, PLAN_SLOGAN, PLAN_SUB, PLAN_STAGES, GANGS,
+  PLAN_BADGE, PLAN_STAGES, GANGS,
   PLAN_MINI_FALLBACK, PLAN_TASKS, PLAN_KINDS, PLAN_DISCLAIMER,
   PLAN_COLS, PLAN_REVIEW_DAYS, PLAN_REVIEW_ASK, PLAN_REVIEW_QUOTE, PLAN_REVIEW_SRC,
   PLAN_STUDY_DAYS, PLAN_GO_ROUTES,

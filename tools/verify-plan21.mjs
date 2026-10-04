@@ -16,7 +16,7 @@ import {
   PLAN_TASKS, PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_STAGES, GANGS, PLAN_COLS,
   PLAN_MEND_FREE, PLAN_MEND_MAX, PLAN_MEND_COST, PLAN_BREAK_AT,
   PLAN_REP, PLAN_REP_CAP, PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
-  PLAN_BADGE, PLAN_SLOGAN, PLAN_SUB, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
+  PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
   PLAN_TEST_OPEN, PLAN_REVIEW_DAYS, PLAN_REVIEW_ASK,
   PLAN_STUDY_DAYS, PLAN_GO_ROUTES,
 } from '../src/data/plan21.js';
@@ -507,9 +507,10 @@ A(/PLAN_REVIEW_DAYS/.test(STORE), '存档层认复盘日');
 head('捌 · 合规扫描');
 scan('数据层', P21_SRC);
 scan('面板', PANE);
-scan('标语', PLAN_SLOGAN + PLAN_SUB + PLAN_MINI_FALLBACK + PLAN_DISCLAIMER);
-A(PLAN_SLOGAN.indexOf('养成习惯') < 0, '不承诺「二十一天养成习惯」', PLAN_SLOGAN);
-A(/做熟/.test(PLAN_SLOGAN), '统一口径是「把一件事做熟的开始」');
+scan('提示', PLAN_MINI_FALLBACK + PLAN_DISCLAIMER);
+// 2026-10-04 主人令：今日卡上那句副标题（做熟的开始 · 做成两件就算今天来过）删掉，别回潮
+A(P21_SRC.indexOf('PLAN_SLOGAN') < 0 && P21_SRC.indexOf('PLAN_SUB') < 0, '数据层已无 slogan/sub 旧常量');
+A(PANE.indexOf('td-sub') < 0 && PANE.indexOf('PLAN_SLOGAN') < 0, '今日卡副标题行已删（主人标红 2026-10-04）');
 A(PLAN_DISCLAIMER.indexOf('医生') >= 0, '免责里提醒身体不适去看医生');
 PLAN_TASKS.forEach((t) => {
   A(!/疗效|调理|改善/.test(t.t + t.hint + (t.bai || '')), '第' + t.d + '天不写疗效');
