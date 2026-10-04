@@ -269,15 +269,8 @@ export function planCellLevel(n) {
   return 0;
 }
 
-/** 一天的卡片上那句「做不动时」的最小版：三件里取主线的 */
-export function miniWordOf(d) {
-  const t = taskOf(d);
-  if (!t) return '';
-  return '做不动的时候，' + t.mini + ' —— 也算。';
-}
-
 export default {
   stageIndexOf, stageOf, taskOf, daySeed, pickRotation, dayCard,
   todayIndexOf, doneSetOf, missedOf, curDayOf, doneToday, isBroken, progressOf,
-  repForDay, springForDay, gangStatOf, gangWordOf, planSummary, planCellLevel, miniWordOf,
+  repForDay, springForDay, gangStatOf, gangWordOf, planSummary, planCellLevel,
 };

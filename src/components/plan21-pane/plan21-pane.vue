@@ -62,7 +62,6 @@
           <text class="tk-h">{{ it.hint }}</text>
           <view v-if="it.quote" class="tk-q">「{{ it.quote }}」—— {{ it.src }}</view>
           <text v-else class="tk-q">{{ it.src }}</text>
-          <text class="tk-mini">{{ miniOf(it) }}</text>
         </view>
         <view class="tk-r">
           <view v-if="isDone(it)" class="tk-ok">已做</view>
@@ -321,9 +320,6 @@ export default {
     },
     isDone(it) {
       return this.todayItems.indexOf(Number(it.d)) >= 0;
-    },
-    miniOf(it) {
-      return '做不动的时候，' + (it.mini || '做最小的一下') + ' —— 也算。';
     },
     kindWord(it) {
       return it.kind === 'timer' ? it.min + ' 分钟' : '去做';
@@ -622,7 +618,6 @@ export default {
 .tk-t { font-size: 15px; color: #3d2f14; }
 .tk-h { display: block; font-size: 11px; color: #8a6f3c; margin-top: 4px; line-height: 1.7; }
 .tk-q { display: block; font-size: 11px; color: #a08a5c; margin-top: 4px; line-height: 1.6; }
-.tk-mini { display: block; font-size: 11px; color: #a4561c; margin-top: 4px; }
 .tk-r { width: 64px; text-align: right; }
 .tk-go { display: inline-block; font-size: 12px; color: #fff; background: #c8863a; border-radius: 6px; padding: 6px 10px; }
 .tk-ok { display: inline-block; font-size: 12px; color: #8a6f3c; padding: 6px 10px; }
