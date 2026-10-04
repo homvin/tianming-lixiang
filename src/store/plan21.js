@@ -22,7 +22,7 @@ import { todayKey, streakUpdate } from '../logic/course-clock.js';
 import { noteState, readNote } from './course.js';
 import {
   PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_MEND_FREE, PLAN_MEND_MAX, PLAN_MEND_COST,
-  PLAN_SPRING_PER, PLAN_SPRING_STAGE,
+  PLAN_SPRING_PER, PLAN_SPRING_STAGE, PLAN_TEST_OPEN,
 } from '../data/plan21.js';
 import {
   todayIndexOf, doneSetOf, missedOf, curDayOf, doneToday, isBroken, progressOf,
@@ -228,6 +228,66 @@ export function planRestart(today) {
   return { ok: true, round: s.round, state: s };
 }
 
+/** 日期加减（纯 UTC 天运算，避开时区与夏令时） */
+function shiftDay(t, delta) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || ''));
+  if (!m) return t;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  d.setUTCDate(d.getUTCDate() + Number(delta || 0));
+  return d.toISOString().slice(0, 10);
+}
+
+/* ---------------- 测试用跳日（主人 2026-10-04 要权限测 21 天内容，测完由阿辰关闭） ---------------- */
+//
+// 本体是按日历天推进的（todayIndexOf = 今天 − 开课日 + 1），不跳日就得等二十一天。
+// 跳日的做法是**把开课日往前挪**，推进逻辑一行不动。
+//
+// ⚠️ 两个必须处理的副作用：
+//   ① 跳过的日子若不记账，missed 会 ≥3 → isBroken 判中止，测到一半就卡住。
+//      所以跳过的天一律进 mended 数组（补卡口径：**不发官声**、不占免费次数）。
+//   ② rec 以日期为键，一天只记一格；换天号后旧记录会串，跳日时删掉今天这条。
+
+/**
+ * 跳到第 n 天（今天这一格就变成第 n 天）。
+ * @returns {{ok:boolean, day:number, hint?:string}}
+ */
+export function planTestJump(target, today) {
+  if (!PLAN_TEST_OPEN) return { ok: false, hint: '测试开关已关闭' };
+  const t = today || todayKey();
+  const s = planRaw(t);
+  const n = Math.max(1, Math.min(PLAN_TOTAL, Math.floor(Number(target) || 1)));
+
+  const done = doneSetOf(s);
+  const men = Array.isArray(s.mended) ? s.mended.slice() : [];
+  for (let d = 1; d < n; d++) {
+    if (!done[d] && men.indexOf(d) < 0) men.push(d);
+  }
+  s.mended = men;
+  s.start = shiftDay(t, -(n - 1));
+  delete s.rec[t];
+  writeState(s);
+  return { ok: true, day: n, state: s };
+}
+
+/** 跳到当前格的下一格（测完一天点一下，接着看下一天） */
+export function planTestNext(today) {
+  const t = today || todayKey();
+  const s = planRaw(t);
+  const cur = curDayOf(s, t);
+  return planTestJump(Math.min(PLAN_TOTAL, cur + 1), t);
+}
+
+/** 重置：清空进度与跳日痕迹，回到第 1 天（round 保持，便于反复测） */
+export function planTestReset(today) {
+  if (!PLAN_TEST_OPEN) return { ok: false, hint: '测试开关已关闭' };
+  const t = today || todayKey();
+  const old = planRaw(t);
+  const s = emptyState(t);
+  s.round = Number(old.round) || 1;
+  writeState(s);
+  return { ok: true, day: 1, state: s };
+}
+
 /** 读一帖（达成一天时弹） */
 export function planReadNote(id) { return readNote(id); }
 
@@ -270,4 +330,5 @@ export function planTask(d) { return taskOf(d); }
 export default {
   planRaw, planMendState, planProgress, planDone, planMend, planRestart,
   planReadNote, planLog, planRecentDays, planTotal, planTask,
+  planTestJump, planTestNext, planTestReset,
 };

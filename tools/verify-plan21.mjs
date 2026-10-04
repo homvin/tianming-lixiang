@@ -17,6 +17,7 @@ import {
   PLAN_MEND_FREE, PLAN_MEND_MAX, PLAN_MEND_COST, PLAN_BREAK_AT,
   PLAN_REP, PLAN_REP_CAP, PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
   PLAN_BADGE, PLAN_SLOGAN, PLAN_SUB, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
+  PLAN_TEST_OPEN,
 } from '../src/data/plan21.js';
 import {
   stageIndexOf, taskOf, pickRotation, dayCard, todayIndexOf, doneSetOf,
@@ -74,7 +75,9 @@ head('壹·三 · 难度曲线（前三天必胜，最难的三件有垫）');
 });
 A(taskOf(8).hard === '难', '第 8 天（手机放远）是难');
 A(taskOf(12).hard === '难', '第 12 天（静坐）是难');
-A(taskOf(20).hard === '难', '第 20 天（深度工作）是难');
+A(taskOf(20).hard === '难', '第 20 天（定上床时刻）是难');
+// v4：深度工作已删（主人 2026-10-04 令），换成「定一个上床时刻」，仍是倒数第二天的难峰
+A(!/深度工作/.test(JSON.stringify(PLAN_TASKS)), '已无「深度工作」');
 // 难的那几天前面都得有达成的天数垫着（不要求前面全易，但至少不出现在前三天）
 [8, 12, 20].forEach((d) => A(d > 3, '第 ' + d + ' 天不在开局三天内'));
 
@@ -279,6 +282,51 @@ A(/showModal/.test(PANE) && /先走/.test(PANE), '计时在走时先问一句，
 A(/return false/.test(PANE), '没有浮层时放行（走 uni 默认返回上一页）');
 const CPANE = rd('src/components/course-pane/course-pane.vue');
 A(/backClose/.test(CPANE), '旧四课面板留了同口径的 backClose（撤入口留代码，行为一致）');
+
+head('柒·三 · 养生版 v4 与测试跳日（2026-10-04 主人令：删深度工作 / 加养生 / 加静坐）');
+
+// 五纲分布：养生 11 / 养行 4 / 养心 3 / 养神 1 / 养趣 2
+const gangN = {};
+PLAN_TASKS.forEach((t) => { gangN[t.gang] = (gangN[t.gang] || 0) + 1; });
+A(gangN['养生'] === 11, '养生 11 条（v3 是 7 条）', gangN['养生']);
+A(gangN['养行'] === 4, '养行 4 条', gangN['养行']);
+A(gangN['养心'] === 3, '养心 3 条', gangN['养心']);
+A(gangN['养神'] === 1, '养神 1 条（删深度工作后只剩养志）', gangN['养神']);
+A(gangN['养趣'] === 2, '养趣 2 条', gangN['养趣']);
+A(Object.keys(gangN).reduce((a, k) => a + gangN[k], 0) === 21, '五纲合计 21');
+
+// 三条新增养生
+const byD = (d) => PLAN_TASKS.find((t) => t.d === d);
+A(/梳头/.test(byD(4).t), '第 4 天是梳头（新增）', byD(4).t);
+A(/泡脚/.test(byD(13).t), '第 13 天是泡脚（新增）', byD(13).t);
+A(/上床时刻/.test(byD(20).t), '第 20 天是定上床时刻（新增）', byD(20).t);
+A(byD(4).gang === '养生' && byD(13).gang === '养生' && byD(20).gang === '养生', '三条新增都归养生');
+
+// 静坐两处（冥想）：第 11 短、第 12 长，都归养生·调息
+A(/静坐/.test(byD(11).t) && byD(11).min === 5, '第 11 天午间静坐 5 分钟', byD(11).t);
+A(/静坐/.test(byD(12).t) && byD(12).min === 10, '第 12 天睡前静坐 10 分钟', byD(12).t);
+A(byD(11).gang === '养生' && byD(12).gang === '养生', '两处静坐都归养生（调息）');
+A(byD(11).hard === '易' && byD(12).hard === '难', '静坐一易一难（先短后长）');
+
+// 已删的三条
+A(!PLAN_TASKS.some((t) => /今日三件事/.test(t.t)), '删掉了「今日三件事」');
+A(!PLAN_TASKS.some((t) => /记三件好事/.test(t.t)), '删掉了「记三件好事」（唯一无出处的那条）');
+// 出处纪律：待核的四条 quote 必须留空（绝不硬编）
+[[2, '晨兴'], [4, '栉发'], [11, '昼卧'], [13, '濯足']].forEach((p) => {
+  A(byD(p[0]).quote === '', '第 ' + p[0] + ' 天（' + p[1] + '）出处待核，原句留空', byD(p[0]).quote);
+  A(/待核/.test(byD(p[0]).src), '第 ' + p[0] + ' 天标注「待核」', byD(p[0]).src);
+});
+
+// 测试跳日：开关开着期间可用；关掉后三个函数内部守卫生效
+A(typeof PLAN_TEST_OPEN === 'boolean', '测试开关是布尔值', typeof PLAN_TEST_OPEN);
+A(/PLAN_TEST_OPEN/.test(P21_SRC), '数据层有测试开关');
+A(/planTestJump|planTestNext|planTestReset/.test(STORE), '存档层有三个跳日函数');
+const guardN = (STORE.match(/if \(!PLAN_TEST_OPEN\)/g) || []).length;
+A(guardN >= 2, '跳日与重置各带开关守卫（关掉后点了也不生效）', guardN);
+A(/v-if="testOpen"/.test(PANE), '调试条仅在开关开着时渲染');
+A(/testOpen: !!PLAN_TEST_OPEN/.test(PANE), '面板从数据层读开关，不写死');
+// ⚠️ 别断言开关必须 false —— 主人测试期间它是 true，钉死会立刻红。只钉「可关」。
+A(/PLAN_TEST_OPEN = /.test(P21_SRC), '开关是一处赋值，测完改这一处即关闭');
 
 /* ---------- 捌 · 合规 ---------- */
 head('捌 · 合规扫描');

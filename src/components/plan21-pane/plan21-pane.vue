@@ -119,6 +119,25 @@
       <text class="jl-r">看看这些天走过的 →</text>
     </view>
 
+    <!-- 测试用跳日条：只在 H5 出现。主人测完由阿辰把 data/plan21.js 的开关改 false，整条撤掉。
+         ⚠️ 用 #ifdef H5 而不是只靠 v-if：否则模板文本照样进小程序包，提审版里留「调试」二字不好看。 -->
+    <!-- #ifdef H5 -->
+    <view v-if="testOpen" class="tbar">
+      <view class="tbar-h">
+        <text class="tbar-t">调试 · 跳日</text>
+        <text class="tbar-d">当前第 {{ cur }} 天</text>
+      </view>
+      <view class="tbar-bs">
+        <text class="tbar-b" @tap="testNext">下一日 ›</text>
+        <text class="tbar-b" @tap="testJump(8)">第 8 天</text>
+        <text class="tbar-b" @tap="testJump(15)">第 15 天</text>
+        <text class="tbar-b" @tap="testJump(21)">第 21 天</text>
+        <text class="tbar-b warn" @tap="testReset">重置</text>
+      </view>
+      <text class="tbar-n">跳过的日子按补卡记账，不发官声。测完这条会撤掉。</text>
+    </view>
+    <!-- #endif -->
+
     <text class="disc">{{ disclaimer }}</text>
 
     <!-- 底部五宫格导航：仅独立页模式显示 -->
@@ -180,7 +199,7 @@
 <script>
 import {
   PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_SLOGAN, PLAN_SUB,
-  PLAN_STAGES, PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
+  PLAN_STAGES, PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER, PLAN_TEST_OPEN,
 } from '../../data/plan21.js';
 import { taskOf, gangWordOf } from '../../logic/plan21.js';
 import { pickNote, noteById, noteDecorate, allNotes } from '../../logic/course-notes.js';
@@ -191,6 +210,7 @@ import {
 } from '../../logic/course-timer.js';
 import {
   planProgress, planDone, planMend, planRestart, planMendState, planReadNote,
+  planTestJump, planTestNext, planTestReset,
 } from '../../store/plan21.js';
 import { courseLng, noteState, noteReadN, streakState } from '../../store/course.js';
 import { godStageOf, godReact } from '../../logic/chart-view.js';
@@ -217,6 +237,8 @@ export default {
       disclaimer: PLAN_DISCLAIMER,
       fallback: PLAN_MINI_FALLBACK,
       badge: PLAN_BADGE,
+      /** 测试跳日条是否渲染（data/plan21.js 的开关；测完改 false 即撤） */
+      testOpen: !!PLAN_TEST_OPEN,
       stages: PLAN_STAGES,
       prog: { doneN: 0, pct: 0, finished: false, broken: false, stageDone: [] },
       prog0: { n: 0 },
@@ -514,6 +536,33 @@ export default {
     readTodayNote() { if (!this.note) this.drawNote(); },
     goNotes() { uni.navigateTo({ url: '/pkg-school/pages/notes/notes' }); },
     goJournal() { uni.navigateTo({ url: '/pkg-school/pages/journal/journal' }); },
+
+    /* ---- 测试跳日（PLAN_TEST_OPEN 开着才有按钮；函数内部另有守卫） ---- */
+    testJump(n) {
+      const r = planTestJump(n);
+      if (!r || !r.ok) { uni.showToast({ title: (r && r.hint) || '跳不了', icon: 'none' }); return; }
+      this.refresh();
+      uni.showToast({ title: '跳到第 ' + r.day + ' 天', icon: 'none' });
+    },
+    testNext() {
+      const r = planTestNext();
+      if (!r || !r.ok) { uni.showToast({ title: (r && r.hint) || '跳不了', icon: 'none' }); return; }
+      this.refresh();
+    },
+    testReset() {
+      const self = this;
+      uni.showModal({
+        title: '重置二十一日',
+        content: '进度与跳日痕迹会清空，回到第 1 天。官声已发的不会收回。',
+        confirmText: '重置',
+        success(res) {
+          if (!res.confirm) return;
+          planTestReset();
+          self.refresh();
+          uni.showToast({ title: '已回到第 1 天', icon: 'none' });
+        },
+      });
+    },
     goTab(key) {
       if (key === 'course') return;
       if (!this.showTabbar) { this.$emit('switch', key); return; }
@@ -613,6 +662,20 @@ export default {
   border: 0.5px solid rgba(120, 100, 60, 0.18); border-radius: 12px; padding: 13px 16px; margin-bottom: 12px; }
 .jl-l { font-size: 14px; color: #4a3a1c; }
 .jl-r { font-size: 12px; color: #a4561c; }
+
+/* 测试跳日条：测完整块撤掉，样式一并删 */
+/* #ifdef H5 */
+.tbar { background: #f4efe2; border: 0.5px dashed rgba(140, 110, 50, 0.45); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 12px; }
+.tbar-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.tbar-t { font-size: 13px; color: #6d5a2f; }
+.tbar-d { font-size: 12px; color: #a4561c; }
+.tbar-bs { display: flex; flex-wrap: wrap; }
+.tbar-b { font-size: 12px; color: #4a3a1c; background: #fffdf6; border: 0.5px solid rgba(120, 100, 60, 0.28);
+  border-radius: 8px; padding: 6px 11px; margin-right: 8px; margin-bottom: 6px; }
+.tbar-b.warn { color: #8a4b2a; }
+.tbar-n { display: block; font-size: 11px; color: #9a8558; margin-top: 2px; }
+/* #endif */
 
 .full { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #f7efdd; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
 .f-top { text-align: center; }
