@@ -270,6 +270,16 @@ A(/planProgress|planTotal|planRecentDays/.test(JOURNAL), '起居注读二十一�
 A(/doneSetOf|gangStatOf/.test(JOURNAL), '起居注有二十一日的册与五纲');
 A(/二 十 一 日/.test(PAGES), 'pages.json 标题已改');
 
+head('柒·二 · 返回键口径（2026-10-04 主人定：H5 返回键一律返回上一页，浮层不算一页）');
+A(/onBackPress/.test(HOME) && /ref="plan21"/.test(HOME), '府邸挂 onBackPress 并持有面板 ref');
+A(/onBackPress/.test(COURSE), '独立日课页也挂 onBackPress');
+A(/backClose/.test(PANE), '面板有 backClose（返回键的兜）');
+A(/closeNote\(\); return true/.test(PANE), '知时帖开着时返回键先收帖');
+A(/showModal/.test(PANE) && /先走/.test(PANE), '计时在走时先问一句，不默默丢掉时间');
+A(/return false/.test(PANE), '没有浮层时放行（走 uni 默认返回上一页）');
+const CPANE = rd('src/components/course-pane/course-pane.vue');
+A(/backClose/.test(CPANE), '旧四课面板留了同口径的 backClose（撤入口留代码，行为一致）');
+
 /* ---------- 捌 · 合规 ---------- */
 head('捌 · 合规扫描');
 scan('数据层', P21_SRC);

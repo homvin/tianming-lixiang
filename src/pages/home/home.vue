@@ -316,7 +316,7 @@
            2026-10-04 起日课格换成本格：四课 / 随时课**撤下入口、代码一行不删**
            （components/course-pane 与 data/daycourse.js 全留着，git 里随时可回）。
            v-show 保持挂载，做一半的事切走再回来不丢；active 控制离开即暂停计时。 -->
-      <plan21-pane v-show="cur === 'course'" :active="cur === 'course'" @switch="switchTab" />
+      <plan21-pane ref="plan21" v-show="cur === 'course'" :active="cur === 'course'" @switch="switchTab" />
     </view>
 
     <text class="mini">{{ cloudOn ? '已开启云同步 · ' + cloudLastText : (cloudSupported ? '未登录 · 数据存在本机，换设备不同步' : '本页进度存在本机，换设备不同步') }}</text>
@@ -450,6 +450,13 @@ export default {
     // onLoad 一定会。放 refresh 前面，免得 refresh 出岔子把它带下去。
     this.initAth();
     this.refresh();
+  },
+  onBackPress(e) {
+    // 2026-10-04 主人定：H5 顶部返回键一律「返回上一页」。二十一日（含旧日课）的
+    // 计时浮层 / 知时帖不算一页 —— 返回键先关浮层回到列表，不把人退到输入生辰页。
+    // 拦不到的场景（没有浮层）返回 undefined，走 uni 默认的 navigateBack。
+    const p = this.$refs.plan21;
+    if (p && p.backClose && p.backClose()) return true;
   },
   onShow() {
     // 先把全局错误捞上来显示（真机白屏排查），再刷数据

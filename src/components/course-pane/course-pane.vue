@@ -376,6 +376,35 @@ export default {
       this.stopTick();
       this.tick();
     },
+    /**
+     * 顶部返回键的兜（页面 onBackPress 调）—— 与 plan21-pane 同口径（2026-10-04 主人定）：
+     * 浮层开着时返回键先关浮层，不把人退到输入生辰页。本面板已撤入口、代码留档，
+     * 若日恢复挂载，行为自动一致。
+     */
+    backClose() {
+      if (this.note) { this.closeNote(); return true; }
+      if (!this.task) return false;
+      if (this.task.since) {
+        const self = this;
+        uni.showModal({
+          title: '计时还没走完',
+          content: '「' + this.task.title + '」正在计时，先走的话这一段就先不记了。',
+          confirmText: '先走',
+          cancelText: '继续计时',
+          success(res) {
+            if (res && res.confirm) {
+              const w = self.leaveWord || taskLeaveWord(self.task, Date.now());
+              self.task = null;
+              self.stopTick();
+              if (w) uni.showToast({ title: w, icon: 'none' });
+            }
+          },
+        });
+      } else {
+        this.quitTask();
+      }
+      return true;
+    },
     resumeTask() {
       this.task = taskResume(this.task, Date.now());
       this.leaveWord = '';

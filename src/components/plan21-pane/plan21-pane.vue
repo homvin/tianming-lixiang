@@ -350,6 +350,37 @@ export default {
       this.stopTick();
       this.tick();
     },
+    /**
+     * 顶部返回键的兜（页面 onBackPress 调）：有浮层先关浮层、回列表；都不开则放行。
+     * 2026-10-04 主人定：H5 返回键一律「返回上一页」—— 计时浮层 / 知时帖不算一页，
+     * 返回键不该把人直接退到输入生辰页。返回 true 表示已拦下处理，页面别退。
+     */
+    backClose() {
+      if (this.note) { this.closeNote(); return true; }
+      if (!this.task) return false;
+      if (this.task.since) {
+        // 计时在走：问一句再走，不默默丢掉这段时间
+        const self = this;
+        uni.showModal({
+          title: '计时还没走完',
+          content: '「' + this.task.title + '」正在计时，先走的话这一段就先不记了。',
+          confirmText: '先走',
+          cancelText: '继续计时',
+          success(res) {
+            if (res && res.confirm) {
+              const w = self.leaveWord || taskLeaveWord(self.task, Date.now());
+              self.task = null;
+              self.taskMini = '';
+              self.stopTick();
+              if (w) uni.showToast({ title: w, icon: 'none' });
+            }
+          },
+        });
+      } else {
+        this.quitTask(); // 已暂停：跟「关闭」一个走法（回列表 + 温柔提醒）
+      }
+      return true;
+    },
     resumeTask() {
       this.task = taskResume(this.task, Date.now());
       this.leaveWord = '';

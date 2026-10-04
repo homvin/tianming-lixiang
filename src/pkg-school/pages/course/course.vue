@@ -17,5 +17,11 @@ export default {
     // 从起居注等子页回来要重刷时钟与课表（组件 mounted 已做过首轮，这里兜后续）
     if (this.$refs.cp) this.$refs.cp.refresh();
   },
+  onBackPress() {
+    // 2026-10-04 主人定：H5 返回键一律「返回上一页」。本页的计时浮层 / 知时帖
+    // 不算一页 —— 返回键先关浮层回到列表，不把人退走丢掉计了一半的时间。
+    const p = this.$refs.cp;
+    if (p && p.backClose && p.backClose()) return true;
+  },
 };
 </script>
