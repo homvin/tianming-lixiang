@@ -14,7 +14,7 @@ import {
   PLAN_TASKS, PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS,
   PLAN_STAGES, GANGS, PLAN_REP, PLAN_BREAK_AT,
   PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE, PLAN_REVIEW_DAYS,
-  PLAN_STUDY_DAYS,
+  PLAN_STUDY_DAYS, PLAN_DAY_WORDS,
 } from '../data/plan21.js';
 import { dayGap } from './course-clock.js';
 
@@ -43,6 +43,13 @@ export function taskOf(d) {
     if (PLAN_TASKS[i].d === n && PLAN_TASKS[i].col === 1) return PLAN_TASKS[i];
   }
   return null;
+}
+
+/** 第 N 天那句话：摆在今日卡「第 N 天」下面。越界（含 0 / 负数 / NaN）返回空串，别兜成第 1 天 */
+export function dayWordOf(d) {
+  const n = Number(d);
+  if (!Number.isFinite(n) || n < 1 || n > PLAN_TOTAL) return '';
+  return PLAN_DAY_WORDS[n - 1] || '';
 }
 
 /** 唯一键（d*10+col）→ 任务对象 */
@@ -303,5 +310,5 @@ export function planCellLevel(n) {
 export default {
   stageIndexOf, stageOf, taskOf, keyTask, tasksOfDay, isReviewDay, isStudyDay, daySeed, dayCard,
   todayIndexOf, doneSetOf, missedOf, curDayOf, doneToday, isBroken, progressOf,
-  repForDay, springForDay, gangStatOf, gangWordOf, planSummary, planCellLevel,
+  repForDay, springForDay, gangStatOf, gangWordOf, planSummary, planCellLevel, dayWordOf,
 };

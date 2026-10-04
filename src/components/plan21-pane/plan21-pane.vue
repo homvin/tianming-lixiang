@@ -13,6 +13,7 @@
         <text class="td-day">第 {{ cur }} 天</text>
         <text class="td-stage">{{ card ? card.stage.name : '' }} · 二十一日</text>
       </view>
+      <text v-if="dayWord" class="td-word">{{ dayWord }}</text>
       <view class="td-prog">
         <text class="pbt">已达成 {{ prog.doneN }}/{{ totalN }} 天</text>
         <view class="bar"><view class="fill" :style="{ width: prog.pct + '%' }"></view></view>
@@ -217,7 +218,7 @@ import {
   PLAN_STAGES, PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER, PLAN_TEST_OPEN,
   PLAN_REVIEW_ASK, PLAN_REVIEW_QUOTE, PLAN_REVIEW_SRC,
 } from '../../data/plan21.js';
-import { taskOf, gangWordOf, stageIndexOf } from '../../logic/plan21.js';
+import { taskOf, gangWordOf, stageIndexOf, dayWordOf } from '../../logic/plan21.js';
 import { pickNote, noteById, noteDecorate, allNotes } from '../../logic/course-notes.js';
 import { shichenAt, solarTst, todayKey } from '../../logic/course-clock.js';
 import {
@@ -259,6 +260,8 @@ export default {
       prog0: { n: 0 },
       card: null,
       cur: 1,
+      /** 今日那句话（主人拟的 21 句，一天一句，见 data/plan21.js 的 PLAN_DAY_WORDS） */
+      dayWord: '',
       missed: [],
       mend: { free: 3, paidLeft: 3, cost: 10 },
       todayItems: [],
@@ -336,6 +339,7 @@ export default {
       this.prog = p.prog;
       this.card = p.card;
       this.cur = p.cur;
+      this.dayWord = dayWordOf(p.cur);
       this.missed = p.missed;
       this.mend = p.mend;
       this.todayItems = p.todayItems || [];
@@ -541,6 +545,7 @@ export default {
         const p2 = planProgress();
         this.prog = p2.prog;
         this.cur = p2.cur;
+        this.dayWord = dayWordOf(p2.cur);
         this.missed = p2.missed;
         this.mend = p2.mend;
         this.gangWord = gangWordOf(p2.state);
@@ -693,6 +698,7 @@ export default {
 .td-top { display: flex; align-items: baseline; justify-content: space-between; }
 .td-day { font-size: 20px; font-weight: 600; color: #4a3a1c; }
 .td-stage { font-size: 13px; color: #8a6f3c; }
+.td-word { display: block; font-size: 13px; color: #a4561c; line-height: 1.7; margin-top: 6px; }
 .td-prog { margin-top: 12px; }
 .pbt { font-size: 12px; color: #6b5630; }
 .bar { height: 6px; background: rgba(120, 100, 60, 0.14); border-radius: 3px; margin-top: 6px; overflow: hidden; }

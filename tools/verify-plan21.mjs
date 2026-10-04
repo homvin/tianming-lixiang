@@ -18,12 +18,12 @@ import {
   PLAN_REP, PLAN_REP_CAP, PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
   PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
   PLAN_TEST_OPEN, PLAN_REVIEW_DAYS, PLAN_REVIEW_ASK,
-  PLAN_STUDY_DAYS, PLAN_GO_ROUTES,
+  PLAN_STUDY_DAYS, PLAN_GO_ROUTES, PLAN_DAY_WORDS,
 } from '../src/data/plan21.js';
 import {
   stageIndexOf, taskOf, keyTask, tasksOfDay, isReviewDay, isStudyDay, dayCard, todayIndexOf, doneSetOf,
   missedOf, curDayOf, isBroken, progressOf, repForDay, springForDay,
-  gangStatOf, gangWordOf, planSummary, planCellLevel, daySeed,
+  gangStatOf, gangWordOf, planSummary, planCellLevel, daySeed, dayWordOf,
 } from '../src/logic/plan21.js';
 import { makeScan } from './_ban.mjs';
 
@@ -481,8 +481,12 @@ A(/gobtn/.test(PANE), '按钮字取自任务自己的 gobtn');
 const COURSE_P = rd('src/pkg-school/pages/course/course.vue');
 A(/onShow\(\)/.test(COURSE_P) && /\$refs\.cp\.refresh\(\)/.test(COURSE_P), 'course.vue onShow 转发面板 refresh');
 A(/onShow\(\)/.test(HOME) && /\$refs\.plan21[\s\S]{0,40}refresh\(\)/.test(HOME), 'home.vue onShow 转发面板 refresh（内嵌 tab 实例）');
-const rfm = PANE.match(/refresh\(\) \{[\s\S]{0,900}?autoCheckStudy\(\)/);
-A(!!rfm, '对账挂在 refresh 流水线内（onShow 转发后必然跑到）');
+// ⚠️ 别用「N 个字符内」这种距离断言 —— 往 refresh 里加两行就顶破了（2026-10-04 踩过）。
+//    改成切出 refresh 函数体（到第一个 }\n 为止）再判里面有没有对账调用。
+const rseg0 = PANE.slice(PANE.indexOf('refresh() {'));
+const rend = rseg0.indexOf('\n    },\n');
+A(rend > 0 && rseg0.slice(0, rend).indexOf('autoCheckStudy()') > 0,
+  '对账挂在 refresh 流水线内（onShow 转发后必然跑到）');
 
 // 测试跳日：开关开着期间可用；关掉后三个函数内部守卫生效
 A(typeof PLAN_TEST_OPEN === 'boolean', '测试开关是布尔值', typeof PLAN_TEST_OPEN);
@@ -502,6 +506,52 @@ A(/review:/.test(STORE), '存档结构带 review 字段');
 A(/review/.test(PANE) && /saveReview/.test(PANE), '面板接了复盘输入与保存');
 A(/textarea/.test(PANE), '复盘用的是多行输入');
 A(/PLAN_REVIEW_DAYS/.test(STORE), '存档层认复盘日');
+
+head('柒·五 · 每日一句话（主人 2026-10-04 拟的 21 句，摆在「第 N 天」下面）');
+// 主人原文逐句对账，一字不许改（含第 10 天的中文引号）
+const RAW_WORDS = [
+  '开始了，就已经赢过昨天的自己。',
+  '不用多做，做完就好。',
+  '简单的重复，正在悄悄改变你。',
+  '你不需要很厉害才开始，你需要开始才会很厉害。',
+  '身体在适应，心也在安静下来。',
+  '今天做到的，是明天的基础。',
+  '第一周完成，你比想象中更有韧性。',
+  '新鲜感会退，习惯会留下。',
+  '不是每天都想坚持，而是每天都选择继续。',
+  '你正在把“想做”变成“在做”。',
+  '慢一点没关系，方向对了就好。',
+  '身体知道你在对它好。',
+  '情绪稳了，日子就顺了。',
+  '两周了，你已经不是开始时的你。',
+  '最后一周，把习惯变成自然。',
+  '你坚持的每一天，都在为未来铺路。',
+  '不是任务在推你，是你在带自己走。',
+  '越到最后，越要温柔地对自己。',
+  '快到了，但不必急，稳稳走完。',
+  '明天就是终点，也是新的起点。',
+  '你完成了。请记住这种感觉。',
+];
+A(PLAN_DAY_WORDS.length === PLAN_TOTAL, '一句话共 21 句', PLAN_DAY_WORDS.length);
+PLAN_DAY_WORDS.forEach((w, i) => {
+  const tag = '第' + (i + 1) + '天那句';
+  A(w === RAW_WORDS[i], tag + ' 与主人原文逐字一致', w);
+  A(String(w).length >= 6 && String(w).length <= 30, tag + ' 长短得当（6–30 字）', String(w).length);
+  scan(tag, w);
+});
+// 取用口径：一律走 dayWordOf，越界返空不兜第 1 天
+for (let d = 1; d <= PLAN_TOTAL; d++) {
+  A(dayWordOf(d) === PLAN_DAY_WORDS[d - 1], '第' + d + '天 dayWordOf 取到本天那句');
+}
+[0, -1, 22, 99, NaN, undefined, null, 'x'].forEach((d) => {
+  A(dayWordOf(d) === '', 'dayWordOf(' + String(d) + ') 越界返空，不兜成第 1 天', JSON.stringify(dayWordOf(d)));
+});
+// 面板：挂在「第 N 天」那行下面，且跳日/达成换页时跟着换
+A(/td-word/.test(PANE) && PANE.indexOf('td-day') < PANE.indexOf('td-word'), '一句话摆在「第 N 天」那行下面');
+A(/dayWordOf/.test(PANE), '面板走 dayWordOf 取句，不按下标硬取');
+const WSET = (PANE.match(/dayWord = dayWordOf/g) || []).length;
+A(WSET >= 2, 'refresh 与达成换日两处都刷新这句话', WSET);
+A(/dayWord/.test(PANE) && /v-if="dayWord"/.test(PANE), '取不到句子时不显空行');
 
 /* ---------- 捌 · 合规 ---------- */
 head('捌 · 合规扫描');
