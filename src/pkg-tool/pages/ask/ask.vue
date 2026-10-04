@@ -104,6 +104,7 @@ import { ASK_QUOTA_COPY, ASK_AI_NOTE } from '../../../data/ask-ai.js';
 import { ASK_BUY_WORDS } from '../../../data/rep-price.js';
 import { askBuyStat, askBuyTake } from '../../../store/progress.js';
 import { load, save } from '../../../store/progress.js';
+import { studyLog } from '../../../store/studylog.js';
 
 /** 每日提问计数键（旧版分级已移除，全员同一额度） */
 const ASK_KEY = 'tdca_ask';
@@ -273,6 +274,13 @@ export default {
       // ② 本地按盘作答（永远先有一份，AI 失败也有得看）
       this.answerLocal(text);
       this.q = '';
+
+      // 学习足迹：真问出去一句才记（被内容安全拦下的不算，先生没作答）。
+      // 「没听明白」算一问 —— 先生摆了盘、指了路，与上面额度的口径一致。
+      // 二十一日的「问师父」学习格拿这份账对账自动记上。
+      if (!(this.ans && this.ans.guard === 'risk')) {
+        try { studyLog('ask'); } catch (e) { /* 账坏了不拦提问 */ }
+      }
 
       // 先生没作答的（气话 / 命理不该答 / 命理之外）不算一问，把额度还给玩家；
       // 「没听明白」那一条先生摆了盘、指了路，算一问。

@@ -416,6 +416,15 @@ A(ST_LINK.length === 4, '4 天是真跳过去做的', ST_LINK.length);
 A(ST_WRITE.length === 2, '2 天是动笔写的（抄一句 / 定学程）', ST_WRITE.length);
 A(ST_WRITE.every((t) => t.kind === 'action' && Number(t.hold) > 0), '动笔的两件走起身口径');
 A(ST_LINK.every((t) => !!t.gobtn && /去/.test(t.gobtn)), '跳转的四件按钮字是「去…」', ST_LINK.map((t) => t.gobtn).join(','));
+// ⚠️ 2026-10-04 主人令：要**真实记录是否过关** —— 学习格必须带 check（对账键），
+//    没有的格一律不许带（防别的格长出「自动记上」的口子）
+A(ST_LINK.every((t) => ['lesson', 'ask'].indexOf(t.check) >= 0),
+  '跳转的四件都带 check（lesson / ask）', ST_LINK.map((t) => t.check).join(','));
+PLAN_TASKS.forEach((t) => {
+  if (t.kind !== 'link') A(!t.check, '第' + t.d + '天非跳转任务不带 check', t.check);
+});
+A(ST.filter((t) => t.check === 'lesson').length === 3, '学完一课对账的 3 天（4 / 9 / 16）');
+A(ST.filter((t) => t.check === 'ask').length === 1, '问师父对账的 1 天（18）');
 
 // 跳转的去处必须在 pages.json 里真有这一页（改路径忘了建页 = 点了白点）
 const PJ = JSON.parse(rd('src/pages.json'));
@@ -431,12 +440,38 @@ ST_LINK.forEach((t) => {
   A(t.go.indexOf('/pkg-') === 0, '第' + t.d + '天跳的是分包页（带 root，不然白屏）', t.go);
 });
 
-// 面板：跳过去 → 回来才给「记上这一件」，原地连点不算
-A(/pendingK/.test(PANE), '面板记住跳出去的是哪一件');
-A(/wentOut\(/.test(PANE), '面板有「去过一趟」的判断');
+// 学习格的「记上」只认学习足迹：真学完一课（答问全对）/ 真问出去一句，回来自动对账
+const PROG_SRC = rd('src/store/progress.js');
+const SYNC_SRC = rd('src/store/sync.js');
+const SLOG = rd('src/store/studylog.js');
+A(SLOG.indexOf('tdca_studylog') >= 0 || /KEY_LOG = 'studylog'/.test(SLOG), '足迹账本落在 tdca_studylog');
+A(/export function studyLog/.test(SLOG), '足迹有写入接口');
+A(/export function studyOf/.test(SLOG), '足迹有读取接口');
+A(/kind !== 'lesson' && kind !== 'ask'/.test(SLOG), '只认 lesson / ask 两种账，脏数据进不来');
+A(/keys.length > 60/.test(SLOG), '账本只留 60 天（防键越长越大）');
+A(/studylog: 'tdca_studylog'/.test(PROG_SRC), '键已登记 progress.js KEY 表（不登记会落到物理键分家）');
+A(/'tdca_studylog'/.test(SYNC_SRC), '键已进 sync.js 白名单（不进换设备丢账）');
+
+// 挂点一：quiz 交卷全对才算「学完一课」（答错重来不算学完）
+const QUIZ = rd('src/pkg-school/pages/quiz/quiz.vue');
+A(/import \{ studyLog \} from '\.\.\/\.\.\/\.\.\/store\/studylog\.js'/.test(QUIZ), 'quiz 页接了足迹账本');
+const qa = QUIZ.indexOf('if (v.allRight) {');
+const ql = QUIZ.indexOf("studyLog('lesson')");
+A(qa >= 0 && ql > qa && ql - qa < 400, '足迹记在「答问全对」分支里（真实过关才记账）', qa + '/' + ql);
+
+// 挂点二：问师父真问出去才算（被内容安全拦下的不算）
+const ASK = rd('src/pkg-tool/pages/ask/ask.vue');
+A(/import \{ studyLog \} from '\.\.\/\.\.\/\.\.\/store\/studylog\.js'/.test(ASK), '问师父页接了足迹账本');
+A(/studyLog\('ask'\)/.test(ASK), '问出去一句记一笔 ask');
+A(/guard === 'risk'/.test(ASK) && ASK.indexOf("studyLog('ask')") > ASK.indexOf("guard === 'risk'"),
+  '被拦下的不算一问（risk 拦截在记账之前）');
+
+// 面板：回来自动对账 —— 足迹够了自动记上，不够就还是「去…」，白点记不上
+A(/canCheck\(/.test(PANE), '面板按足迹判定能不能记上');
+A(/autoCheckStudy/.test(PANE), '面板回来时自动对账');
+A(/studyOf/.test(PANE), '面板读的是学习足迹账本');
 A(/goLink\(/.test(PANE) && /navigateTo/.test(PANE), '学习格点了真跳页');
-A(/doneLink\(/.test(PANE) && /commitDone/.test(PANE), '回来记上走的是同一条结算口子');
-A(/记上这一件/.test(PANE), '回来后的按钮字是「记上这一件」');
+A(/doneLink\(/.test(PANE) && /commitDone/.test(PANE), '记上走的是同一条结算口子');
 A(/gobtn/.test(PANE), '按钮字取自任务自己的 gobtn');
 
 // 测试跳日：开关开着期间可用；关掉后三个函数内部守卫生效

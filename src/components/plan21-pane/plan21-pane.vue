@@ -64,8 +64,9 @@
         </view>
         <view class="tk-r">
           <view v-if="isDone(it)" class="tk-ok">已做</view>
-          <!-- 学习格：去过一趟（pendingK）才给「记上这一件」，原地白点不算 -->
-          <view v-else-if="wentOut(it)" class="tk-go ok" @tap="doneLink(it)">记上这一件</view>
+          <!-- 学习格：真学完 / 真问过（学习足迹有账）才显示「记上」，点了才落账；
+               没学完就还是「去…」—— 真实记录是否过关，不靠白点（2026-10-04 主人令） -->
+          <view v-else-if="it.kind === 'link' && canCheck(it)" class="tk-go ok" @tap="doneLink(it)">记上这一件</view>
           <view v-else class="tk-go" @tap="goOrStart(it)">{{ kindWord(it) }}</view>
         </view>
       </view>
@@ -229,6 +230,7 @@ import {
   planReviewSave, planTestJump, planTestNext, planTestReset,
 } from '../../store/plan21.js';
 import { courseLng, noteState, noteReadN, streakState } from '../../store/course.js';
+import { studyOf } from '../../store/studylog.js';
 import { godStageOf, godReact } from '../../logic/chart-view.js';
 import { setGodFx } from '../../store/godfx.js';
 import { setPendingTab } from '../../store/navtab.js';
@@ -281,8 +283,8 @@ export default {
         { key: 'she', icon: '⚙️', name: '设置' },
       ],
       /**
-       * 学习类那一件：点按钮跳去了哪一件的唯一键（0 = 没出去过）。
-       * 跳过去回来才给「记上这一件」—— 站在原地连点两下不算做成。
+       * 学习格：跳出去的是哪一件（0 = 没出去过）。只为回来后对一次账，不参与判定 ——
+       * 判定只认学习足迹（真学完 / 真问过才给「记上这一件」）。
        */
       pendingK: 0,
       task: null,
@@ -354,6 +356,22 @@ export default {
         this.reviewText = '';
         this.reviewSaved = false;
       }
+      // 学习格自动对账：从学本事 / 问师父回来（onShow 会走这里），今天真学完过 / 真问过
+      // → 自动记上，toast 一声。不满足就不记 —— 真实记录是否过关（2026-10-04 主人令）。
+      this.autoCheckStudy();
+    },
+    /** 学习格对账：今天的足迹够哪一件，就替玩家记上哪一件（走同一条结算口子） */
+    autoCheckStudy() {
+      if (!this.card || !Array.isArray(this.card.items)) return;
+      const self = this;
+      this.card.items.forEach((it) => {
+        if (this.isDone(it) || !this.canCheck(it)) return;
+        const st = studyOf();
+        const word = it.check === 'ask' ? '问过师父了' : '学完一课了';
+        uni.showToast({ title: word + '，这一件给你记上', icon: 'none', duration: 2200 });
+        self.taskId = Number(it.k);
+        self.commitDone();
+      });
     },
     /** ⚠️ 按唯一键 k 判定（= d*10+col）：一天三格同一天序号，旧写法会把三件一起点亮 */
     isDone(it) {
@@ -372,9 +390,14 @@ export default {
       if (it.kind === 'link') return it.gobtn || '去做';
       return it.kind === 'timer' ? it.min + ' 分钟' : '去做';
     },
-    /** 这一件是不是已经跳出去过一趟（学习格专用） */
-    wentOut(it) {
-      return it.kind === 'link' && this.pendingK === Number(it.k);
+    /**
+     * 学习格能不能记上：只认今天的学习足迹 —— 真学完过一课（check='lesson'）
+     * 或真问出去过一句（check='ask'）。跳没跳过页不作数，白点记不上。
+     */
+    canCheck(it) {
+      if (it.kind !== 'link' || !it.check) return false;
+      const st = studyOf();
+      return (Number(st[it.check]) || 0) > 0;
     },
     /** 学习格跳去做；其余照原路子（计时 / 起身） */
     goOrStart(it) {
@@ -385,7 +408,6 @@ export default {
       const url = it.go;
       if (!url) { this.startAct(it); return; }
       const self = this;
-      // 记下去的是哪一件：回来后按钮换成「记上这一件」
       this.pendingK = Number(it.k);
       uni.navigateTo({
         url: url,
@@ -395,7 +417,7 @@ export default {
         },
       });
     },
-    /** 学过回来：直接记上这一件（走与计时/起身同一条结算口子） */
+    /** 学习格记上：走与计时/起身同一条结算口子 */
     doneLink(it) {
       this.taskId = Number(it.k);
       this.pendingK = 0;

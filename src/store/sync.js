@@ -21,7 +21,8 @@ const GROUPS = {
   chart: ['tdca_chart'],
   prog: ['tdca_prog'],
   // tdca_anytime = 随时课（2026-10-03 新增），漏了它换设备就丢当天次数
-  course: ['tdca_course', 'tdca_streak', 'tdca_notes', 'tdca_courselog', 'tdca_anytime', 'tdca_plan21'],
+  // tdca_studylog = 学习足迹（2026-10-04 新增），漏了它学习格在换设备后对不上账
+  course: ['tdca_course', 'tdca_streak', 'tdca_notes', 'tdca_courselog', 'tdca_anytime', 'tdca_plan21', 'tdca_studylog'],
 };
 export const GROUP_LABEL = { chart: '命盘档案', prog: '学习进度', course: '日课与灵泉' };
 

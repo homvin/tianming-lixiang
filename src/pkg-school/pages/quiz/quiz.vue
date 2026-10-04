@@ -42,6 +42,7 @@ import { grade, grantTre, progOf, setLesson } from '../../../logic/lesson.js';
 import { courseOf } from '../../../data/courses.js';
 import { DEFAULT_COURSE } from '../../../data/course-ids.js';
 import { prog, saveProg, addRep, repTotal } from '../../../store/progress.js';
+import { studyLog } from '../../../store/studylog.js';
 import { TRE_TOTAL } from '../../../data/treasury.js';
 
 export default {
@@ -125,6 +126,9 @@ export default {
       if (v.allRight) {
         if (v.gain > 0) promo = addRep(v.gain);
         setLesson(p, cid, this.c.id, 1);
+        // 学习足迹：真学完一课（答问全对）才记。二十一日的学习格拿它对账自动记上，
+        // 温课（已完成再考一遍全对）也走这里，所以「把上一课再看一遍」那格同样对得上。
+        try { studyLog('lesson'); } catch (e) { /* 账坏了不拦结课 */ }
         if (v.firstTime) {
           got = grantTre(this.c, p.tre, cid);
           got.forEach((it) => p.tre.push(it.k));
