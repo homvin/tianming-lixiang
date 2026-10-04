@@ -474,6 +474,16 @@ A(/goLink\(/.test(PANE) && /navigateTo/.test(PANE), '学习格点了真跳页');
 A(/doneLink\(/.test(PANE) && /commitDone/.test(PANE), '记上走的是同一条结算口子');
 A(/gobtn/.test(PANE), '按钮字取自任务自己的 gobtn');
 
+// ⚠️ 两个宿主页都必须在 onShow 转发面板 refresh（2026-10-04 主人实测踩坑）：
+//    面板只在 active 翻转（watch）与 mounted 时刷；tab 一直停在「二十一日」时，
+//    从问师父 / 学本事 navigateBack 回来，宿主 onShow 不转发就永远不对账，
+//    玩家得手动刷新才记上。course.vue（独立页）与 home.vue（内嵌 tab 实例）都要钉死。
+const COURSE_P = rd('src/pkg-school/pages/course/course.vue');
+A(/onShow\(\)/.test(COURSE_P) && /\$refs\.cp\.refresh\(\)/.test(COURSE_P), 'course.vue onShow 转发面板 refresh');
+A(/onShow\(\)/.test(HOME) && /\$refs\.plan21[\s\S]{0,40}refresh\(\)/.test(HOME), 'home.vue onShow 转发面板 refresh（内嵌 tab 实例）');
+const rfm = PANE.match(/refresh\(\) \{[\s\S]{0,900}?autoCheckStudy\(\)/);
+A(!!rfm, '对账挂在 refresh 流水线内（onShow 转发后必然跑到）');
+
 // 测试跳日：开关开着期间可用；关掉后三个函数内部守卫生效
 A(typeof PLAN_TEST_OPEN === 'boolean', '测试开关是布尔值', typeof PLAN_TEST_OPEN);
 A(/PLAN_TEST_OPEN/.test(P21_SRC), '数据层有测试开关');

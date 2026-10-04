@@ -468,6 +468,12 @@ export default {
     }
     // 从开场页 / 各子页回来要重读档案与进度
     this.refresh();
+    // 二十一日面板同刷：从问师父 / 学本事回来，学习格要拿足迹账自动对账记上。
+    // ⚠️ 面板自己只在 active 翻转时刷（watch），tab 一直停在 course 时 onShow 不会带动它
+    //    —— 2026-10-04 主人实测踩过：问完师父回来不记上，刷新页面才记。course.vue 独立页
+    //    已转发（onShow → $refs.cp.refresh），这里补上 home 内嵌实例的同一转发。
+    const p21 = this.$refs.plan21;
+    if (p21 && p21.refresh) p21.refresh();
     this.checkGodFx();
     // 日课页（2026-09-29 起也带五宫格）点 Tab 回来：落到它要的分区
     const wantTab = peekPendingTab();
