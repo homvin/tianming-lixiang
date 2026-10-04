@@ -39,6 +39,9 @@
       </view>
       <view class="ath-r">
         <text v-if="athCanInstall" class="ath-btn" @tap="doInstall">添加到桌面</text>
+        <!-- iOS 内嵌浏览器：有的只给「书签」，不给「用 Safari 打开」—— 那就别指望它的菜单，
+             直接把网址给他，粘到 Safari 里走底部分享，哪款内嵌浏览器都绕得过去。 -->
+        <text v-else-if="athInApp" class="ath-btn" @tap="copyUrl">拷网址</text>
         <text class="ath-x" @tap="closeAth">×</text>
       </view>
     </view>
@@ -434,6 +437,8 @@ export default {
       athShow: false,
       athCanInstall: false,
       athTip: '点右边按钮，一键装到桌面',
+      /** iOS 且非 Safari（微信等 App 内嵌）：菜单里未必有「用 Safari 打开」，给拷网址这条路 */
+      athInApp: false,
       slots: [],
       usedN: 0,
       /** 存档阁总格数（全员统一，付费会员体系已移除） */
@@ -754,8 +759,9 @@ export default {
           // 得先从右上「⋯」用 Safari 打开（2026-10-04 主人实测：内嵌浏览器里找不到「分享」）。
           const inApp = /MicroMessenger|QQ\/|Weibo|FxiOS|EdgiOS|GSA|DingTalk|Alipay|baiduboxapp|QBWebView/i.test(ua)
             || !/Safari\//i.test(ua);
+          this.athInApp = inApp;
           this.athTip = inApp
-            ? '点右上「⋯」→「在 Safari 中打开」，再点 Safari 底部「分享」→「添加到主屏幕」'
+            ? '点「拷网址」，粘到 Safari 里打开，再点 Safari 底部「分享」→「添加到主屏幕」'
             : '点底部「分享」→「添加到主屏幕」';
           this.athShow = true;
           return;
@@ -787,6 +793,30 @@ export default {
       // #endif
     },
 
+    /** 拷网址：iOS 内嵌浏览器装不了桌面图标，先给条走出去的路 */
+    copyUrl() {
+      // #ifdef H5
+      const u = window.location.href;
+      try {
+        // 优先标准剪贴板接口；老一点的 iOS WebView 没有，退到 execCommand（旧浏览器只认它）
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u);
+        else {
+          const el = document.createElement('textarea');
+          el.value = u;
+          el.setAttribute('readonly', 'readonly');
+          el.style.position = 'fixed';
+          el.style.opacity = '0';
+          document.body.appendChild(el);
+          el.select();
+          document.execCommand('copy');
+          document.body.removeChild(el);
+        }
+        uni.showToast({ title: '网址已拷走，粘到 Safari 里打开', icon: 'none', duration: 2600 });
+      } catch (e) {
+        uni.showToast({ title: '拷不走，请手抄地址栏里的网址', icon: 'none', duration: 2600 });
+      }
+      // #endif
+    },
     /** 关掉引导条：记一笔，之后不再出现（不反复打扰） */
     closeAth() {
       try {
