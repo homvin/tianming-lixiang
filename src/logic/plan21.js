@@ -13,7 +13,7 @@
 import {
   PLAN_TASKS, PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS,
   PLAN_STAGES, GANGS, PLAN_REP, PLAN_BREAK_AT,
-  PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
+  PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE, PLAN_REVIEW_DAYS,
 } from '../data/plan21.js';
 import { dayGap } from './course-clock.js';
 
@@ -32,13 +32,38 @@ export function stageOf(d) {
   return PLAN_STAGES[stageIndexOf(d)];
 }
 
-/** 天序号 → 任务对象；越界返回 null（调用方自己判空，别静默兜成第 1 天） */
+/**
+ * 天序号 → 那天的「养生」列（素材表第一列）。
+ * ⚠️ 兼容用：补卡列表、起居注只显示一行标题，取第一列；越界返回 null。
+ */
 export function taskOf(d) {
   const n = Number(d);
   for (let i = 0; i < PLAN_TASKS.length; i++) {
-    if (PLAN_TASKS[i].d === n) return PLAN_TASKS[i];
+    if (PLAN_TASKS[i].d === n && PLAN_TASKS[i].col === 1) return PLAN_TASKS[i];
   }
   return null;
+}
+
+/** 唯一键（d*10+col）→ 任务对象 */
+export function keyTask(k) {
+  const n = Number(k);
+  for (let i = 0; i < PLAN_TASKS.length; i++) {
+    if (PLAN_TASKS[i].k === n) return PLAN_TASKS[i];
+  }
+  return null;
+}
+
+/** 第 d 天那一行的三件（按素材列序：养生 / 养心 / 养行） */
+export function tasksOfDay(d) {
+  const n = Number(d);
+  const out = PLAN_TASKS.filter((t) => t.d === n);
+  out.sort((a, b) => a.col - b.col);
+  return out;
+}
+
+/** 这一天是不是复盘日（第 7 / 14 / 21 天） */
+export function isReviewDay(d) {
+  return PLAN_REVIEW_DAYS.indexOf(Number(d)) >= 0;
 }
 
 /** 日期 → 一个稳定的整数种子（与 course-clock 的旋转思路一致：按天序数，不用 hash 取模） */
@@ -52,35 +77,22 @@ export function daySeed(dayKey) {
 }
 
 /**
- * 本阶段轮换：从本阶段的任务里（跳过当日主线）稳定挑 2 件。
- * ⚠️ 起点别用 hash % n —— FNV 对短串分布不均，31 天只转出 2-3 种组合（course-clock 踩过）。
- *    这里用「天序数 + 天序号偏移」，隔日进一格。
+ * 今日卡：素材那一行三格（养生 / 养心 / 养行），三格平权。
+ * ⚠️ 2026-10-04 主人令：严格按素材，不再做「主线 + 本阶段轮换」。
+ *    dayKey 参数保留仅为兼容旧调用方，不参与取件。
  */
-export function pickRotation(d, dayKey) {
-  const st = stageIndexOf(d);
-  const pool = PLAN_TASKS.filter((t) => stageIndexOf(t.d) === st && t.d !== d);
-  if (pool.length <= 2) return pool.slice(0, 2);
-  const seed = daySeed(dayKey) + Number(d) * 7 + st * 13;
-  const i1 = ((seed % pool.length) + pool.length) % pool.length;
-  const step = 1 + (Math.floor(Math.abs(seed) / pool.length) % (pool.length - 1));
-  const i2 = (i1 + step) % pool.length;
-  return [pool[i1], pool[i2]];
-}
-
-/** 今日卡：1 件主线 + 2 件本阶段轮换，共三件 */
 export function dayCard(d, dayKey) {
-  const main = taskOf(d);
-  if (!main) return null;
-  const rot = pickRotation(d, dayKey);
-  const items = [main].concat(rot);
+  const items = tasksOfDay(d);
+  if (!items.length) return null;
   return {
     d: Number(d),
     stage: stageOf(d),
-    main: main,
-    rot: rot,
+    main: items[0],
+    rot: items.slice(1),
     items: items,
     total: items.length,
     pass: PLAN_PASS,
+    review: isReviewDay(d),
   };
 }
 
@@ -204,19 +216,29 @@ export function springForDay(d, n) {
 
 /* ---------------- 统计 ---------------- */
 
-/** 五纲统计：这二十一日里，养生 / 养心 / 养行 / 养神 / 养趣 各做了几天的主线 */
+/**
+ * 三纲统计：这二十一日里，养生 / 养心 / 养行 各**做成多少件**。
+ * ⚠️ 按真实做成的件记（rec 里存的是任务的唯一键 k），不是按天数——
+ *    素材一天三格就是三纲各一格，按天统计会把三纲混成一份。
+ */
 export function gangStatOf(state) {
-  const done = doneSetOf(state);
+  const s = state || {};
   const out = GANGS.map((g) => ({ key: g.key, desc: g.desc, n: 0, days: [] }));
   const idx = {};
   out.forEach((g, i) => { idx[g.key] = i; });
-  Object.keys(done).forEach((d) => {
-    const t = taskOf(Number(d));
-    if (!t) return;
-    const i = idx[t.gang];
-    if (i === undefined) return;
-    out[i].n++;
-    out[i].days.push(Number(d));
+  const rec = s.rec && typeof s.rec === 'object' ? s.rec : {};
+  Object.keys(rec).forEach((k) => {
+    const r = rec[k] || {};
+    const d = Number(r.d);
+    const items = Array.isArray(r.items) ? r.items : [];
+    items.forEach((key) => {
+      const t = keyTask(key);
+      if (!t) return;
+      const i = idx[t.gang];
+      if (i === undefined) return;
+      out[i].n++;
+      if (isFinite(d) && d >= 1 && out[i].days.indexOf(d) < 0) out[i].days.push(d);
+    });
   });
   out.sort((a, b) => b.n - a.n);
   return out;
@@ -270,7 +292,7 @@ export function planCellLevel(n) {
 }
 
 export default {
-  stageIndexOf, stageOf, taskOf, daySeed, pickRotation, dayCard,
+  stageIndexOf, stageOf, taskOf, keyTask, tasksOfDay, isReviewDay, daySeed, dayCard,
   todayIndexOf, doneSetOf, missedOf, curDayOf, doneToday, isBroken, progressOf,
   repForDay, springForDay, gangStatOf, gangWordOf, planSummary, planCellLevel,
 };

@@ -12,6 +12,7 @@
 //     paidMends: 0,            // 已用官声补卡次数
 //     round: 1,                // 第几轮：>1 时不再发官声（方案定的「重开不再发」）
 //     fin: false,              // 通关
+//     review: { '7':'...' },   // 复盘日（7/14/21）写下的话，键是天序号
 //   }
 //
 // ⚠️ 与四课（tdca_course / tdca_anytime）**互不写入**：
@@ -22,7 +23,7 @@ import { todayKey, streakUpdate } from '../logic/course-clock.js';
 import { noteState, readNote } from './course.js';
 import {
   PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_MEND_FREE, PLAN_MEND_MAX, PLAN_MEND_COST,
-  PLAN_SPRING_PER, PLAN_SPRING_STAGE, PLAN_TEST_OPEN,
+  PLAN_SPRING_PER, PLAN_SPRING_STAGE, PLAN_TEST_OPEN, PLAN_REVIEW_DAYS,
 } from '../data/plan21.js';
 import {
   todayIndexOf, doneSetOf, missedOf, curDayOf, doneToday, isBroken, progressOf,
@@ -36,7 +37,7 @@ const K_NOTES = 'tdca_notes';
 function emptyState(today) {
   return {
     start: today, rec: {}, mended: [],
-    mends: PLAN_MEND_FREE, paidMends: 0, round: 1, fin: false,
+    mends: PLAN_MEND_FREE, paidMends: 0, round: 1, fin: false, review: {},
   };
 }
 
@@ -53,6 +54,7 @@ export function planRaw(today) {
     paidMends: Number(s.paidMends) || 0,
     round: Number(s.round) || 1,
     fin: !!s.fin,
+    review: s.review && typeof s.review === 'object' ? s.review : {},
   };
 }
 
@@ -101,6 +103,8 @@ export function planProgress(today) {
     todayN: todayRec ? Number(todayRec.n) || 0 : 0,
     /** 今天已做成的是哪几件（存的是任务的天序号，1–21 唯一） */
     todayItems: todayRec && Array.isArray(todayRec.items) ? todayRec.items : [],
+    /** 当前这一格若是复盘日，带回已写过的复盘 */
+    review: PLAN_REVIEW_DAYS.indexOf(Number(cur)) >= 0 ? (s.review[String(Number(cur))] || '') : '',
     missed: missed,
     broken: isBroken(s, t),
     /** 今天还能不能做（今天已达成 / 通关 / 中止 → 不能） */
@@ -151,6 +155,8 @@ export function planDone(d, n, today, items) {
 
   s.rec[t] = {
     d: day, n: cnt, full: cnt >= PLAN_PER_DAY,
+    // ⚠️ items 存的是任务的**唯一键 k**（= d*10+col），不是天序号：
+    //    素材一天三格同一天序号，三纲统计要靠它分辨养生/养心/养行。
     items: Array.isArray(items) ? items.slice(0, PLAN_PER_DAY) : [],
   };
   if (day >= PLAN_TOTAL && pass) s.fin = true;
@@ -216,6 +222,28 @@ export function planMend(d, pay, today) {
     ok: true, d: day, paid: paid, free: s.mends,
     paidUsed: s.paidMends, word: paid ? ('以 ' + PLAN_MEND_COST + ' 官声补上第 ' + day + ' 天') : ('第 ' + day + ' 天补上了'),
   };
+}
+
+/**
+ * 复盘日写一句（第 7 / 14 / 21 天）。素材三张周表下面那行「第 N 天复盘：____」。
+ * 只存文字，不发官声、不给灵泉、不参与达成判定。
+ */
+export function planReviewSave(d, text, today) {
+  const t = today || todayKey();
+  const day = Number(d);
+  if (PLAN_REVIEW_DAYS.indexOf(day) < 0) return { ok: false, hint: '这天不是复盘日' };
+  const s = planRaw(t);
+  s.review = s.review || {};
+  s.review[String(day)] = String(text || '').slice(0, 500);
+  writeState(s);
+  return { ok: true, d: day, text: s.review[String(day)] };
+}
+
+/** 取某天的复盘文字 */
+export function planReviewOf(d, today) {
+  const s = planRaw(today || todayKey());
+  const r = s.review || {};
+  return r[String(Number(d))] || '';
 }
 
 /** 重开：清空进度，round+1（此后不再发官声） */
@@ -330,5 +358,6 @@ export function planTask(d) { return taskOf(d); }
 export default {
   planRaw, planMendState, planProgress, planDone, planMend, planRestart,
   planReadNote, planLog, planRecentDays, planTotal, planTask,
+  planReviewSave, planReviewOf,
   planTestJump, planTestNext, planTestReset,
 };

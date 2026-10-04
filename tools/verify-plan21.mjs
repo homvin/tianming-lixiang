@@ -13,14 +13,14 @@
 
 import { readFileSync } from 'node:fs';
 import {
-  PLAN_TASKS, PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_STAGES, GANGS,
+  PLAN_TASKS, PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_STAGES, GANGS, PLAN_COLS,
   PLAN_MEND_FREE, PLAN_MEND_MAX, PLAN_MEND_COST, PLAN_BREAK_AT,
   PLAN_REP, PLAN_REP_CAP, PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
   PLAN_BADGE, PLAN_SLOGAN, PLAN_SUB, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
-  PLAN_TEST_OPEN,
+  PLAN_TEST_OPEN, PLAN_REVIEW_DAYS, PLAN_REVIEW_ASK,
 } from '../src/data/plan21.js';
 import {
-  stageIndexOf, taskOf, pickRotation, dayCard, todayIndexOf, doneSetOf,
+  stageIndexOf, taskOf, keyTask, tasksOfDay, isReviewDay, dayCard, todayIndexOf, doneSetOf,
   missedOf, curDayOf, isBroken, progressOf, repForDay, springForDay,
   gangStatOf, gangWordOf, planSummary, planCellLevel, daySeed,
 } from '../src/logic/plan21.js';
@@ -40,46 +40,59 @@ const DAY = (i) => new Date(Date.UTC(2026, 9, 1) + Number(i) * 86400000).toISOSt
 const sig = (list) => list.map((a) => a.t).join('/');
 
 /* ---------- 壹 · 任务表结构 ---------- */
-head('壹 · 任务表（21 条，逐条验结构）');
-A(PLAN_TASKS.length === PLAN_TOTAL, '任务 21 条', PLAN_TASKS.length);
+// ⚠️ 2026-10-04 主人令：严格按素材 —— 21 天 × 三列（养生 / 养心 / 养行）= 63 条，逐格照抄。
+head('壹 · 任务表（21 天 × 三列 = 63 条，逐条验结构）');
+A(PLAN_TASKS.length === PLAN_TOTAL * PLAN_PER_DAY, '任务 63 条', PLAN_TASKS.length);
 const GK = GANGS.map((g) => g.key);
+const COL_GANG = {};
+PLAN_COLS.forEach((c) => { COL_GANG[c.col] = c.gang; });
+const KS = new Set();
 PLAN_TASKS.forEach((t, i) => {
-  const tag = '第' + t.d + '天';
-  A(t.d === i + 1, tag + ' 天序号连续', t.d);
-  A(!!t.t && !!t.mini && !!t.hint && !!t.src, tag + ' 标题/最小版/提示/出处齐备');
-  A(GK.indexOf(t.gang) >= 0, tag + ' 纲在五纲之内', t.gang);
+  const tag = '第' + t.d + '天·第' + t.col + '列';
+  A(t.d >= 1 && t.d <= PLAN_TOTAL, tag + ' 天序号合法', t.d);
+  A([1, 2, 3].indexOf(t.col) >= 0, tag + ' 列号合法', t.col);
+  A(t.k === t.d * 10 + t.col, tag + ' 唯一键 = d*10+col', t.k);
+  A(!KS.has(t.k), tag + ' 唯一键不重复', t.k);
+  KS.add(t.k);
+  A(!!t.t && !!t.mini && !!t.hint, tag + ' 标题/最小版/提示齐备');
+  A(t.gang === COL_GANG[t.col], tag + ' 纲与列一一对应', t.gang + '/' + COL_GANG[t.col]);
+  A(GK.indexOf(t.gang) >= 0, tag + ' 纲在三纲之内', t.gang);
   A(['易', '中', '难'].indexOf(t.hard) >= 0, tag + ' 难度标记合法', t.hard);
   A(t.kind === 'action' || t.kind === 'timer', tag + ' 形态合法', t.kind);
   if (t.kind === 'timer') A(Number(t.min) > 0, tag + ' 计时任务有分钟数', t.min);
   else A(Number(t.hold) > 0, tag + ' 起身任务有秒数', t.hold);
-  // 出处纪律：quote 为空 = 待核，绝不允许编古籍原句
-  if (!t.quote) {
-    A(/待核|近世/.test(t.src), tag + ' 无原句的必须标明待核或近世', t.src);
-  }
-  scan(tag, t.t + t.mini + t.hint + t.quote + t.bai + t.src);
+  // 出处纪律：有原句就必须有出处；没把握的一律**双双留空**，绝不硬编古籍原句
+  A(!!t.quote === !!t.src, tag + ' 原句与出处同有同无', t.quote + '|' + t.src);
+  scan(tag, t.t + t.mini + t.hint + t.quote + (t.bai || '') + (t.src || ''));
 });
+// 63 条标题两两不同（素材没有重复格）
+A(new Set(PLAN_TASKS.map((t) => t.t)).size === 63, '63 条动作两两不同',
+  new Set(PLAN_TASKS.map((t) => t.t)).size);
+// 唯一键反查
+A(keyTask(11) && keyTask(11).t === PLAN_TASKS[0].t, 'keyTask 能反查任务');
+A(keyTask(999) === null, 'keyTask 越界返回 null');
 
-head('壹·二 · 三阶段');
+head('壹·二 · 三阶段（素材三周）');
 PLAN_STAGES.forEach((s, i) => {
   A(s.to - s.from + 1 === 7, s.name + ' 阶段 7 天', s.from + '-' + s.to);
   A(s.i === i, s.name + ' 下标连续', s.i);
   const inStage = PLAN_TASKS.filter((t) => t.d >= s.from && t.d <= s.to);
-  A(inStage.length === 7, s.name + ' 恰好 7 条任务', inStage.length);
+  A(inStage.length === 21, s.name + ' 恰好 21 条（7 天 × 3 列）', inStage.length);
   inStage.forEach((t) => A(stageIndexOf(t.d) === i, '第' + t.d + '天归属 ' + s.name));
 });
 A(PLAN_STAGES[0].from === 1 && PLAN_STAGES[2].to === 21, '三阶段覆盖 1–21');
 
-head('壹·三 · 难度曲线（前三天必胜，最难的三件有垫）');
-['1', '2', '3'].forEach((d) => {
-  A(taskOf(Number(d)).hard === '易', '第 ' + d + ' 天是易', taskOf(Number(d)).hard);
+head('壹·三 · 难度曲线（开局要必胜，难的都在后面）');
+[1, 2, 3].forEach((d) => {
+  tasksOfDay(d).forEach((t) => A(t.hard === '易', '第 ' + d + ' 天三件都是易', t.t + ':' + t.hard));
 });
-A(taskOf(8).hard === '难', '第 8 天（手机放远）是难');
-A(taskOf(12).hard === '难', '第 12 天（静坐）是难');
-A(taskOf(20).hard === '难', '第 20 天（定上床时刻）是难');
-// v4：深度工作已删（主人 2026-10-04 令），换成「定一个上床时刻」，仍是倒数第二天的难峰
-A(!/深度工作/.test(JSON.stringify(PLAN_TASKS)), '已无「深度工作」');
-// 难的那几天前面都得有达成的天数垫着（不要求前面全易，但至少不出现在前三天）
-[8, 12, 20].forEach((d) => A(d > 3, '第 ' + d + ' 天不在开局三天内'));
+const hardDays = PLAN_TASKS.filter((t) => t.hard === '难').map((t) => t.d);
+A(hardDays.length > 0, '有难度的格子', hardDays.length);
+A(Math.min.apply(null, hardDays) >= 8, '难的不出现在第一周', Math.min.apply(null, hardDays));
+const w1 = PLAN_TASKS.filter((t) => t.d <= 7);
+const w3 = PLAN_TASKS.filter((t) => t.d >= 15);
+const avg = (a) => a.reduce((s, t) => s + ({ 易: 1, 中: 2, 难: 3 }[t.hard] || 0), 0) / a.length;
+A(avg(w3) > avg(w1), '第三周平均难度高于第一周', avg(w1).toFixed(2) + ' → ' + avg(w3).toFixed(2));
 
 head('壹·四 · 不借四课的池子');
 const P21_SRC = rd('src/data/plan21.js');
@@ -95,31 +108,39 @@ PLAN_TASKS.forEach((t) => {
 });
 
 /* ---------- 贰 · 每日三件 ---------- */
-head('贰 · 每日三件（1 主线 + 2 轮换）');
+head('贰 · 每日三件（素材那一行三格，三格平权）');
 [1, 5, 8, 14, 20, 21].forEach((d) => {
   const c = dayCard(d, DAY(0));
   const tag = '第' + d + '天';
   A(!!c && c.items.length === PLAN_PER_DAY, tag + ' 摆出三件', c && c.items.length);
-  A(c.items[0].d === d, tag + ' 第一件是当日主线', c.items[0].d);
-  const ds = c.items.map((x) => x.d);
-  A(new Set(ds).size === 3, tag + ' 三件不重复', ds.join(','));
-  A(c.rot.every((x) => x.d !== d), tag + ' 轮换里不含当日主线');
-  A(c.rot.every((x) => stageIndexOf(x.d) === stageIndexOf(d)), tag + ' 轮换只在本阶段内');
+  A(c.items.every((x) => x.d === d), tag + ' 三件都是这一天的格子');
+  A(c.items.map((x) => x.col).join(',') === '1,2,3', tag + ' 列序是养生/养心/养行',
+    c.items.map((x) => x.col).join(','));
+  A(c.items.map((x) => x.gang).join(',') === '养生,养心,养行', tag + ' 三纲各一件',
+    c.items.map((x) => x.gang).join(','));
+  A(new Set(c.items.map((x) => x.k)).size === 3, tag + ' 三件不重复');
   A(sig(dayCard(d, DAY(0)).items) === sig(c.items), tag + ' 同一天摆出的三件稳定');
+  A(sig(dayCard(d, DAY(9)).items) === sig(c.items), tag + ' 换一天摆出的仍是这三件（不再轮换）');
 });
+// 天天三件，21 天全覆盖
+for (let d = 1; d <= PLAN_TOTAL; d++) {
+  const c = dayCard(d, DAY(0));
+  A(!!c && c.items.length === 3, '第' + d + '天有三件', c && c.items.length);
+}
+A(dayCard(0) === null && dayCard(22) === null, '越界返回 null');
 
-head('贰·二 · 隔日要换（不会天天老三样）');
-[1, 5, 8, 14, 20, 21].forEach((d) => {
-  const combos = new Set();
-  const seen = new Set();
-  for (let i = 0; i < 60; i++) {
-    const p = pickRotation(d, DAY(i));
-    combos.add(sig(p));
-    p.forEach((x) => seen.add(x.d));
-  }
-  A(combos.size >= 4, '第' + d + '天 60 天里至少 4 种组合', combos.size);
-  A(seen.size >= 4, '第' + d + '天 60 天内轮换池至少露过 4 条', seen.size);
+head('贰·二 · 复盘日（第 7 / 14 / 21 天）');
+A(PLAN_REVIEW_DAYS.join(',') === '7,14,21', '复盘日是 7/14/21', PLAN_REVIEW_DAYS.join(','));
+[7, 14, 21].forEach((d) => {
+  A(isReviewDay(d), '第 ' + d + ' 天是复盘日');
+  A(dayCard(d).review === true, '第 ' + d + ' 天的卡带复盘标记');
 });
+[1, 6, 8, 13, 15, 20].forEach((d) => {
+  A(!isReviewDay(d), '第 ' + d + ' 天不是复盘日');
+  A(dayCard(d).review === false, '第 ' + d + ' 天的卡不带复盘');
+});
+A(PLAN_REVIEW_ASK.length === 3, '三周各一句复盘提问', PLAN_REVIEW_ASK.length);
+A(PLAN_REVIEW_ASK.every((s) => !!s && s.length > 4), '三句提问都有内容');
 A(daySeed('2026-10-02') - daySeed('2026-10-01') === 1, '日期种子逐日 +1');
 
 /* ---------- 叁 · 达成线与结算 ---------- */
@@ -183,7 +204,7 @@ A(Object.keys(doneSetOf(S3)).length === 3, '补的格子也算达成天数', Obj
 A(doneSetOf(S3)[2].mend === true, '补的格子带补卡标记');
 
 head('肆·一·五 · 只做一件不算达成（但件数照记）');
-const S_HALF = mk(DAY(0), { [DAY(0)]: { d: 1, n: 1, items: [1] } });
+const S_HALF = mk(DAY(0), { [DAY(0)]: { d: 1, n: 1, items: [11] } });
 A(Object.keys(doneSetOf(S_HALF)).length === 0, '只做一件 → 不算达成');
 A(progressOf(S_HALF, DAY(1)).doneN === 0, '进度条不跳', progressOf(S_HALF, DAY(1)).doneN);
 A(curDayOf(S_HALF, DAY(1)) === 1, '第二天仍在做第 1 天', curDayOf(S_HALF, DAY(1)));
@@ -191,7 +212,7 @@ const smh = planSummary(S_HALF);
 A(smh.days === 0, '累计天数 0', smh.days);
 A(smh.items === 1, '做过的那 1 件仍记在账上', smh.items);
 A(smh.full === 0, '不算三件全做');
-const S_FULL1 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 3, items: [1, 3, 5] } });
+const S_FULL1 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 3, items: [11, 12, 13] } });
 A(Object.keys(doneSetOf(S_FULL1)).length === 1, '做成两件以上 → 算达成');
 A(planSummary(S_FULL1).full === 1, '三件全做记 1 天', planSummary(S_FULL1).full);
 
@@ -214,13 +235,31 @@ A(P_ALL.doneN === 21, '通关时达成 21 天');
 A(progressOf(mk(DAY(0)), DAY(0)).finished === false, '刚开课不算通关');
 A(progressOf(null, DAY(0)).doneN === 0, 'state 传 null 不崩');
 
-/* ---------- 伍 · 五纲统计 ---------- */
-head('伍 · 五纲统计（行为统计）');
-const S_ALL = mk(DAY(0), Object.fromEntries(Array.from({ length: 21 }, (_, i) => [DAY(i), { d: i + 1, n: 2 }])));
+/* ---------- 伍 · 三纲统计 ---------- */
+head('伍 · 三纲统计（行为统计：养生 / 养心 / 养行 各做成多少件）');
+/** 造一份「21 天每天做成第 1、2 列」的档（items 存唯一键 k） */
+const mkAll = (cols) => mk(DAY(0), Object.fromEntries(
+  Array.from({ length: 21 }, (_, i) => [DAY(i), {
+    d: i + 1, n: cols.length, items: cols.map((c) => (i + 1) * 10 + c),
+  }]),
+));
+const S_ALL = mkAll([1, 2]);
 const gs = gangStatOf(S_ALL);
-A(gs.length === GANGS.length, '五纲都在', gs.length);
-A(gs.reduce((a, b) => a + b.n, 0) === 21, '五纲天数合计 = 21', gs.reduce((a, b) => a + b.n, 0));
+A(gs.length === GANGS.length, '三纲都在', gs.length);
+A(gs.reduce((a, b) => a + b.n, 0) === 42, '三纲件数合计 = 42（21 天 × 2 件）',
+  gs.reduce((a, b) => a + b.n, 0));
 for (let i = 1; i < gs.length; i++) A(gs[i - 1].n >= gs[i].n, '按做得多少降序', gs.map((x) => x.key + x.n).join(','));
+A(gs.find((g) => g.key === '养生').n === 21, '做成第 1 列 → 养生记 21 件',
+  gs.find((g) => g.key === '养生').n);
+A(gs.find((g) => g.key === '养心').n === 21, '做成第 2 列 → 养心记 21 件',
+  gs.find((g) => g.key === '养心').n);
+A(gs.find((g) => g.key === '养行').n === 0, '没做第 3 列 → 养行 0 件',
+  gs.find((g) => g.key === '养行').n);
+// 三件全做的档：三纲各 21
+const gs3 = gangStatOf(mkAll([1, 2, 3]));
+A(gs3.every((g) => g.n === 21), '三件全做时三纲各 21', gs3.map((x) => x.key + x.n).join(','));
+// ⚠️ 老档没有 items 字段（旧版只记件数）也不能崩
+A(gangStatOf(mk(DAY(0), { [DAY(0)]: { d: 1, n: 2 } })).length === GANGS.length, '老档无 items 不崩');
 const w = gangWordOf(S_ALL);
 A(/这二十一日/.test(w), '通关小结有话', w);
 A(!/命|运|注定/.test(w), '小结不夹带命理判断', w);
@@ -270,7 +309,7 @@ A(/plan21-pane/.test(HOME) && /二十一日/.test(HOME), '府邸那格换成「�
 A(!/<course-pane/.test(HOME), '府邸不再挂 course-pane（四课入口撤下）');
 A(/plan21-pane/.test(COURSE), '日课页改渲染二十一日面板');
 A(/planProgress|planTotal|planRecentDays/.test(JOURNAL), '起居注读二十一日的账');
-A(/doneSetOf|gangStatOf/.test(JOURNAL), '起居注有二十一日的册与五纲');
+A(/doneSetOf|gangStatOf/.test(JOURNAL), '起居注有二十一日的册与三纲');
 A(/二 十 一 日/.test(PAGES), 'pages.json 标题已改');
 
 head('柒·二 · 返回键口径（2026-10-04 主人定：H5 返回键一律返回上一页，浮层不算一页）');
@@ -283,39 +322,56 @@ A(/return false/.test(PANE), '没有浮层时放行（走 uni 默认返回上一
 const CPANE = rd('src/components/course-pane/course-pane.vue');
 A(/backClose/.test(CPANE), '旧四课面板留了同口径的 backClose（撤入口留代码，行为一致）');
 
-head('柒·三 · 养生版 v4 与测试跳日（2026-10-04 主人令：删深度工作 / 加养生 / 加静坐）');
+head('柒·三 · 严格按素材（2026-10-04 主人令：照抄三张周表，不重排、不加减）');
 
-// 五纲分布：养生 11 / 养行 4 / 养心 3 / 养神 1 / 养趣 2
+// 三纲分布：素材一天三格 → 三纲各 21
 const gangN = {};
 PLAN_TASKS.forEach((t) => { gangN[t.gang] = (gangN[t.gang] || 0) + 1; });
-A(gangN['养生'] === 11, '养生 11 条（v3 是 7 条）', gangN['养生']);
-A(gangN['养行'] === 4, '养行 4 条', gangN['养行']);
-A(gangN['养心'] === 3, '养心 3 条', gangN['养心']);
-A(gangN['养神'] === 1, '养神 1 条（删深度工作后只剩养志）', gangN['养神']);
-A(gangN['养趣'] === 2, '养趣 2 条', gangN['养趣']);
-A(Object.keys(gangN).reduce((a, k) => a + gangN[k], 0) === 21, '五纲合计 21');
+A(gangN['养生'] === 21, '养生 21 条（每天一格）', gangN['养生']);
+A(gangN['养心'] === 21, '养心 21 条', gangN['养心']);
+A(gangN['养行'] === 21, '养行 21 条', gangN['养行']);
+A(Object.keys(gangN).reduce((a, k) => a + gangN[k], 0) === 63, '三纲合计 63');
 
-// 三条新增养生
-const byD = (d) => PLAN_TASKS.find((t) => t.d === d);
-A(/梳头/.test(byD(4).t), '第 4 天是梳头（新增）', byD(4).t);
-A(/泡脚/.test(byD(13).t), '第 13 天是泡脚（新增）', byD(13).t);
-A(/上床时刻/.test(byD(20).t), '第 20 天是定上床时刻（新增）', byD(20).t);
-A(byD(4).gang === '养生' && byD(13).gang === '养生' && byD(20).gang === '养生', '三条新增都归养生');
-
-// 静坐两处（冥想）：第 11 短、第 12 长，都归养生·调息
-A(/静坐/.test(byD(11).t) && byD(11).min === 5, '第 11 天午间静坐 5 分钟', byD(11).t);
-A(/静坐/.test(byD(12).t) && byD(12).min === 10, '第 12 天睡前静坐 10 分钟', byD(12).t);
-A(byD(11).gang === '养生' && byD(12).gang === '养生', '两处静坐都归养生（调息）');
-A(byD(11).hard === '易' && byD(12).hard === '难', '静坐一易一难（先短后长）');
-
-// 已删的三条
-A(!PLAN_TASKS.some((t) => /今日三件事/.test(t.t)), '删掉了「今日三件事」');
-A(!PLAN_TASKS.some((t) => /记三件好事/.test(t.t)), '删掉了「记三件好事」（唯一无出处的那条）');
-// 出处纪律：待核的四条 quote 必须留空（绝不硬编）
-[[2, '晨兴'], [4, '栉发'], [11, '昼卧'], [13, '濯足']].forEach((p) => {
-  A(byD(p[0]).quote === '', '第 ' + p[0] + ' 天（' + p[1] + '）出处待核，原句留空', byD(p[0]).quote);
-  A(/待核/.test(byD(p[0]).src), '第 ' + p[0] + ' 天标注「待核」', byD(p[0]).src);
+// 素材原文逐格对账（每天三格的标题，照抄自素材那张表）
+const RAW = [
+  ['起床后喝一杯温水', '深呼吸3次再开始', '站起来伸个懒腰'],
+  ['比平时早睡15分钟', '写下1件顺利的事', '走5分钟路'],
+  ['上午吃一份水果', '对自己说“不急”', '整理手边1分钟'],
+  ['睡前泡脚5分钟', '安静待2分钟', '做3个深蹲'],
+  ['上下午各喝1杯水', '写3件感恩的事', '缓步走10分钟'],
+  ['睡前30分钟放下手机', '闭眼发呆5分钟', '爬楼梯代替电梯'],
+  ['泡一杯养生茶', '给自己一个拥抱', '拉伸5分钟'],
+  ['喝养生茶（枸杞/菊花）', '写一段情绪日记', '快走15分钟'],
+  ['按揉合谷穴', '做一次4-7-8呼吸法', '做10个深蹲'],
+  ['晚餐七分饱', '列出3件放下的事', '站立20分钟'],
+  ['11点前入睡', '吃饭时专心吃一口', '缓步走20分钟'],
+  ['早餐喝杂粮粥', '对镜子微笑1分钟', '做肩颈放松操'],
+  ['晒太阳15分钟', '写一句自我肯定', '做15分钟家务'],
+  ['睡前泡脚15分钟', '睡前冥想10分钟', '做20个开合跳'],
+  ['早睡+早起15分钟', '写给三个月后的自己', '晨练20分钟'],
+  ['一天喝够8杯水', '睡前感恩3件事', '走够8000步'],
+  ['午餐加彩虹蔬菜', '断网1小时', '做瑜伽/八段锦'],
+  ['睡前不玩手机', '自我对话5分钟', '骑行/游泳'],
+  ['晚餐轻断食', '写情绪释放清单', '爬山/长走'],
+  ['全身拉伸', '睡前冥想15分钟', '整理房间'],
+  ['制定长期养生计划', '写21天总结', '定下月运动目标'],
+];
+RAW.forEach((row, i) => {
+  const d = i + 1;
+  const items = tasksOfDay(d);
+  A(items.length === 3, '第' + d + '天三格', items.length);
+  row.forEach((word, j) => {
+    A(items[j] && items[j].t === word, '第' + d + '天第' + (j + 1) + '格 = 「' + word + '」',
+      items[j] ? items[j].t : '(缺)');
+  });
 });
+
+// 两处合规改字（禁用单字 / 佛家语），不能误写回原词
+A(!JSON.stringify(PLAN_TASKS).includes('散步'), '全表无禁用单字（步行动作写「缓步走」）');
+A(!JSON.stringify(PLAN_TASKS).includes('正念'), '不用「正念」（改「专心」）');
+// 素材那两处静坐类动作保留原词
+A(/睡前冥想10分钟/.test(tasksOfDay(14)[1].t), '第 14 天养心 = 素材原词');
+A(/睡前冥想15分钟/.test(tasksOfDay(20)[1].t), '第 20 天养心 = 素材原词');
 
 // 测试跳日：开关开着期间可用；关掉后三个函数内部守卫生效
 A(typeof PLAN_TEST_OPEN === 'boolean', '测试开关是布尔值', typeof PLAN_TEST_OPEN);
@@ -328,6 +384,14 @@ A(/testOpen: !!PLAN_TEST_OPEN/.test(PANE), '面板从数据层读开关，不写
 // ⚠️ 别断言开关必须 false —— 主人测试期间它是 true，钉死会立刻红。只钉「可关」。
 A(/PLAN_TEST_OPEN = /.test(P21_SRC), '开关是一处赋值，测完改这一处即关闭');
 
+head('柒·四 · 复盘落盘（第 7 / 14 / 21 天写下的那句）');
+A(/planReviewSave/.test(STORE), '存档层有复盘写入');
+A(/planReviewOf/.test(STORE), '存档层有复盘读取');
+A(/review:/.test(STORE), '存档结构带 review 字段');
+A(/review/.test(PANE) && /saveReview/.test(PANE), '面板接了复盘输入与保存');
+A(/textarea/.test(PANE), '复盘用的是多行输入');
+A(/PLAN_REVIEW_DAYS/.test(STORE), '存档层认复盘日');
+
 /* ---------- 捌 · 合规 ---------- */
 head('捌 · 合规扫描');
 scan('数据层', P21_SRC);
@@ -337,8 +401,7 @@ A(PLAN_SLOGAN.indexOf('养成习惯') < 0, '不承诺「二十一天养成习惯
 A(/做熟/.test(PLAN_SLOGAN), '统一口径是「把一件事做熟的开始」');
 A(PLAN_DISCLAIMER.indexOf('医生') >= 0, '免责里提醒身体不适去看医生');
 PLAN_TASKS.forEach((t) => {
-  A(!/冥想/.test(t.t + t.hint), '第' + t.d + '天不用「冥想」一词');
-  A(!/疗效|调理|改善/.test(t.t + t.hint + t.bai), '第' + t.d + '天不写疗效');
+  A(!/疗效|调理|改善/.test(t.t + t.hint + (t.bai || '')), '第' + t.d + '天不写疗效');
 });
 
 console.log('\n===== 合计 ' + n + ' 条断言 · ' + (bad === 0 ? '✅ 全绿' : '❌ 红 ' + bad + ' 条') + ' =====');

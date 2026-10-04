@@ -49,19 +49,17 @@
       <view class="jt">今 日 三 件</view>
       <view
         v-for="(it, i) in card.items"
-        :key="'t' + i"
+        :key="'t' + it.k"
         class="task"
         :class="{ done: isDone(it), main: i === 0 }"
       >
         <view class="tk-l">
-          <text class="tk-n">{{ i === 0 ? '主' : '轮' }}</text>
-          <text class="tk-g">{{ it.gang }}</text>
+          <text class="tk-n">{{ it.gang }}</text>
         </view>
         <view class="tk-b">
           <view class="tk-t">{{ it.t }}</view>
           <text class="tk-h">{{ it.hint }}</text>
           <view v-if="it.quote" class="tk-q">「{{ it.quote }}」—— {{ it.src }}</view>
-          <text v-else class="tk-q">{{ it.src }}</text>
         </view>
         <view class="tk-r">
           <view v-if="isDone(it)" class="tk-ok">已做</view>
@@ -72,6 +70,21 @@
         <text class="tk-sn">今日 {{ prog0.n }}/3 件</text>
         <text class="tk-ss">{{ prog0.n >= 2 ? '今天这一格记上了' : '再做成一件，今天就算来过' }}</text>
       </view>
+    </view>
+
+    <!-- 复盘：素材三张周表下面那行「第 N 天复盘：____」 -->
+    <view v-if="card && card.review" class="ccard">
+      <view class="jt">第 {{ cur }} 天 复 盘</view>
+      <text class="rv-q">{{ reviewAsk }}</text>
+      <textarea
+        class="rv-in"
+        v-model="reviewText"
+        :maxlength="500"
+        placeholder="想写几句就写几句，写一句也算。"
+        placeholder-class="rv-ph"
+      />
+      <view class="rv-btn" @tap="saveReview">{{ reviewSaved ? '改一改再记下' : '记下' }}</view>
+      <text class="rv-src">「{{ reviewQuote }}」—— {{ reviewSrc }}</text>
     </view>
 
     <!-- 补卡 -->
@@ -199,8 +212,9 @@
 import {
   PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS, PLAN_SLOGAN, PLAN_SUB,
   PLAN_STAGES, PLAN_BADGE, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER, PLAN_TEST_OPEN,
+  PLAN_REVIEW_ASK, PLAN_REVIEW_QUOTE, PLAN_REVIEW_SRC,
 } from '../../data/plan21.js';
-import { taskOf, gangWordOf } from '../../logic/plan21.js';
+import { taskOf, gangWordOf, stageIndexOf } from '../../logic/plan21.js';
 import { pickNote, noteById, noteDecorate, allNotes } from '../../logic/course-notes.js';
 import { shichenAt, solarTst, todayKey } from '../../logic/course-clock.js';
 import {
@@ -209,7 +223,7 @@ import {
 } from '../../logic/course-timer.js';
 import {
   planProgress, planDone, planMend, planRestart, planMendState, planReadNote,
-  planTestJump, planTestNext, planTestReset,
+  planReviewSave, planTestJump, planTestNext, planTestReset,
 } from '../../store/plan21.js';
 import { courseLng, noteState, noteReadN, streakState } from '../../store/course.js';
 import { godStageOf, godReact } from '../../logic/chart-view.js';
@@ -246,6 +260,12 @@ export default {
       missed: [],
       mend: { free: 3, paidLeft: 3, cost: 10 },
       todayItems: [],
+      /** 复盘日写下的话（素材周表下面那行） */
+      reviewText: '',
+      reviewSaved: false,
+      reviewAsk: PLAN_REVIEW_ASK[0],
+      reviewQuote: PLAN_REVIEW_QUOTE,
+      reviewSrc: PLAN_REVIEW_SRC,
       gangWord: '',
       streak: { n: 0 },
       spring: 0,
@@ -317,9 +337,28 @@ export default {
       this.spring = noteState().spring;
       this.readN = noteReadN();
       this.gangWord = gangWordOf(p.state);
+      // 复盘：只在第 7 / 14 / 21 天出现，三周各一句提问
+      if (p.card && p.card.review) {
+        this.reviewText = p.review || '';
+        this.reviewSaved = !!String(p.review || '').length;
+        this.reviewAsk = PLAN_REVIEW_ASK[stageIndexOf(Number(p.cur))] || PLAN_REVIEW_ASK[0];
+      } else {
+        this.reviewText = '';
+        this.reviewSaved = false;
+      }
     },
+    /** ⚠️ 按唯一键 k 判定（= d*10+col）：一天三格同一天序号，旧写法会把三件一起点亮 */
     isDone(it) {
-      return this.todayItems.indexOf(Number(it.d)) >= 0;
+      return this.todayItems.indexOf(Number(it.k)) >= 0;
+    },
+    saveReview() {
+      const t = String(this.reviewText || '').trim();
+      if (!t) { uni.showToast({ title: '写一句再记下', icon: 'none' }); return; }
+      const r = planReviewSave(this.cur, t);
+      if (r && r.ok) {
+        this.reviewSaved = true;
+        uni.showToast({ title: '记下了', icon: 'none' });
+      }
     },
     kindWord(it) {
       return it.kind === 'timer' ? it.min + ' 分钟' : '去做';
@@ -330,7 +369,7 @@ export default {
     },
     startAct(it) {
       if (this.isDone(it)) return;
-      this.taskId = Number(it.d);
+      this.taskId = Number(it.k);
       this.taskMini = it.mini || '';
       this.task = taskCreate(it, Date.now());
       this.leaveWord = '';
@@ -610,8 +649,9 @@ export default {
 .jt { font-size: 13px; font-weight: 500; color: #4a3a1c; letter-spacing: 2px; margin-bottom: 10px; }
 .task { display: flex; align-items: flex-start; padding: 12px 0; border-bottom: 0.5px solid rgba(120, 100, 60, 0.14); }
 .task.done { opacity: 0.55; }
-.tk-l { width: 34px; text-align: center; margin-right: 10px; }
-.tk-n { display: block; font-size: 15px; color: #a4561c; }
+/* ⚠️ 三纲标签是三个字（养生/养心/养行），比原来的「主/轮」宽，字号要收一点 */
+.tk-l { width: 42px; text-align: center; margin-right: 8px; }
+.tk-n { display: block; font-size: 12px; color: #a4561c; }
 .task.main .tk-n { font-weight: 600; }
 .tk-g { display: block; font-size: 10px; color: #a08a5c; margin-top: 2px; }
 .tk-b { flex: 1; }
@@ -622,6 +662,11 @@ export default {
 .tk-go { display: inline-block; font-size: 12px; color: #fff; background: #c8863a; border-radius: 6px; padding: 6px 10px; }
 .tk-ok { display: inline-block; font-size: 12px; color: #8a6f3c; padding: 6px 10px; }
 .tk-sum { display: flex; align-items: baseline; justify-content: space-between; padding-top: 12px; }
+.rv-q { display: block; font-size: 13px; color: #3d2f14; margin-bottom: 10px; line-height: 1.7; }
+.rv-in { width: 100%; box-sizing: border-box; min-height: 80px; font-size: 13px; color: #3d2f14; background: #faf4e6; border: 1px solid #e2d3ae; border-radius: 8px; padding: 10px; line-height: 1.7; }
+.rv-ph { color: #b9a685; font-size: 12px; }
+.rv-btn { display: inline-block; margin-top: 10px; font-size: 12px; color: #fff; background: #c8863a; border-radius: 6px; padding: 7px 14px; }
+.rv-src { display: block; margin-top: 10px; font-size: 11px; color: #a08a5c; }
 .tk-sn { font-size: 13px; color: #a4561c; font-weight: 600; }
 .tk-ss { font-size: 11px; color: #8a6f3c; }
 

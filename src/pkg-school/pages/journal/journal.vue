@@ -66,7 +66,7 @@
           <text class="gg-c">{{ g.n }}</text>
         </view>
       </view>
-      <text class="gp-tip">五纲记的是这二十一日做过的事，是行为统计，不是别的什么。</text>
+      <text class="gp-tip">三纲记的是这二十一日做成过多少件，是行为统计，不是别的什么。</text>
     </view>
 
     <!-- 日历 -->
@@ -192,7 +192,7 @@ export default {
       this.old = logSummary();
       this.stage = p.prog.stageDone;
 
-      // 册：21 格 + 五纲
+      // 册：21 格 + 三纲（养生 / 养心 / 养行，按做成多少件）
       const done = doneSetOf(p.state);
       const grid = [];
       for (let i = 1; i <= PLAN_TOTAL; i++) {
