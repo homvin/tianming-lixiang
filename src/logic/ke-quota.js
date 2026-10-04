@@ -9,6 +9,8 @@
 //      ⚠️ 注释也会被全库合规扫描器读（verify-compliance 读整个文件），别在注释里抄禁用词。
 
 import { TEST_OPEN, TEST_DAILY, TEST_NOTE } from './test-open.js';
+// 2026-10-04 阿达：课式相关的对外文案走分端常量，小程序端不留「起课」二字
+import { OPEN_COPY } from '../data/copy-mode.js';
 
 /** 正式口径（2026-10-02 主人改：小六壬一天测 2 次，多了用官声换；大六壬维持 3） */
 const BASE_DAILY = { xiao: 2, da: 3 };
@@ -31,7 +33,7 @@ export const KE_COPY = {
   /** 换成了 */
   paid: (n) => '已换一次 · 官声 -' + n,
   /** 换开后这一课的抬头提示 */
-  hint: '起课是取象推演，看的是这一刻的形势，不作吉凶论断。',
+  hint: OPEN_COPY ? '起课是取象推演，看的是这一刻的形势，不作吉凶论断。' : '',
 };
 
 export default { KE_DAILY, KE_COST, KE_COPY };

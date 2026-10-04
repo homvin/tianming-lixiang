@@ -156,6 +156,7 @@ const PJ = R('src/pages.json');
 const SCH = R('src/pkg-school/pages/school/school.vue');
 const HOME = R('src/pages/home/home.vue');
 const TODAY = R('src/components/liuren-today/liuren-today.vue');
+const CM = R('src/data/copy-mode.js');
 A(PJ.indexOf('pages/ke/ke') >= 0, 'pages.json 已注册起一课页');
 A(KEV.indexOf('// #ifdef H5') >= 0 && /show\s*=\s*false/.test(KEV) && /show\s*=\s*true/.test(KEV),
   '起一课页：小程序端整块不渲染（条件编译）');
@@ -181,16 +182,33 @@ const iDa = guanBlock.indexOf('/pages/ke/ke');
 A(iGod >= 0 && iXiao > iGod, '小六壬入口摆在本命神卡下面', 'god=' + iGod + ' xiao=' + iXiao);
 A(iXiao >= 0 && iDa > iXiao, '大六壬排在小六壬之后（先小后大）', 'xiao=' + iXiao + ' da=' + iDa);
 A(iDa > 0 && guanBlock.slice(iXiao, iDa).indexOf('两人对照') < 0, '两件套紧挨着，中间不插别的卡');
-A(HOME.indexOf('// #ifdef H5') >= 0 && /showKe\s*=\s*false/.test(HOME) && /showKe\s*=\s*true/.test(HOME),
-  '观象起课入口：小程序端不挂（条件编译）');
+/* 2026-10-04 阿达：观象两件套从「v-if="showKe"」升级为「template 条件编译整块剔除」。
+ * 判据随之改：v-if 只挡渲染，两个标题的字面量照样躺在 home.wxml 里，拆包看得见。
+ * 新判据 = 有 <!-- #ifdef H5 --> 包住 + 不再有 showKe 开关 + 标题取分端常量。 */
+/* 注意：只认「定义/字段」形态（showKe: / showKe =），不能简单 indexOf('showKe') < 0 ——
+ * 注释里提到它也会被命中，断言就永远绿不了。 */
+A(HOME.indexOf('<!-- #ifdef H5 -->') >= 0 && !/showKe\s*[:=]/.test(HOME)
+  && HOME.indexOf('KE_LABEL_XIAO') >= 0 && HOME.indexOf('KE_LABEL_DA') >= 0,
+  '观象课式入口：小程序端整块剔除（template 条件编译，字面量亦不进包）');
+A(CM.indexOf("OPEN_COPY ? '小六壬 · 起课'") >= 0 && CM.indexOf("OPEN_COPY ? '大六壬 · 起课'") >= 0,
+  '两件套抬头写成三元分支（两端各写一份 const 切不掉字面量，2026-10-04 实测）');
 A(KEX.indexOf('// #ifdef H5') >= 0 && /show\s*=\s*false/.test(KEX) && /show\s*=\s*true/.test(KEX),
   '小六壬起课页：小程序端整块不渲染');
 /* 2026-10-02 二改（主人定四段式）：起课页进页不再自动起正统课，
  * 报三数起课是唯一入口。断言反转为「只接报数 + 不接时辰起课」。 */
 A(KEX.indexOf('qiKeByNums') >= 0 && KEX.indexOf('qiKeBySolar') < 0,
   '小六壬页只接报数起课（进页不起正统课，起课入口只剩测算卡里的「起一课」）');
-A(KEX.indexOf('古法以农历月、日、时起数') >= 0,
-  '报数起课仍如实对照古法出处（民间通行用法，不假托正统）');
+/* 2026-10-04 阿达：报数脚注搬去 copy-mode（KE_NUM_NOTE），页内只留插值。
+ * 故断言的落点从「kex.vue 里有这句」改成「kex.vue 用常量 + 常量里仍有这句」。 */
+A(KEX.indexOf('KE_NUM_NOTE') >= 0 && CM.indexOf('古法以农历月、日、时起数') >= 0,
+  '报数脚注走分端常量，仍如实对照古法出处（民间通行用法，不假托正统）');
+/* 掌上版真会看见的三处（兜底卡两页 + 弹窗两处）必须走中性词常量，不得写死 */
+A(KEX.indexOf('KE_HOLD_XIAO') >= 0 && KEV.indexOf('KE_HOLD_DA') >= 0,
+  '两页兜底卡走分端常量（MP 端真会渲染，不能写死「起课」）');
+A(KEX.indexOf('KE_TOAST') >= 0 && KEV.indexOf('KE_TOAST') >= 0,
+  '路径直达的弹窗走分端常量（MP 端真会弹出）');
+A(KEV.indexOf('<!-- #ifdef H5 -->') >= 0 && KEX.indexOf('<!-- #ifdef H5 -->') >= 0,
+  '两个课式页整块按端切（template 条件编译，不只是 v-if="show"）');
 A(KEX.indexOf('stepsDesc') < 0, 'kex 页不得渲染 stepsDesc（{i,t} 数组渲染成文本会打出原始 JSON，2026-10-01 主人报过）');
 A(R('src/logic/liuren.js').indexOf('stepsDesc') < 0, '小六壬返回结构不得再带 stepsDesc 数组字段（名字像字符串，谁接谁踩）');
 const SCH_BACK = SCH.indexOf('reLaunch({ url: \'/pages/home/home\' })') >= 0 && SCH.indexOf('prev.route') >= 0;

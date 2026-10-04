@@ -160,24 +160,28 @@
           </block>
           <text class="mini">守护神由出生年支而定，随灵泉浇灌而长</text>
         </view>
-        <!-- 起课两件套：先小六壬、后大六壬（主人 2026-10-01 拍板，摆在本命神卡下面）
-             ⚠️ 小程序端不挂（H5 放开、小程序克制，与今日一课 / 起一课同口径） -->
-        <view v-if="showKe" class="card tool" @tap="go('/pkg-tool/pages/kex/kex')">
+        <!-- 六壬两件套：先小六壬、后大六壬（主人 2026-10-01 拍板，摆在本命神卡下面）
+             ⚠️ 小程序端整块剔除。这里必须用 template 条件编译，不能只靠 v-if="showKe"：
+                v-if 只挡渲染，两个标题的字面量照样躺在 home.wxml 里，拆包照样看得见。
+                （2026-10-04 主人拍板清字面量，改走 template 的 ifdef H5 整块切） -->
+        <!-- #ifdef H5 -->
+        <view class="card tool" @tap="go('/pkg-tool/pages/kex/kex')">
           <view class="toolic">🎋</view>
           <view class="toolbody">
-            <view class="toolt">小六壬 · 起课</view>
+            <view class="toolt">{{ keXiaoLabel }}</view>
             <view class="tools">按此刻时辰顺数三遍落宫，或随手报三个数</view>
           </view>
           <text class="arrow">›</text>
         </view>
-        <view v-if="showKe" class="card tool" @tap="go('/pkg-tool/pages/ke/ke')">
+        <view class="card tool" @tap="go('/pkg-tool/pages/ke/ke')">
           <view class="toolic">🌐</view>
           <view class="toolbody">
-            <view class="toolt">大六壬 · 起课</view>
+            <view class="toolt">{{ keDaLabel }}</view>
             <view class="tools">天地盘 · 四课 · 三传 · 十二天将</view>
           </view>
           <text class="arrow">›</text>
         </view>
+        <!-- #endif -->
         <view class="card tool" @tap="go('/pkg-tool/pages/hepan/hepan')">
           <view class="toolic">💞</view>
           <view class="toolbody">
@@ -356,13 +360,14 @@ import { yaoshiStat, suggestOf } from '../../logic/yaoshi.js';
 import { getCloud, cloudOK, cloudSession, maskEmail } from '../../store/cloud.js';
 import { pushAll, pullAll, autoSync, syncState, pendingPush } from '../../store/sync.js';
 import plan21Pane from '../../components/plan21-pane/plan21-pane.vue';
-import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE } from '../../data/copy-mode.js';
+import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_DA } from '../../data/copy-mode.js';
 
-// 起课入口属课式展示，小程序端不挂（H5 放开、小程序克制）
-let showKe = false;
-// #ifdef H5
-showKe = true;
-// #endif
+// 六壬入口：小程序端整块剔除（template 里已用 ifdef H5 整块切，
+// 故此处不再留 showKe 开关——留着只会让恒 false 的字段变成噪音）。
+//
+// ⚠️ 血的教训（2026-10-04）：JS 注释里千万别抄「井号 ifdef H5」那一串指令字样。
+//    条件编译预处理是全文扫的，注释里的指令会被当真，然后永远等不到配对的 endif，
+//    报「#ifdef/#ifndef 缺少配对的 #endif」——而报错行号指的还是八竿子打不着的 import 行。
 
 /* 香火续炷：只在 H5 开。
  * ⚠️ 小程序端绝不能开——神像 + 香火 + 花官声＝「付费供奉」形态，
@@ -421,7 +426,9 @@ export default {
       yaoshiDone: 0,
       yaoshiLine: '五行养生 · 按你的五行提醒先看哪两格',
       cur: 'ming',
-      showKe: showKe,
+      // 六壬两件套的抬头：小程序端整块已剔除，这里只是让 H5 端有值可绑
+      keXiaoLabel: KE_LABEL_XIAO,
+      keDaLabel: KE_LABEL_DA,
       bootErr: null,
       /** 添加到桌面引导（仅 H5）：是否显示 / 能否一键安装 / 是否 iOS（iOS 只能手动引导） */
       athShow: false,

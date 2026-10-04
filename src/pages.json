@@ -151,13 +151,13 @@
         {
           "path": "pages/ke/ke",
           "style": {
-            "navigationBarTitleText": "大六壬 · 起课"
+            "navigationBarTitleText": "大 六 壬"
           }
         },
         {
           "path": "pages/kex/kex",
           "style": {
-            "navigationBarTitleText": "小六壬 · 起课"
+            "navigationBarTitleText": "小 六 壬"
           }
         }
       ]

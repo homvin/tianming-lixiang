@@ -10,7 +10,10 @@
             一课只答一个方向（2026-10-02 主人定）：起完课再换方向 = 下一桩，
             重新起课时才计次。
        【口径】只讲节奏与分寸，不判结果、不承诺成败；报数起课如实标注民间通行用法。
-       分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。 -->
+       分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。
+       ⚠️ 2026-10-04 阿达：整块用 template 条件编译切掉，不只是 v-if="show"。
+          v-if 只挡渲染，「报数起课」等字面量照样躺在 kex.wxml 里，拆包看得见。 -->
+  <!-- #ifdef H5 -->
   <view v-if="show" class="wrap">
     <!-- ① 当下时辰卡（原有，不要变） -->
     <view class="khead">
@@ -80,7 +83,7 @@
       </view>
       <text v-if="kind" class="kback" @tap="pickKind('')">不挑了，只看这一课</text>
       <view class="go" @tap="qiByNum">起 一 课</view>
-      <text class="btnote">报数起课是民间通行的用法；古法以农历月、日、时起数，两者取象同源。</text>
+      <text class="btnote">{{ keNumNote }}</text>
     </view>
     <view v-else class="card stop">
       <text class="st-t">今日测满了</text>
@@ -140,11 +143,15 @@
     <view class="btn ghost" @tap="goCourse">去 学 小 六 壬</view>
   </view>
 
-  <!-- 小程序端：与今日一课同一口径，这一块先在掌上版收着 -->
-  <view v-else class="wrap">
+  <!-- #endif -->
+
+  <!-- 小程序端：与今日一课同一口径，这一块先在掌上版收着。
+       ⚠️ 写 v-if="!show" 而不是 v-else：MP 端上面的块被整块切掉，
+          落单的 v-else 没有 v-if 配对，小程序编译器会报错。 -->
+  <view v-if="!show" class="wrap">
     <view class="card">
-      <text class="ct">小六壬 · 起课</text>
-      <text class="bai">起课这一块，掌上版先收着。要起课，请用网页版历象。</text>
+      <text class="ct">{{ keXiaoLabel }}</text>
+      <text class="bai">{{ keHoldXiao }}</text>
     </view>
     <view class="btn ghost" @tap="back">回 府 邸</view>
   </view>
@@ -168,6 +175,8 @@ const godImg = () => '';
 import { C_LIUREN } from '../../../data/course-ids.js';
 import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
 import { keTake, keStat, creditTotal } from '../../../store/progress.js';
+// 2026-10-04 阿达：对外文案取分端常量，不写死（写死则 MP 包里照样有字面量）
+import { KE_LABEL_XIAO, KE_HOLD_XIAO, KE_TOAST, KE_GUIDE_XIAO, KE_NUM_NOTE, KE_REKIND_TOAST } from '../../../data/copy-mode.js';
 
 // 起课属课式展示，小程序端不上（H5 才渲染）。条件编译注释对 JS 生效。
 let show = false;
@@ -188,7 +197,11 @@ export default {
       clockStr: '--:--',
       dateStr: '',
       n1: '', n2: '', n3: '',
-      guide: '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。',
+      guide: KE_GUIDE_XIAO,
+      // 掌上版兜底卡 + 报数脚注（兜底卡 MP 端真会渲染，故走中性词）
+      keXiaoLabel: KE_LABEL_XIAO,
+      keHoldXiao: KE_HOLD_XIAO,
+      keNumNote: KE_NUM_NOTE,
       // 六宫科普：随机一宫 + 当前屏
       pediaIdx: 0,
       pediaPage: 0,
@@ -224,7 +237,7 @@ export default {
     // 起课属课式展示，小程序端不开放。若被路径直达/分享深链带进来，温和退回府邸，
     // 绝不留白屏——空白页是提审驳回的常见理由。
     if (!this.show) {
-      uni.showToast({ title: '起课请在网页端使用', icon: 'none', duration: 2000 });
+      uni.showToast({ title: KE_TOAST, icon: 'none', duration: 2000 });
       setTimeout(() => { uni.reLaunch({ url: '/pages/home/home' }); }, 900);
       return;
     }
@@ -308,14 +321,14 @@ export default {
         this.cur = null;
         const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
         this.guide = hit ? hit.guide : this.guide;
-        uni.showToast({ title: '换方向是下一桩，重新起一课', icon: 'none', duration: 2200 });
+        uni.showToast({ title: KE_REKIND_TOAST, icon: 'none', duration: 2200 });
         return;
       }
       this.kind = k || '';
       const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
       this.guide = hit
         ? hit.guide
-        : '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。';
+        : KE_GUIDE_XIAO;
     },
     /** 起一课（报三数）。免费次数用完时入口已换成说明卡，这里只管免费额度内的起课 */
     qiByNum() {
@@ -330,7 +343,7 @@ export default {
     again() {
       this.n1 = ''; this.n2 = ''; this.n3 = '';
       this.kind = '';
-      this.guide = '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。';
+      this.guide = KE_GUIDE_XIAO;
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级：停原地 */ }
     },
     goCourse() {

@@ -10,6 +10,8 @@
  *   ③ 避开「吉凶」二字；实在绕不开时，只许落在否定语境（「不谈吉凶」「古人断吉凶，历象不断」）。
  */
 
+import { KE_GUIDE_DA } from './copy-mode.js';
+
 /** 十二月将名（卷二「十二神释」）：按支固定，子神后、丑大吉……亥登明 */
 export const ZHI_JIANG = ['神后', '大吉', '功曹', '太冲', '天罡', '太乙', '胜光', '小吉', '传送', '从魁', '河魁', '登明'];
 
@@ -119,8 +121,15 @@ export const DA_SRC = '《六壬大全》（四库本，明·郭载騋校）卷�
 
 export const DA_DISCLAIMER = '以上只是课式本身：怎么排出来的、落在哪一宫、乘哪一位将。历象不据此断事，也不替主人下结论——要学怎么读课，去六壬堂。';
 
-/** 「起一课」页的引导语：先立心，再落数/落时 */
-export const DA_GUIDE = '起课之前，先把心里那件事想清楚。课由时起，不由事起——但你想着什么，读这一课时就往哪一处去对照。';
+/**
+ * 「课式」页的引导语：先立心，再落数/落时。
+ *
+ * ⚠️ 2026-10-04 阿达：文案本体下沉到 copy-mode.js（KE_GUIDE_DA），这里只做转发。
+ *    原因：「起课」是动宾，小程序包里不该有；但 H5 端一字不改。
+ *    若在这里写死，ke.vue 整块已按端切掉也没用——模块被 cases.vue 引着，字面量照样进包。
+ *    Node 直跑 verify 时 OPEN_COPY 恒 true，故本文件在校验里仍是放开的那版文案。
+ */
+export const DA_GUIDE = KE_GUIDE_DA;
 
 export default {
   ZHI_JIANG, KE_TI, KE_TI_NONE, JIANG_BAI, DA_STEPS_NAME, SIKE_NAME, CHUAN_NAME,

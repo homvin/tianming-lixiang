@@ -2,7 +2,10 @@
   <!-- 大六壬 · 起一课（2026-10-01 上线）
        只陈列课式：天地盘、四课、三传、课体、天将，以及「这一课怎么排出来的」。
        不判事、不承诺结果 —— 与今日一课（小六壬）同一条规矩。
-       分端口径：H5 放开；小程序端整块不渲染（条件编译），与今日一课一致。 -->
+       分端口径：H5 放开；小程序端整块不渲染（条件编译），与今日一课一致。
+       ⚠️ 2026-10-04 阿达：整块用 template 条件编译切掉，不只是 v-if="show"。
+          v-if 只挡渲染，「照案起课」等字面量照样躺在 ke.wxml 里，拆包看得见。 -->
+  <!-- #ifdef H5 -->
   <view v-if="show" class="wrap">
     <view v-if="!view" class="card empty">
       <text class="ct">这一课起不出来</text>
@@ -141,11 +144,15 @@
     <view class="btn ghost" @tap="goNext">{{ lock ? '回 案 卷' : '去 六 壬 堂' }}</view>
   </view>
 
-  <!-- 小程序端：与今日一课同一口径，这一块先在掌上版收着 -->
-  <view v-else class="wrap">
+  <!-- #endif -->
+
+  <!-- 小程序端：与今日一课同一口径，这一块先在掌上版收着。
+       ⚠️ 这里写 v-if="!show" 而不是 v-else：MP 端上面的块被整块切掉，
+          落单的 v-else 没有 v-if 配对，小程序编译器会报错。 -->
+  <view v-if="!show" class="wrap">
     <view class="card">
-      <text class="ct">起 一 课</text>
-      <text class="bai">天地盘全图这一块，掌上版先收着。要看完整课式，请用网页版历象。</text>
+      <text class="ct">{{ keDaLabel }}</text>
+      <text class="bai">{{ keHoldDa }}</text>
     </view>
     <view class="btn ghost" @tap="back">回 书 院</view>
   </view>
@@ -159,6 +166,9 @@ import { C_LIUREN } from '../../../data/course-ids.js';
 import { ZHI, ZHI_IDX } from '../../../data/liuren-da-base.js';
 import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
 import { keTake, creditTotal } from '../../../store/progress.js';
+// 2026-10-04 阿达：课式页的三处对外文案一律取分端常量，不在这里写死
+// （写死的话，即使 template 整块按端切掉，JS 里的字面量仍会进包）。
+import { KE_LABEL_DA, KE_HOLD_DA, KE_TOAST } from '../../../data/copy-mode.js';
 
 // 起课属课式展示，小程序端不上（H5 才渲染）。条件编译注释对 JS 生效。
 let show = false;
@@ -173,6 +183,9 @@ export default {
       view: null,
       why: '',
       guide: DA_GUIDE,
+      // 掌上版兜底卡（MP 端真会渲染，故走中性词）
+      keDaLabel: KE_LABEL_DA,
+      keHoldDa: KE_HOLD_DA,
       zhis: ZHI,
       d: new Date(),     // 起课的日子（时分沿用进入页面那一刻）
       baseH: 0,
@@ -194,7 +207,7 @@ export default {
     // 起课属课式展示，小程序端不开放。若被路径直达/分享深链带进来，温和退回府邸，
     // 绝不留白屏——空白页是提审驳回的常见理由。
     if (!this.show) {
-      uni.showToast({ title: '起课请在网页端使用', icon: 'none', duration: 2000 });
+      uni.showToast({ title: KE_TOAST, icon: 'none', duration: 2000 });
       setTimeout(() => { uni.reLaunch({ url: '/pages/home/home' }); }, 900);
       return;
     }

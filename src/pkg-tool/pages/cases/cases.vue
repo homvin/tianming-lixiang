@@ -2,7 +2,9 @@
   <!-- 案卷阁 ·《六壬断案》206 案可翻阅（2026-10-02）
        只翻课式：日干支、月将、占时、四课、三传、课体，以及「照案起课」把案面灌进起课页自排一遍。
        邵公原断语涉人事，此处一律不录 —— 学的是怎么排课，不是替古人断事。
-       分端口径：与起课同一规矩，小程序端整块不渲染（课式展示属放开内容）。 -->
+       分端口径：与起课同一规矩，小程序端整块不渲染（课式展示属放开内容）。
+       ⚠️ 2026-10-04 阿达：整块用 template 条件编译切掉，不只是 v-if="show"。 -->
+  <!-- #ifdef H5 -->
   <view v-if="show" class="wrap">
 
     <!-- ============ ① 案卷列表 ============ -->
@@ -172,8 +174,8 @@
       </view>
 
       <!-- 照案起课 -->
-      <view class="btn solid" @tap="goKe">照 案 起 课</view>
-      <text class="csub">把这一案的日干支、月将、占时灌进起课页，自己排一遍 —— 排得出邵公这一课。</text>
+      <view class="btn solid" @tap="goKe">{{ keCaseBtn }}</view>
+      <text class="csub">{{ keCaseNote }}</text>
 
       <text v-if="v.noteN" class="disc">原书另附校勘批注 {{ v.noteN }} 条，涉他人姓名生辰，此处不录。</text>
       <text class="disc">{{ disclaimer }}</text>
@@ -189,8 +191,12 @@
     </view>
   </view>
 
-  <!-- 小程序端：与起课同一口径，先收着 -->
-  <view v-else class="wrap">
+  <!-- #endif -->
+
+  <!-- 小程序端：与起课同一口径，先收着。
+       ⚠️ 写 v-if="!show" 而不是 v-else：MP 端上面的块被整块切掉，
+          落单的 v-else 没有 v-if 配对，小程序编译器会报错。 -->
+  <view v-if="!show" class="wrap">
     <view class="card">
       <text class="ct">案 卷 阁</text>
       <text class="bai">《六壬断案》案卷这一块，掌上版先收着。要翻案，请用网页版历象。</text>
@@ -206,6 +212,8 @@ import {
 } from '../../../logic/duanan.js';
 import { DA_DISCLAIMER, CHUAN_NAME, SIKE_NAME } from '../../../data/liuren-da-copy.js';
 import { ZHI_IDX } from '../../../data/liuren-da-base.js';
+// 2026-10-04 阿达：照案排课的按钮与说明取分端常量（template 整块按端切了，JS 里也别留字面量）
+import { KE_CASE_BTN, KE_CASE_NOTE } from '../../../data/copy-mode.js';
 
 // 案卷属课式展示，小程序端不上（H5 才渲染），与起课页同一口径
 let show = false;
@@ -227,6 +235,8 @@ export default {
       disclaimer: DA_DISCLAIMER,
       chuanName: CHUAN_NAME,
       siKeName: SIKE_NAME,
+      keCaseBtn: KE_CASE_BTN,
+      keCaseNote: KE_CASE_NOTE,
       q: '',
       fZong: '',
       fGan: '',
