@@ -2,7 +2,7 @@
   <view class="wrap">
     <view class="head">
       <text class="htitle">看 缘 分</text>
-      <text class="hsub">{{ viewMode ? ('这是「' + aName + '」想和你一起看的缘分 · 录入你的生辰确认后解锁完整合盘') : '两张盘，看你们相处的模式与长期课题' }}</text>
+      <text class="hsub">{{ viewMode ? ('这是「' + aName + '」想和你一起看的缘分 · 录入你的生辰确认后解锁' + hepanLabel) : '两张盘，看你们相处的模式与长期课题' }}</text>
     </view>
 
     <!-- 自己 / 分享来的 TA -->
@@ -20,7 +20,7 @@
 
     <!-- 对方录入 / view 模式录入自己 -->
     <view class="card">
-      <view class="sec">{{ viewMode ? '录入你的生辰（确认后解锁完整合盘）' : '对方 · 生辰（请由对方本人提供并确认）' }}</view>
+      <view class="sec">{{ viewMode ? ('录入你的生辰（确认后解锁' + hepanLabel + '）') : '对方 · 生辰（请由对方本人提供并确认）' }}</view>
       <view v-if="other" class="who">
         <text class="wgz">{{ oPillars }}</text>
         <text class="wmeta">{{ oGender }}</text>
@@ -47,7 +47,7 @@
             <switch :checked="form.leap" @change="onLeap" color="#b4552d" />
           </view>
         </view>
-        <view class="btn ghost" @tap="computeOther">{{ viewMode ? '录入你的生辰' : '邀请对方合盘' }}</view>
+        <view class="btn ghost" @tap="computeOther">{{ viewMode ? '录入你的生辰' : ('邀请对方看' + hepanLabel) }}</view>
       </block>
       <view v-if="other" class="btn ghost del" @tap="deleteOther">{{ viewMode ? '清除已录入的生辰' : '删除对方数据' }}</view>
     </view>
@@ -70,18 +70,18 @@
 
     <!-- 第一步：先把邀请发出去（仅自己主动合盘时；view 模式下录的是自己的盘，无需此步） -->
     <view v-if="!viewMode && aChart && other" class="sharebar">
-      <view class="invhint">① 先把邀请发给 TA —— 对方知情后，才能查看完整合盘</view>
-      <button class="btn share" open-type="share">邀请对方合盘（微信转发）</button>
+      <view class="invhint">① 先把邀请发给 TA —— 对方知情后，才能查看{{ hepanLabel }}</view>
+      <button class="btn share" open-type="share">邀请对方（微信转发）</button>
       <view class="btn ghost copy" @tap="copyYuan">复制缘分文案发给 TA</view>
     </view>
 
     <!-- 确认开关（合规：未确认不展开完整层） -->
     <view v-if="other && !invite.canConfirm" class="confirm locked">
-      <text class="ctxt">完整合盘要等对方知道这件事。请先点上面「邀请对方合盘」，把邀请发给 TA，再来勾选。</text>
+      <text class="ctxt">{{ hepanLabel }}要等对方知道这件事。请先点上面「邀请对方」，把邀请发给 TA，再来勾选。</text>
     </view>
     <view v-else-if="other" class="confirm">
       <switch :checked="confirmed" @change="onSwitch" color="#b4552d" />
-      <text class="ctxt">{{ viewMode ? '这是我本人的生辰，我同意查看完整合盘' : '我已把邀请发给对方，并获对方本人同意，查看完整合盘' }}</text>
+      <text class="ctxt">{{ viewMode ? ('这是我本人的生辰，我同意查看' + hepanLabel) : ('我已把邀请发给对方，并获对方本人同意，查看' + hepanLabel) }}</text>
     </view>
     <view v-if="other && invite.invited && !viewMode" class="invok">✓ 已向这一位发出邀请（本机记录，换人需重新邀请）</view>
 
@@ -125,7 +125,7 @@
       <text class="mini">{{ report.disclaimer }}</text>
     </view>
 
-    <text class="mini">{{ viewMode ? ('你看到的是「' + aName + '」分享的缘分；完整合盘需你录入并确认，且全程在本机计算。') : '本页合盘仅在本机计算，对方生辰不留存、可一键删除。' }}</text>
+    <text class="mini">{{ viewMode ? ('你看到的是「' + aName + '」分享的缘分；' + hepanLabel + '需你录入并确认，且全程在本机计算。') : '本页内容仅在本机计算，对方生辰不留存、可一键删除。' }}</text>
   </view>
 </template>
 
@@ -133,7 +133,7 @@
 import { getChart } from '../../../store/session.js';
 import { load, save } from '../../../store/progress.js';
 import { hepanReport, chartFromLunar, pillarsStr, chartLite, fromLite, yuanFenLayer, inviteState } from '../../../logic/chart-view.js';
-import { HEPAN_SHARE_TITLE, HEPAN_COPY_HEAD } from '../../../data/copy-mode.js';
+import { HEPAN_SHARE_TITLE, HEPAN_COPY_HEAD, HEPAN_LABEL } from '../../../data/copy-mode.js';
 
 const SHICHEN = ['子时 23-1', '丑时 1-3', '寅时 3-5', '卯时 5-7', '辰时 7-9', '巳时 9-11', '午时 11-13', '未时 13-15', '申时 15-17', '酉时 17-19', '戌时 19-21', '亥时 21-23'];
 const SHICHEN_TIME = ['23:00', '1:00', '3:00', '5:00', '7:00', '9:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
@@ -146,6 +146,8 @@ for (let d = 1; d <= 30; d++) DAYS.push(String(d));
 export default {
   data() {
     return {
+      // 对外名词走 copy-mode，别在页面上写死「合盘」
+      hepanLabel: HEPAN_LABEL,
       aChart: null,
       other: null,
       confirmed: false,
@@ -220,7 +222,7 @@ export default {
         return {
           confirmed: false,
           yuan: {
-            nayin: { tag: '提示', text: '合盘这次没算出来（' + msg + '），请重新录入生辰' },
+            nayin: { tag: '提示', text: this.hepanLabel + '这次没算出来（' + msg + '），请重新录入生辰' },
             zodiac: { tag: '—', text: '' },
             note: '',
           },

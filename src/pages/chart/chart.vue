@@ -276,7 +276,7 @@
           </view>
           <view class="bai">{{ career.summary }}</view>
           <text class="mini">{{ career.disclaimer }}</text>
-          <text class="lk" @tap="goTruesight">看完整本命真解 →</text>
+          <text class="lk" @tap="goTruesight">看完整{{ zhenjieLabel }} →</text>
         </block>
         <text v-else class="mini">职业报告这次没算出来（{{ career.error || '数据未就绪' }}），退出重进一页再试试。</text>
       </view>
@@ -347,6 +347,7 @@ import { proTable, proRows, yunStrip, dayunYears, liuyue, chartMeta, shaGroups, 
 // report.js 只剩薄转发给命令行验证脚本用，页面不再引它。
 // personalityReport 同理，一并内联在 chart-view，避免新模块绑定丢失。
 import { pillarsStr } from '../../logic/chart-from-lunar.js';
+import { ZHENJIE_LABEL } from '../../data/copy-mode.js';
 
 /** 块报错转人话：is not a function 一律是「新旧块混杂」（本项目 mp 端屡犯），
  *  给主人一句能直接照做的指引，别甩原始堆栈。 */
@@ -361,6 +362,8 @@ function blockErrMsg(e) {
 export default {
   data() {
     return {
+      // 对外名词一律走 copy-mode（H5 用原名、小程序端用中性词），别在页面里写死
+      zhenjieLabel: ZHENJIE_LABEL,
       loaded: false,
       meta: {},
       cols: [],

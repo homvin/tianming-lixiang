@@ -1,4 +1,8 @@
 // 合盘话术库：四层 × 各情形的中性表述（wen/src/bai/kou 四段式）
+// ⚠️ 对外名词一律取 copy-mode 的常量（本文件已引 HEPAN_LABEL）。
+//    2026-10-04 阿辰扫出：YUAN_NOTE 写死「完整合盘」，分端口径在此失效。
+//    小程序端 HEPAN_LABEL = '两人盘面对照'，H5 端 = '双人合盘'。
+import { HEPAN_LABEL } from './copy-mode.js';
 // 口径（与商业化方案一致）：
 //   · 一切张力写成「课题」，不出现 克/冲/凶/散/离 字面，不出现任何禁用词组；
 //   · 缘分层（出生年纳音/生肖）明确标注「民俗说法，非子平正统」；
@@ -162,8 +166,8 @@ export const FOOTER = '命盘说的是出厂设置，不是最终版本。';
 /* 免责 */
 export const DISCLAIMER = '本结果基于传统命理算法模拟，仅供文化学习与关系自察，不构成任何情感、婚姻或人生建议。';
 
-/* 缘分层民俗标注 */
-export const YUAN_NOTE = '以上缘分内容来自出生年（纳音、生肖）的民间说法，属民俗趣味，非八字子平正统论断。完整合盘需双方确认后方可查看。';
+/* 缘分层民俗标注（对外名词走 copy-mode，别写死「合盘」） */
+export const YUAN_NOTE = `以上缘分内容来自出生年（纳音、生肖）的民间说法，属民俗趣味，非八字子平正统论断。${HEPAN_LABEL}需双方确认后方可查看。`;
 
 export default {
   FORBIDDEN, YUAN_NAYIN, YUAN_ZODIAC, DAY_GAN_HE, DAY_ZHI_REL,

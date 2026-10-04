@@ -182,7 +182,7 @@
           <view class="toolic">💞</view>
           <view class="toolbody">
             <view class="toolt">{{ hepanLabel }}</view>
-            <view class="tools">两张盘，看你们相处的模式与课题——合盘是重点内容</view>
+            <view class="tools">两张盘，看你们相处的模式与课题——{{ hepanLabel }}是重点内容</view>
           </view>
           <text class="arrow">›</text>
         </view>
