@@ -10,6 +10,18 @@
 //      · 五纲收敛为素材的三纲：养生 / 养心 / 养行；
 //      · 阶段名回到素材的三周：启动与适应 / 进阶与稳定 / 巩固与个性化。
 //
+// ⚠️ 2026-10-04 主人二次令：**养行这一列接「学本事」**，但不要整列都变成上课。
+//    取法是「三周递进、只占三分之一」：
+//      第一周 1 天（第 4 天）→ 第二周 2 天（第 9、12 天）→ 第三周 3 天（第 16、18、21 天）= 共 6 天。
+//    其余 15 天**逐字保留素材原动作**（伸懒腰 / 走路 / 深蹲 / 家务 / 整理房间……）。
+//    ⚠️ 换格的选法有讲究：第 3、17、20 天的养行格挂着古籍出处（朱子家训 / 遵生八笺），
+//       一律不动 —— 免得为了接学习把出处链也打断。
+//    这 6 格里又分两种形态：
+//      · kind='link'（第 4、9、16、18 天）：面板上给「去学本事 / 去温课 / 去答问 / 去问师父」，
+//        点了真跳过去，回来再点「记上这一件」才算做成 —— 不能原地白点；
+//      · kind='action'（第 12、21 天）：抄一句、定学程，是要动笔写的，走原来的起身口径。
+//    跳转路径见 PLAN_GO_ROUTES，**改路径前先确认它在 pages.json 里存在**（verify 会查）。
+//
 // ⚠️ 两处与素材原文的**用字差异**（合规硬约束，不是改内容）：
 //    ① 素材第 5、11 天的那个步行动作，词里带全库禁用单字（见 tools/_ban.mjs 的 BANNED）
 //       → 一律写「缓步走」；
@@ -44,6 +56,21 @@ export const PLAN_COLS = [
   { col: 2, gang: '养心', head: '养心（情绪）' },
   { col: 3, gang: '养行', head: '养行（行动）' },
 ];
+
+/**
+ * 养行接「学本事」的那几天（主人 2026-10-04 令：接上学，但别整列都是课）。
+ * 三周递进：1 + 2 + 3 = 6 天，占 21 天不到三分之一，其余照素材走。
+ */
+export const PLAN_STUDY_DAYS = [4, 9, 12, 16, 18, 21];
+
+/**
+ * 学习类任务可跳的去处（白名单，写死路径，别拼字符串）。
+ * ⚠️ 改动前先确认 pages.json 里有这条 —— tools/verify-plan21.mjs 会读 pages.json 对账。
+ */
+export const PLAN_GO_ROUTES = {
+  school: '/pkg-school/pages/school/school', // 学本事（三十六课目录，自动认最近学的那门）
+  ask: '/pkg-tool/pages/ask/ask',            // 问师父
+};
 
 /** 复盘日：素材三张周表下面那行「第 N 天复盘：____」 */
 export const PLAN_REVIEW_DAYS = [7, 14, 21];
@@ -201,9 +228,11 @@ export const PLAN_TASKS = [
     quote: '', src: '', hard: '易',
   },
   {
-    d: 4, col: 3, k: 43, gang: '养行', t: '做3个深蹲',
-    mini: '只做1个', kind: 'action', hold: 45,
-    hint: '慢一点，膝盖别内扣。做三个就停，不必多做。',
+    // 学习格（主人令：养行接学本事）。素材原格是「做3个深蹲」，换在这儿：第一周只放一天，先试水。
+    d: 4, col: 3, k: 43, gang: '养行', t: '翻开书院，上一课',
+    mini: '只看一屏也算', kind: 'link', tag: '学',
+    go: PLAN_GO_ROUTES.school, gobtn: '去学本事',
+    hint: '二十一日走到这儿，往里加一点自己的东西。今天只上一课，学到哪算哪。',
     quote: '', src: '', hard: '易',
   },
   {
@@ -293,10 +322,14 @@ export const PLAN_TASKS = [
     quote: '', src: '', hard: '中',
   },
   {
-    d: 9, col: 3, k: 93, gang: '养行', t: '做10个深蹲',
-    mini: '只做3个', kind: 'action', hold: 60,
-    hint: '慢起慢落，膝盖与脚尖一个方向。做十个就停。',
-    quote: '', src: '', hard: '中',
+    // 学习格（素材原格「做10个深蹲」）：第二周头一格是「温」，不催进度。
+    d: 9, col: 3, k: 93, gang: '养行', t: '把上一课再看一遍',
+    mini: '只看一眼课名也算', kind: 'link', tag: '学',
+    go: PLAN_GO_ROUTES.school, gobtn: '去温课',
+    hint: '新的一课先不急。回头把前一课翻一遍 —— 看一遍，比学一遍记得住。',
+    quote: '温故而知新', src: '《论语·为政》',
+    bai: '把学过的再温一遍，往往能看出新东西。古人把「温」放在「学」的后头。',
+    hard: '易',
   },
   {
     d: 10, col: 1, k: 101, gang: '养生', t: '晚餐七分饱',
@@ -351,10 +384,13 @@ export const PLAN_TASKS = [
     quote: '', src: '', hard: '易',
   },
   {
-    d: 12, col: 3, k: 123, gang: '养行', t: '做肩颈放松操',
-    mini: '只做两个动作', kind: 'timer', min: 5,
-    hint: '慢慢转头、耸肩、绕肩，各做几下。听到响动就放轻一点。',
-    quote: '', src: '', hard: '中',
+    // 学习格（素材原格「做肩颈放松操」）：这一件要动笔，走起身口径，不跳页。
+    d: 12, col: 3, k: 123, gang: '养行', t: '抄一句今天学到的',
+    mini: '只抄半句', kind: 'action', tag: '学', hold: 120,
+    hint: '把今天学到的一句抄下来。抄在纸上、抄在手机里都行，抄一遍比看三遍管用。',
+    quote: '学而时习之', src: '《论语·学而》',
+    bai: '学过的事，时常拿来温一温。抄一遍，就是温一遍。',
+    hard: '易',
   },
   {
     d: 13, col: 1, k: 131, gang: '养生', t: '晒太阳15分钟',
@@ -429,9 +465,11 @@ export const PLAN_TASKS = [
     quote: '', src: '', hard: '易',
   },
   {
-    d: 16, col: 3, k: 163, gang: '养行', t: '走够8000步',
-    mini: '走到哪算哪', kind: 'action', hold: 30,
-    hint: '八千是个方向，不是一个门槛。今天走了多少就记多少。',
+    // 学习格（素材原格「走够8000步」）：学到第三周，开始答课后的问（答错不打紧）。
+    d: 16, col: 3, k: 163, gang: '养行', t: '学一课，答完课后的问',
+    mini: '只答一题', kind: 'link', tag: '学',
+    go: PLAN_GO_ROUTES.school, gobtn: '去答问',
+    hint: '学完一课，把课后的那几道问答了。答不上不打紧，答完才知道哪句没记住。',
     quote: '', src: '', hard: '中',
   },
   {
@@ -467,9 +505,11 @@ export const PLAN_TASKS = [
     quote: '', src: '', hard: '中',
   },
   {
-    d: 18, col: 3, k: 183, gang: '养行', t: '骑行/游泳',
-    mini: '只做10分钟', kind: 'timer', min: 20,
-    hint: '两样里挑一样，做二十分钟。两样都不方便，就用快走代替。',
+    // 学习格（素材原格「骑行/游泳」）：第三周给一次「问师父」——学进去了才问得出问题。
+    d: 18, col: 3, k: 183, gang: '养行', t: '问师父一个问题',
+    mini: '只想一个问题', kind: 'link', tag: '学',
+    go: PLAN_GO_ROUTES.ask, gobtn: '去问师父',
+    hint: '挑一件你真想问的：这句怎么讲、这门课该往哪走。问了就有答。',
     quote: '', src: '', hard: '中',
   },
   {
@@ -527,15 +567,19 @@ export const PLAN_TASKS = [
     hard: '中',
   },
   {
-    d: 21, col: 3, k: 213, gang: '养行', t: '定下月运动目标',
-    mini: '只定一条', kind: 'action', hold: 120,
-    hint: '小到你不好意思才算小：比如一周走三次，每次二十分钟。',
+    // 学习格（素材原格「定下月运动目标」）：收尾三件套 —— 养生定计划 / 养心写总结 / 养行定学程。
+    d: 21, col: 3, k: 213, gang: '养行', t: '定下下个月的学程',
+    mini: '只定一条', kind: 'action', tag: '学', hold: 120,
+    hint: '从这二十一日里挑出你想接着学的那一门，写下下个月要走几课。小到你不好意思才算小。',
     quote: '', src: '', hard: '中',
   },
 ];
 
-/** 动作的两种形态：与 logic/course-timer.js 的 ACT_KINDS 对齐 */
-export const PLAN_KINDS = { action: 'action', timer: 'timer' };
+/**
+ * 动作的三种形态：action 起身去做 / timer 计时陪伴（与 logic/course-timer.js 对齐）
+ * link 跳去做（学习类：点按钮进学本事，回来再记上，**原地白点不算**）
+ */
+export const PLAN_KINDS = { action: 'action', timer: 'timer', link: 'link' };
 
 export const PLAN_DISCLAIMER =
   '这里记的是你这二十一日做过的事，不构成任何健康建议。' +
@@ -549,4 +593,5 @@ export default {
   PLAN_BADGE, PLAN_SLOGAN, PLAN_SUB, PLAN_STAGES, GANGS,
   PLAN_MINI_FALLBACK, PLAN_TASKS, PLAN_KINDS, PLAN_DISCLAIMER,
   PLAN_COLS, PLAN_REVIEW_DAYS, PLAN_REVIEW_ASK, PLAN_REVIEW_QUOTE, PLAN_REVIEW_SRC,
+  PLAN_STUDY_DAYS, PLAN_GO_ROUTES,
 };

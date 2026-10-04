@@ -18,9 +18,10 @@ import {
   PLAN_REP, PLAN_REP_CAP, PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE,
   PLAN_BADGE, PLAN_SLOGAN, PLAN_SUB, PLAN_MINI_FALLBACK, PLAN_DISCLAIMER,
   PLAN_TEST_OPEN, PLAN_REVIEW_DAYS, PLAN_REVIEW_ASK,
+  PLAN_STUDY_DAYS, PLAN_GO_ROUTES,
 } from '../src/data/plan21.js';
 import {
-  stageIndexOf, taskOf, keyTask, tasksOfDay, isReviewDay, dayCard, todayIndexOf, doneSetOf,
+  stageIndexOf, taskOf, keyTask, tasksOfDay, isReviewDay, isStudyDay, dayCard, todayIndexOf, doneSetOf,
   missedOf, curDayOf, isBroken, progressOf, repForDay, springForDay,
   gangStatOf, gangWordOf, planSummary, planCellLevel, daySeed,
 } from '../src/logic/plan21.js';
@@ -58,9 +59,12 @@ PLAN_TASKS.forEach((t, i) => {
   A(t.gang === COL_GANG[t.col], tag + ' 纲与列一一对应', t.gang + '/' + COL_GANG[t.col]);
   A(GK.indexOf(t.gang) >= 0, tag + ' 纲在三纲之内', t.gang);
   A(['易', '中', '难'].indexOf(t.hard) >= 0, tag + ' 难度标记合法', t.hard);
-  A(t.kind === 'action' || t.kind === 'timer', tag + ' 形态合法', t.kind);
+  A(['action', 'timer', 'link'].indexOf(t.kind) >= 0, tag + ' 形态合法', t.kind);
   if (t.kind === 'timer') A(Number(t.min) > 0, tag + ' 计时任务有分钟数', t.min);
+  else if (t.kind === 'link') A(!!t.go && !!t.gobtn, tag + ' 跳转任务有去处与按钮字', t.go + '|' + t.gobtn);
   else A(Number(t.hold) > 0, tag + ' 起身任务有秒数', t.hold);
+  // ⚠️ 只有学习格才允许带跳转：别让别的格长出按钮来
+  if (t.kind !== 'link') A(!t.go && !t.gobtn, tag + ' 非跳转任务不带 go', t.go);
   // 出处纪律：有原句就必须有出处；没把握的一律**双双留空**，绝不硬编古籍原句
   A(!!t.quote === !!t.src, tag + ' 原句与出处同有同无', t.quote + '|' + t.src);
   scan(tag, t.t + t.mini + t.hint + t.quote + (t.bai || '') + (t.src || ''));
@@ -332,29 +336,31 @@ A(gangN['养心'] === 21, '养心 21 条', gangN['养心']);
 A(gangN['养行'] === 21, '养行 21 条', gangN['养行']);
 A(Object.keys(gangN).reduce((a, k) => a + gangN[k], 0) === 63, '三纲合计 63');
 
-// 素材原文逐格对账（每天三格的标题，照抄自素材那张表）
+// 每天三格的标题对账。
+// ⚠️ 养行列的 6 天（4/9/12/16/18/21）已按主人 10-04 令换成「学本事」，下面第三列就是**改后**的标题；
+//    其余 15 天仍是素材原文逐字。改任务时这张表是第一道闸。
 const RAW = [
   ['起床后喝一杯温水', '深呼吸3次再开始', '站起来伸个懒腰'],
   ['比平时早睡15分钟', '写下1件顺利的事', '走5分钟路'],
   ['上午吃一份水果', '对自己说“不急”', '整理手边1分钟'],
-  ['睡前泡脚5分钟', '安静待2分钟', '做3个深蹲'],
+  ['睡前泡脚5分钟', '安静待2分钟', '翻开书院，上一课'],        // 学①
   ['上下午各喝1杯水', '写3件感恩的事', '缓步走10分钟'],
   ['睡前30分钟放下手机', '闭眼发呆5分钟', '爬楼梯代替电梯'],
   ['泡一杯养生茶', '给自己一个拥抱', '拉伸5分钟'],
   ['喝养生茶（枸杞/菊花）', '写一段情绪日记', '快走15分钟'],
-  ['按揉合谷穴', '做一次4-7-8呼吸法', '做10个深蹲'],
+  ['按揉合谷穴', '做一次4-7-8呼吸法', '把上一课再看一遍'],      // 学②
   ['晚餐七分饱', '列出3件放下的事', '站立20分钟'],
   ['11点前入睡', '吃饭时专心吃一口', '缓步走20分钟'],
-  ['早餐喝杂粮粥', '对镜子微笑1分钟', '做肩颈放松操'],
+  ['早餐喝杂粮粥', '对镜子微笑1分钟', '抄一句今天学到的'],      // 学③
   ['晒太阳15分钟', '写一句自我肯定', '做15分钟家务'],
   ['睡前泡脚15分钟', '睡前冥想10分钟', '做20个开合跳'],
   ['早睡+早起15分钟', '写给三个月后的自己', '晨练20分钟'],
-  ['一天喝够8杯水', '睡前感恩3件事', '走够8000步'],
+  ['一天喝够8杯水', '睡前感恩3件事', '学一课，答完课后的问'],   // 学④
   ['午餐加彩虹蔬菜', '断网1小时', '做瑜伽/八段锦'],
-  ['睡前不玩手机', '自我对话5分钟', '骑行/游泳'],
+  ['睡前不玩手机', '自我对话5分钟', '问师父一个问题'],          // 学⑤
   ['晚餐轻断食', '写情绪释放清单', '爬山/长走'],
   ['全身拉伸', '睡前冥想15分钟', '整理房间'],
-  ['制定长期养生计划', '写21天总结', '定下月运动目标'],
+  ['制定长期养生计划', '写21天总结', '定下下个月的学程'],       // 学⑥
 ];
 RAW.forEach((row, i) => {
   const d = i + 1;
@@ -372,6 +378,66 @@ A(!JSON.stringify(PLAN_TASKS).includes('正念'), '不用「正念」（改「�
 // 素材那两处静坐类动作保留原词
 A(/睡前冥想10分钟/.test(tasksOfDay(14)[1].t), '第 14 天养心 = 素材原词');
 A(/睡前冥想15分钟/.test(tasksOfDay(20)[1].t), '第 20 天养心 = 素材原词');
+
+head('柒·三 · 养行接「学本事」（主人 2026-10-04 令：接上学，但别整列都是课）');
+
+// 学习格 = 带 tag「学」的那几格
+const ST = PLAN_TASKS.filter((t) => t.tag === '学');
+A(ST.length === 6, '学习格 6 天（三周递进 1+2+3）', ST.length);
+A(ST.every((t) => t.col === 3 && t.gang === '养行'), '学习格只在养行列，养生养心不动',
+  ST.map((t) => t.col).join(','));
+// ⚠️ 别整列都是课：养行 21 格里还有 15 天是素材原动作
+const XING = PLAN_TASKS.filter((t) => t.col === 3);
+A(XING.length === 21, '养行 21 格', XING.length);
+A(XING.filter((t) => !t.tag).length === 15, '养行里 15 天仍是素材原动作', XING.filter((t) => !t.tag).length);
+A(ST.length / XING.length < 0.5, '学习格不到养行的一半（不是整列上课）', ST.length + '/' + XING.length);
+// 三周递进：第一周 1 天、第二周 2 天、第三周 3 天
+PLAN_STAGES.forEach((s, i) => {
+  const c = ST.filter((t) => t.d >= s.from && t.d <= s.to).length;
+  A(c === i + 1, s.name + ' 有 ' + (i + 1) + ' 个学习格', c);
+});
+// 天序号与 isStudyDay 一致（页面/统计都靠它认）
+A(ST.map((t) => t.d).sort((a, b) => a - b).join(',') === PLAN_STUDY_DAYS.slice().sort((a, b) => a - b).join(','),
+  'PLAN_STUDY_DAYS 与实际学习格一致', PLAN_STUDY_DAYS.join(','));
+// ⚠️ isStudyDay 判的是「这一天的**养行格**是不是接学本事」，只拿养行列对，别拿三列一起比
+XING.forEach((t) => {
+  A(isStudyDay(t.d) === (t.tag === '学'), '第' + t.d + '天养行 isStudyDay 与标记一致', t.tag);
+});
+// 换了学习格的六天里，三处带古籍出处的养行格（第 3 / 17 / 20 天）必须是原文 —— 出处链不能断
+[[3, '整理手边1分钟'], [17, '做瑜伽/八段锦'], [20, '整理房间']].forEach((p) => {
+  const it = tasksOfDay(p[0])[2];
+  A(it.t === p[1], '第 ' + p[0] + ' 天养行仍是素材原文「' + p[1] + '」', it.t);
+  A(!!it.quote && !!it.src, '第 ' + p[0] + ' 天养行的出处还在', it.quote);
+});
+// 学习格分两种形态：跳转的（去学 / 温课 / 答问 / 问师父）与动笔的（抄一句 / 定学程）
+const ST_LINK = ST.filter((t) => t.kind === 'link');
+const ST_WRITE = ST.filter((t) => t.kind !== 'link');
+A(ST_LINK.length === 4, '4 天是真跳过去做的', ST_LINK.length);
+A(ST_WRITE.length === 2, '2 天是动笔写的（抄一句 / 定学程）', ST_WRITE.length);
+A(ST_WRITE.every((t) => t.kind === 'action' && Number(t.hold) > 0), '动笔的两件走起身口径');
+A(ST_LINK.every((t) => !!t.gobtn && /去/.test(t.gobtn)), '跳转的四件按钮字是「去…」', ST_LINK.map((t) => t.gobtn).join(','));
+
+// 跳转的去处必须在 pages.json 里真有这一页（改路径忘了建页 = 点了白点）
+const PJ = JSON.parse(rd('src/pages.json'));
+const routes = (PJ.pages || []).map((p) => '/' + p.path);
+(PJ.subPackages || []).forEach((sp) => {
+  (sp.pages || []).forEach((p) => routes.push('/' + sp.root + '/' + p.path));
+});
+Object.keys(PLAN_GO_ROUTES).forEach((k) => {
+  A(routes.indexOf(PLAN_GO_ROUTES[k]) >= 0, '跳转去处 ' + k + ' 在 pages.json 里有这一页', PLAN_GO_ROUTES[k]);
+});
+ST_LINK.forEach((t) => {
+  A(routes.indexOf(t.go) >= 0, '第' + t.d + '天跳转页存在', t.go);
+  A(t.go.indexOf('/pkg-') === 0, '第' + t.d + '天跳的是分包页（带 root，不然白屏）', t.go);
+});
+
+// 面板：跳过去 → 回来才给「记上这一件」，原地连点不算
+A(/pendingK/.test(PANE), '面板记住跳出去的是哪一件');
+A(/wentOut\(/.test(PANE), '面板有「去过一趟」的判断');
+A(/goLink\(/.test(PANE) && /navigateTo/.test(PANE), '学习格点了真跳页');
+A(/doneLink\(/.test(PANE) && /commitDone/.test(PANE), '回来记上走的是同一条结算口子');
+A(/记上这一件/.test(PANE), '回来后的按钮字是「记上这一件」');
+A(/gobtn/.test(PANE), '按钮字取自任务自己的 gobtn');
 
 // 测试跳日：开关开着期间可用；关掉后三个函数内部守卫生效
 A(typeof PLAN_TEST_OPEN === 'boolean', '测试开关是布尔值', typeof PLAN_TEST_OPEN);

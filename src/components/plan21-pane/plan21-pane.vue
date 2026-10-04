@@ -55,6 +55,7 @@
       >
         <view class="tk-l">
           <text class="tk-n">{{ it.gang }}</text>
+          <text v-if="it.tag" class="tk-tag">{{ it.tag }}</text>
         </view>
         <view class="tk-b">
           <view class="tk-t">{{ it.t }}</view>
@@ -63,7 +64,9 @@
         </view>
         <view class="tk-r">
           <view v-if="isDone(it)" class="tk-ok">已做</view>
-          <view v-else class="tk-go" @tap="startAct(it)">{{ kindWord(it) }}</view>
+          <!-- 学习格：去过一趟（pendingK）才给「记上这一件」，原地白点不算 -->
+          <view v-else-if="wentOut(it)" class="tk-go ok" @tap="doneLink(it)">记上这一件</view>
+          <view v-else class="tk-go" @tap="goOrStart(it)">{{ kindWord(it) }}</view>
         </view>
       </view>
       <view class="tk-sum">
@@ -277,6 +280,11 @@ export default {
         { key: 'yuan', icon: '📚', name: '书院' },
         { key: 'she', icon: '⚙️', name: '设置' },
       ],
+      /**
+       * 学习类那一件：点按钮跳去了哪一件的唯一键（0 = 没出去过）。
+       * 跳过去回来才给「记上这一件」—— 站在原地连点两下不算做成。
+       */
+      pendingK: 0,
       task: null,
       taskId: 0,
       taskMini: '',
@@ -361,7 +369,37 @@ export default {
       }
     },
     kindWord(it) {
+      if (it.kind === 'link') return it.gobtn || '去做';
       return it.kind === 'timer' ? it.min + ' 分钟' : '去做';
+    },
+    /** 这一件是不是已经跳出去过一趟（学习格专用） */
+    wentOut(it) {
+      return it.kind === 'link' && this.pendingK === Number(it.k);
+    },
+    /** 学习格跳去做；其余照原路子（计时 / 起身） */
+    goOrStart(it) {
+      if (it.kind === 'link') this.goLink(it);
+      else this.startAct(it);
+    },
+    goLink(it) {
+      const url = it.go;
+      if (!url) { this.startAct(it); return; }
+      const self = this;
+      // 记下去的是哪一件：回来后按钮换成「记上这一件」
+      this.pendingK = Number(it.k);
+      uni.navigateTo({
+        url: url,
+        fail() {
+          self.pendingK = 0;
+          uni.showToast({ title: '这门课还没开，先去府邸看看', icon: 'none' });
+        },
+      });
+    },
+    /** 学过回来：直接记上这一件（走与计时/起身同一条结算口子） */
+    doneLink(it) {
+      this.taskId = Number(it.k);
+      this.pendingK = 0;
+      this.commitDone();
     },
     stageWord(i) {
       const s = PLAN_STAGES[i];
@@ -652,6 +690,7 @@ export default {
 /* ⚠️ 三纲标签是三个字（养生/养心/养行），比原来的「主/轮」宽，字号要收一点 */
 .tk-l { width: 42px; text-align: center; margin-right: 8px; }
 .tk-n { display: block; font-size: 12px; color: #a4561c; }
+.tk-tag { display: inline-block; margin-top: 4px; font-size: 10px; color: #8a6a3a; border: 1px solid #ddcdaa; border-radius: 3px; padding: 0 4px; }
 .task.main .tk-n { font-weight: 600; }
 .tk-g { display: block; font-size: 10px; color: #a08a5c; margin-top: 2px; }
 .tk-b { flex: 1; }
@@ -660,6 +699,7 @@ export default {
 .tk-q { display: block; font-size: 11px; color: #a08a5c; margin-top: 4px; line-height: 1.6; }
 .tk-r { width: 64px; text-align: right; }
 .tk-go { display: inline-block; font-size: 12px; color: #fff; background: #c8863a; border-radius: 6px; padding: 6px 10px; }
+.tk-go.ok { background: #6f8f5a; }
 .tk-ok { display: inline-block; font-size: 12px; color: #8a6f3c; padding: 6px 10px; }
 .tk-sum { display: flex; align-items: baseline; justify-content: space-between; padding-top: 12px; }
 .rv-q { display: block; font-size: 13px; color: #3d2f14; margin-bottom: 10px; line-height: 1.7; }

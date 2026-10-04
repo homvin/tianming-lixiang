@@ -14,6 +14,7 @@ import {
   PLAN_TASKS, PLAN_TOTAL, PLAN_PER_DAY, PLAN_PASS,
   PLAN_STAGES, GANGS, PLAN_REP, PLAN_BREAK_AT,
   PLAN_SPRING_PER, PLAN_SPRING_DAY_CAP, PLAN_SPRING_STAGE, PLAN_REVIEW_DAYS,
+  PLAN_STUDY_DAYS,
 } from '../data/plan21.js';
 import { dayGap } from './course-clock.js';
 
@@ -64,6 +65,14 @@ export function tasksOfDay(d) {
 /** 这一天是不是复盘日（第 7 / 14 / 21 天） */
 export function isReviewDay(d) {
   return PLAN_REVIEW_DAYS.indexOf(Number(d)) >= 0;
+}
+
+/**
+ * 这一天的养行格是不是接「学本事」的那一件（主人 2026-10-04 令）。
+ * 只占 6 天（4/9/12/16/18/21），其余 15 天仍是素材原动作 —— 别整列变上课。
+ */
+export function isStudyDay(d) {
+  return PLAN_STUDY_DAYS.indexOf(Number(d)) >= 0;
 }
 
 /** 日期 → 一个稳定的整数种子（与 course-clock 的旋转思路一致：按天序数，不用 hash 取模） */
@@ -292,7 +301,7 @@ export function planCellLevel(n) {
 }
 
 export default {
-  stageIndexOf, stageOf, taskOf, keyTask, tasksOfDay, isReviewDay, daySeed, dayCard,
+  stageIndexOf, stageOf, taskOf, keyTask, tasksOfDay, isReviewDay, isStudyDay, daySeed, dayCard,
   todayIndexOf, doneSetOf, missedOf, curDayOf, doneToday, isBroken, progressOf,
   repForDay, springForDay, gangStatOf, gangWordOf, planSummary, planCellLevel,
 };
