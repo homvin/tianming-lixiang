@@ -187,7 +187,9 @@ A(st0.wuxing.read === 0 && st0.gudian.read === 0, '空已读表分组统计读�
 /* ---------- 10. 起居注：里程碑与日历 ---------- */
 head('起居注 · 里程碑');
 import { MILESTONES, MS_KIND, milestoneList, milestoneStat, calendarGrid, cellLevel } from '../src/logic/course-journal.js';
-const KS = ['streak', 'days', 'lessons', 'full', 'notes'];
+// ⚠️ 2026-10-04 口径更换：四课撤下入口，「课数」改「事数」（二十一日做过的事），
+//    另新增「阶段」一类（七日筑基毕 / 十四日调息毕 / 二十一日圆满）。
+const KS = ['streak', 'days', 'items', 'stage', 'full', 'notes'];
 MILESTONES.forEach((m) => {
   A(KS.indexOf(m.k) >= 0, m.name + ' 的判定依据合法', m.k);
   A(Number(m.v) > 0, m.name + ' 门槛为正', m.v);
@@ -200,23 +202,23 @@ KS.forEach((k) => {
   const vs = MILESTONES.filter((m) => m.k === k).map((m) => m.v);
   for (let i = 1; i < vs.length; i++) A(vs[i] > vs[i - 1], k + ' 类门槛递增', vs.join(','));
 });
-A(MILESTONES.length === 12, '共 12 个里程碑', MILESTONES.length);
+A(MILESTONES.length === 15, '共 15 个里程碑', MILESTONES.length);
 
-const ml = milestoneList({ days: 30, lessons: 50, full: 10 }, 7, 24);
+const ml = milestoneList({ days: 30, items: 50, full: 10, stage: 1 }, 7, 24);
 A(ml.length === MILESTONES.length, '列表条数与定义一致');
-// 7 日相续 → 三日不辍 + 七日来复；再加 30 天 / 50 课 / 10 圆满 / 24 帖 = 6 个
-A(ml.filter((m) => m.hit).length === 6, '（相续 7 / 30 天 / 50 课 / 10 圆满 / 24 帖）达成 6 个',
+// 7 日相续 → 三日不辍 + 七日来复；再加 30 天 / 50 事 / 阶段 1（七日筑基毕）/ 10 次三全 / 24 帖 = 7 个
+A(ml.filter((m) => m.hit).length === 7, '（相续 7 / 30 天 / 50 事 / 阶段 1 / 10 次三全 / 24 帖）达成 7 个',
   ml.filter((m) => m.hit).map((m) => m.name).join(','));
 A(ml.every((m) => m.pct >= 0 && m.pct <= 100), '进度百分比在 0–100');
 const mstat = milestoneStat(ml);
-A(mstat.hit === 6, '统计里的达成数为 6', mstat.hit);
-A(mstat.total === 12, '统计里的总数为 12', mstat.total);
+A(mstat.hit === 7, '统计里的达成数为 7', mstat.hit);
+A(mstat.total === 15, '统计里的总数为 15', mstat.total);
 A(mstat.next && !mstat.next.hit, 'next 是未达成的');
 A(mstat.next && mstat.next.pct >= 0, 'next 带进度');
 const ml0 = milestoneList({}, 0, 0);
 A(milestoneStat(ml0).hit === 0, '全新用户一个都没达成');
 A(milestoneStat(ml0).next !== null, '全新用户也有下一个目标');
-A(milestoneList(null, null, null).length === 12, '入参传 null 不崩');
+A(milestoneList(null, null, null).length === 15, '入参传 null 不崩');
 
 head('起居注 · 日历');
 const mk = (a, b) => {
@@ -236,8 +238,9 @@ A(calendarGrid([]).grid.length === 0, '空数组不崩');
 A(calendarGrid(null).grid.length === 0, 'null 不崩');
 A(cellLevel(0) === 0, '0 课 → 档 0');
 A(cellLevel(1) === 1, '1 课 → 档 1');
-A(cellLevel(2) === 2 && cellLevel(3) === 2, '2–3 课 → 档 2');
-A(cellLevel(4) === 3, '4 课 → 档 3（圆满）');
+A(cellLevel(2) === 2, '2 件 → 档 2（达成线）');
+A(cellLevel(3) === 3, '3 件 → 档 3（三件全做）');
+A(cellLevel(9) === 3, '超过 3 件仍封顶在档 3');
 
 console.log('\n===== 合计 ' + n + ' 条断言 · ' + (bad === 0 ? '✅ 全绿' : '❌ 红 ' + bad + ' 条') + ' =====');
 process.exit(bad === 0 ? 0 : 1);

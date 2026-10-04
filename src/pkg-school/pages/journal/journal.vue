@@ -21,27 +21,52 @@
       <text class="sk-tip">断签不归零，只降三日 —— 一天没打，不必从头再来。</text>
     </view>
 
-    <!-- 累计 -->
+    <!-- 累计：2026-10-04 起按「二十一日」记账（原四课口径作废，老数据在下面单行保留） -->
     <view class="jcard">
       <view class="jt">累 计</view>
       <view class="sums">
         <view class="sum">
           <text class="sum-n">{{ sum.days }}</text>
-          <text class="sum-l">打卡天数</text>
+          <text class="sum-l">已达成天数</text>
         </view>
         <view class="sum">
-          <text class="sum-n">{{ sum.lessons }}</text>
-          <text class="sum-l">做的课数</text>
+          <text class="sum-n">{{ sum.items }}</text>
+          <text class="sum-l">做过的事</text>
         </view>
         <view class="sum">
           <text class="sum-n">{{ sum.full }}</text>
-          <text class="sum-l">圆满天数</text>
+          <text class="sum-l">三件全做</text>
         </view>
         <view class="sum">
           <text class="sum-n">{{ readN }}</text>
           <text class="sum-l">读过的帖</text>
         </view>
       </view>
+      <text v-if="old.days > 0" class="old-note">此前日课：{{ old.days }} 天 · {{ old.lessons }} 课</text>
+    </view>
+
+    <!-- 二十一日 · 册 -->
+    <view class="jcard">
+      <view class="jt">二 十 一 日 · 册</view>
+      <view class="p21">
+        <view v-for="(g, i) in grid21" :key="'g' + i" class="g21" :class="{ on: g.on, cur: g.cur }">
+          <text class="g21-d">{{ g.d }}</text>
+        </view>
+      </view>
+      <view class="st21">
+        <view v-for="s in stage" :key="'s' + s.i" class="st21-i">
+          <text class="st21-n">{{ s.name }}</text>
+          <text class="st21-c">{{ s.done }}/{{ s.total }}</text>
+        </view>
+      </view>
+      <view v-if="gangs.length" class="gang">
+        <view v-for="(g, i) in gangs" :key="'k' + i" class="gg">
+          <text class="gg-n">{{ g.key }}</text>
+          <view class="gg-bar"><view class="gg-in" :style="{ width: gangPct(g) + '%' }"></view></view>
+          <text class="gg-c">{{ g.n }}</text>
+        </view>
+      </view>
+      <text class="gp-tip">五纲记的是这二十一日做过的事，是行为统计，不是别的什么。</text>
     </view>
 
     <!-- 日历 -->
@@ -66,7 +91,7 @@
         <view class="cell lv2"></view>
         <view class="cell lv3"></view>
         <text class="lgd-i">多</text>
-        <text class="lgd-t">四课全勤的那一天最深</text>
+        <text class="lgd-t">三件全做的那一天最深</text>
       </view>
     </view>
 
@@ -110,8 +135,11 @@
 
 <script>
 import { COURSE_DISCLAIMER } from '../../../data/daycourse.js';
+import { PLAN_TOTAL, PLAN_DISCLAIMER } from '../../../data/plan21.js';
 import { NOTE_GROUPS } from '../../../data/timenotes.js';
-import { recentDays, logSummary, streakState, useMend, noteState } from '../../../store/course.js';
+import { logSummary, streakState, useMend, noteState } from '../../../store/course.js';
+import { planProgress, planTotal, planRecentDays } from '../../../store/plan21.js';
+import { doneSetOf, gangStatOf } from '../../../logic/plan21.js';
 import { groupStat } from '../../../logic/course-notes.js';
 import { milestoneList, milestoneStat, calendarGrid, cellLevel } from '../../../logic/course-journal.js';
 
@@ -126,9 +154,15 @@ const GNAME = {
 export default {
   data() {
     return {
-      disclaimer: COURSE_DISCLAIMER,
+      disclaimer: PLAN_DISCLAIMER,
+      totalN: PLAN_TOTAL,
       streak: { n: 0, best: 0, mends: 0 },
-      sum: { days: 0, lessons: 0, full: 0 },
+      sum: { days: 0, items: 0, full: 0, stage: 0 },
+      /** 老日课（四课）的账：不抹，只在累计区下留一行小字 */
+      old: { days: 0, lessons: 0 },
+      grid21: [],
+      stage: [],
+      gangs: [],
       readN: 0,
       rows: [],
       weeks: 0,
@@ -142,14 +176,31 @@ export default {
   onShow() { this.refresh(); },
   methods: {
     refresh() {
-      const days = recentDays(63);
+      // 日历：按二十一日记的「当天做了几件」着色（原来是四课的 0–4 课）
+      const days = planRecentDays(63);
       const g = calendarGrid(days);
       const rows = [];
       for (let i = 0; i < g.grid.length; i += 7) rows.push(g.grid.slice(i, i + 7));
       this.rows = rows;
       this.weeks = g.weeks;
 
-      this.sum = logSummary();
+      // 累计：二十一日为主账；老日课（四课）不抹，只在下面留一行
+      const p = planProgress();
+      const s = planTotal();
+      s.stage = p.prog.stageDone.filter((x) => x.done >= x.total).length;
+      this.sum = s;
+      this.old = logSummary();
+      this.stage = p.prog.stageDone;
+
+      // 册：21 格 + 五纲
+      const done = doneSetOf(p.state);
+      const grid = [];
+      for (let i = 1; i <= PLAN_TOTAL; i++) {
+        grid.push({ d: i, on: !!done[i], cur: i === p.cur && !done[i] });
+      }
+      this.grid21 = grid;
+      this.gangs = gangStatOf(p.state);
+
       this.streak = streakState();
       const ns = noteState();
       this.readN = Object.keys(ns.read || {}).length;
@@ -174,6 +225,11 @@ export default {
     cellCls(c) {
       if (!c) return 'lv-1';
       return 'lv' + cellLevel(c.n);
+    },
+    gangPct(g) {
+      let max = 1;
+      this.gangs.forEach((x) => { if (x.n > max) max = x.n; });
+      return Math.round((g.n / max) * 100);
     },
     doMend() {
       if (this.streak.mends <= 0) {
@@ -212,6 +268,25 @@ export default {
 .sum { flex: 1; text-align: center; }
 .sum-n { display: block; font-size: 22px; font-weight: 500; color: #4a3a1c; }
 .sum-l { display: block; font-size: 11px; color: #a08a5c; margin-top: 3px; }
+.old-note { display: block; font-size: 10px; color: #b09a68; text-align: center; margin-top: 10px; }
+
+/* 二十一日 · 册 */
+.p21 { display: flex; flex-wrap: wrap; }
+.g21 { width: 14.28%; box-sizing: border-box; padding: 3px; }
+.g21-d { display: block; height: 26px; line-height: 26px; text-align: center; font-size: 11px;
+  color: #8a7550; background: #efe6d2; border-radius: 4px; }
+.g21.on .g21-d { background: #a4561c; color: #fff5e2; }
+.g21.cur .g21-d { background: #f6ddb8; color: #a4561c; font-weight: 600; }
+.st21 { display: flex; margin-top: 12px; }
+.st21-i { flex: 1; text-align: center; }
+.st21-n { display: block; font-size: 12px; color: #4a3a1c; }
+.st21-c { display: block; font-size: 11px; color: #a08a5c; margin-top: 2px; }
+.gang { margin-top: 12px; padding-top: 10px; border-top: 0.5px solid rgba(120, 100, 60, 0.14); }
+.gg { display: flex; align-items: center; padding: 4px 0; }
+.gg-n { font-size: 12px; color: #4a3a1c; width: 40px; }
+.gg-bar { flex: 1; height: 6px; background: #efe6d2; border-radius: 3px; overflow: hidden; margin: 0 8px; }
+.gg-in { height: 100%; background: #c8863a; }
+.gg-c { font-size: 11px; color: #a08a5c; width: 24px; text-align: right; }
 
 .wk { display: flex; margin-bottom: 4px; }
 .wk-c { flex: 1; text-align: center; font-size: 10px; color: #b09a68; }

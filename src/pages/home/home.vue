@@ -312,9 +312,11 @@
         </view>
       </block>
 
-      <!-- 日课：第五分区（2026-09-29 主人拍板：五格用同一种展现方式，去掉页面左右转场）。
-           v-show 保持挂载，做一半的功课切走再回来不丢；active 控制离开即暂停计时。 -->
-      <course-pane v-show="cur === 'course'" :active="cur === 'course'" @switch="switchTab" />
+      <!-- 二十一日：第五分区（2026-09-29 主人拍板：五格用同一种展现方式，去掉页面左右转场）。
+           2026-10-04 起日课格换成本格：四课 / 随时课**撤下入口、代码一行不删**
+           （components/course-pane 与 data/daycourse.js 全留着，git 里随时可回）。
+           v-show 保持挂载，做一半的事切走再回来不丢；active 控制离开即暂停计时。 -->
+      <plan21-pane v-show="cur === 'course'" :active="cur === 'course'" @switch="switchTab" />
     </view>
 
     <text class="mini">{{ cloudOn ? '已开启云同步 · ' + cloudLastText : (cloudSupported ? '未登录 · 数据存在本机，换设备不同步' : '本页进度存在本机，换设备不同步') }}</text>
@@ -349,10 +351,11 @@ import { progOf } from '../../logic/lesson.js';
 import { slotCount, loadSlots, removeAt, profileKey, displayName, promoteToMain, nextSlotPrice, nextSlotNo, buySlot } from '../../store/archives.js';
 import { solarTst, courseList } from '../../logic/course-clock.js';
 import { courseLng, todayRec, noteState } from '../../store/course.js';
+import { planProgress } from '../../store/plan21.js';
 import { yaoshiStat, suggestOf } from '../../logic/yaoshi.js';
 import { getCloud, cloudOK, cloudSession, maskEmail } from '../../store/cloud.js';
 import { pushAll, pullAll, autoSync, syncState, pendingPush } from '../../store/sync.js';
-import coursePane from '../../components/course-pane/course-pane.vue';
+import plan21Pane from '../../components/plan21-pane/plan21-pane.vue';
 import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE } from '../../data/copy-mode.js';
 
 // 起课入口属课式展示，小程序端不挂（H5 放开、小程序克制）
@@ -371,7 +374,7 @@ canPayIncense = true;
 // #endif
 
 export default {
-  components: { coursePane },
+  components: { plan21Pane },
   data() {
     return {
       master: { name: '李淳风' },
@@ -430,13 +433,13 @@ export default {
       slotN: 5,
       /** 当前命籍（已排未存盘）：true 时在存档阁顶部亮一张卡，保证命籍永远有入口 */
       curChart: null,
-      /** 底部日课 tab 的待办角标：今日还差几课（0 则不显示） */
+      /** 底部「二十一日」tab 的待办角标：今天还差几件（0 则不显示） */
       courseBadge: 0,
       tabs: [
         { key: 'ming', icon: '📜', name: '命籍' },
         { key: 'guan', icon: '☯️', name: '观象' },
-        // 日课居中：它是唯一「每天都要来」的入口，且跳独立页，不当作第五个分区
-        { key: 'course', icon: '📖', name: '日课' },
+        // 二十一日居中：它是唯一「每天都要来」的入口，且跳独立页，不当作第五个分区
+        { key: 'course', icon: '📖', name: '二十一日' },
         { key: 'yuan', icon: '📚', name: '书院' },
         { key: 'she', icon: '⚙️', name: '设置' },
       ],
@@ -653,13 +656,11 @@ export default {
         this.incenseN = 0;
       }
 
-      // ④ 底部日课角标：今天还剩几课（打完了就不显示，不打扰）。
+      // ④ 底部「二十一日」角标：今天还差几件（今天这一格记上了就不显示，不打扰）。
       //    顶端两张卡已撤（2026-09-29 主人拍板：有 Tab 就不要顶端卡），只留角标这一份提醒。
       try {
-        const tst = solarTst(new Date(), courseLng());
-        const list = courseList(tst.minutes, todayRec().rec);
-        const doneN = list.filter((c) => c.status === 'done').length;
-        this.courseBadge = Math.max(0, 4 - doneN);
+        const p = planProgress();
+        this.courseBadge = p.canPlay ? Math.max(1, 2 - (Number(p.todayN) || 0)) : 0;
       } catch (e4) {
         this.courseBadge = 0;
       }
