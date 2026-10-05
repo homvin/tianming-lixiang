@@ -541,17 +541,15 @@ export default {
       this.todayItems = items;
       this.prog0 = { n: items.length };
 
-      if (!wasPass && items.length >= PLAN_PASS) {
-        const p2 = planProgress();
-        this.prog = p2.prog;
-        this.cur = p2.cur;
-        this.dayWord = dayWordOf(p2.cur);
-        this.missed = p2.missed;
-        this.mend = p2.mend;
-        this.gangWord = gangWordOf(p2.state);
+      // ⚠️ 达成与否都走同一条 refresh：标题、三件、进度、复盘一次刷齐。
+      //    旧写法在达成那条路上只刷 cur / prog，**不刷 card** —— 标题换成新的一格、
+      //    卡里还是旧的那一格，主人看到的就是「今日三件整块变了」（2026-10-05 反馈）。
+      //    现在 logic 层的 curDayOf 有「当天锁定」，同一格里做成几件都不会换格。
+      this.refresh();
+
+      // 达成一日 → 弹一帖（只在这一天刚跨过达成线那一次）
+      if (!wasPass && this.prog0.n >= PLAN_PASS && !this.note) {
         this.drawNote();
-      } else {
-        this.refresh();
       }
 
       // 灵泉浇灌本命神

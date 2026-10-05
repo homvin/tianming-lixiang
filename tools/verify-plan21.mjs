@@ -549,9 +549,40 @@ for (let d = 1; d <= PLAN_TOTAL; d++) {
 // 面板：挂在「第 N 天」那行下面，且跳日/达成换页时跟着换
 A(/td-word/.test(PANE) && PANE.indexOf('td-day') < PANE.indexOf('td-word'), '一句话摆在「第 N 天」那行下面');
 A(/dayWordOf/.test(PANE), '面板走 dayWordOf 取句，不按下标硬取');
+// ⚠️ 2026-10-05 起做成之后统一走 refresh，只有一处赋值 —— 别再退回「达成时单独刷一次」的老路
 const WSET = (PANE.match(/dayWord = dayWordOf/g) || []).length;
-A(WSET >= 2, 'refresh 与达成换日两处都刷新这句话', WSET);
+A(WSET === 1 && /refresh\(\)[\s\S]*dayWord = dayWordOf/.test(PANE), '这句话只在 refresh 里刷新（一处为准）', WSET);
 A(/dayWord/.test(PANE) && /v-if="dayWord"/.test(PANE), '取不到句子时不显空行');
+
+head('柒·六 · 当天锁定（主人 2026-10-05 令：当天摆出来的三件，当天内不许变）');
+// 今天已经开做 → 当前格钉死在「今天做的那一格」：做成 1 件 / 2 件达成 / 3 件，都是同一格
+const L1 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 1, items: [11] } });
+A(curDayOf(L1, DAY(0)) === 1, '做成 1 件：还在第 1 天', curDayOf(L1, DAY(0)));
+const L2 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 2, items: [11, 12] } });
+A(curDayOf(L2, DAY(0)) === 1, '做成 2 件达成：仍在第 1 天，不跳第 2 天', curDayOf(L2, DAY(0)));
+const L3 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 3, items: [11, 12, 13] } });
+A(curDayOf(L3, DAY(0)) === 1, '三件全做：仍在第 1 天', curDayOf(L3, DAY(0)));
+A(sig(dayCard(curDayOf(L3, DAY(0)), DAY(0)).items) === sig(dayCard(1, DAY(0)).items),
+  '做成三件后摆出来的还是同一天那三件');
+// 补做前面漏掉的格：今天补做的是第 2 天 → 当天锁在第 2 天，不跳回第 1 天也不跳到第 3 天
+const L4 = mk(DAY(0), { [DAY(3)]: { d: 2, n: 2, items: [21, 22] } }, [1]);
+A(curDayOf(L4, DAY(3)) === 2, '补做第 2 天并达成：当天仍锁在第 2 天', curDayOf(L4, DAY(3)));
+A(curDayOf(L4, DAY(4)) === 3, '到明天才往下走到第 3 天', curDayOf(L4, DAY(4)));
+// 没开做还是老规矩：先补前面漏的，没有就做今天
+const L5 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 2 }, [DAY(1)]: { d: 2, n: 2 } }, []);
+A(curDayOf(L5, DAY(2)) === 3, '前面都做完了就做今天那一格', curDayOf(L5, DAY(2)));
+const L6 = mk(DAY(0), { [DAY(0)]: { d: 1, n: 2 } });
+A(curDayOf(L6, DAY(2)) === 2, '漏了第 2 天 → 回头补第 2 天（当天没开做时才这样）', curDayOf(L6, DAY(2)));
+A(/当天锁定/.test(LOGIC21) && /rec\[today\]/.test(LOGIC21), '锁定写在 logic 层的 curDayOf 里');
+
+// 面板：做成之后必须整块刷（旧写法达成时只刷 cur 不刷 card → 标题换了、三件没换）
+const cd = PANE.slice(PANE.indexOf('commitDone() {'));
+const cdEnd = cd.indexOf('\n    },\n');
+const cdBody = cd.slice(0, cdEnd);
+A(/this\.refresh\(\)/.test(cdBody), '做成后走 refresh 整块刷');
+A(!/const p2 = planProgress\(\)/.test(cdBody), '不再有「只刷 cur 不刷 card」的分支');
+A(/refresh\(\)/.test(cdBody) && cdBody.indexOf('planDone(') < cdBody.indexOf('this.refresh()'),
+  '先记上再刷，顺序对的');
 
 /* ---------- 捌 · 合规 ---------- */
 head('捌 · 合规扫描');

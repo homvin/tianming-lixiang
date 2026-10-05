@@ -159,8 +159,21 @@ export function missedOf(state, today) {
  * 若今天之前全达成、今天也达成了 → 返回今天那一格，由 doneToday 标记「今天已完成」。
  */
 export function curDayOf(state, today) {
-  const ti = todayIndexOf(state, today);
-  const done = doneSetOf(state);
+  const s = state || {};
+  const ti = todayIndexOf(s, today);
+
+  // ⚠️ 当天锁定（主人 2026-10-05 令：当天摆出来的三件，当天内不许变）。
+  //    今天只要已经开做（rec 里有今天这一笔），当前格就钉死在「今天做的那一格」：
+  //    做成第一件、做成两件达成、做成三件，都是同一格、同样三件，只点亮状态。
+  //    没这条的话：达成会让 cur 跳到下一个未达成的格（或跳回前面漏掉的天），
+  //    卡片标题换成新的一格、内容却还是旧的 → 主人看到「今日三件」整块变了。
+  //    明天再进来时 rec 里没有明天那笔，自然接着往下走 —— 锁定只管当天。
+  const rec = s.rec && typeof s.rec === 'object' ? s.rec : {};
+  const tr = rec[today];
+  const td = Number(tr && tr.d);
+  if (isFinite(td) && td >= 1 && td <= PLAN_TOTAL) return td;
+
+  const done = doneSetOf(s);
   for (let d = 1; d < ti; d++) {
     if (!done[d]) return d;
   }
