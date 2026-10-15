@@ -1692,7 +1692,7 @@ function bindDay(d){
 function anchorTotal(){ return EVENTS.filter(function(e){ return e.anchor; }).length; }
 
 // ============ 存档 ============
-var SAVE_KEY = 'tm_dayclock_v1';
+var SAVE_KEY = 'tm_dayclock_v2';
 function snapshot(){
   var ev = {};
   ev[st.day] = EVENTS.map(function(e){ return [e.st, e.res || 0, e.pen || 0]; });   // 罚分也要存档，否则刷新后点卯录算不出昨日的账
@@ -1725,10 +1725,16 @@ function load(){
     st.settled = d.settled || 0; st.demo = Math.min(d.demo || 380, 1440); st.intro = d.intro || 0;
     st.log = d.log || {};
     var arr = (d.ev || {})[st.day] || [];
+    // 结构校验：旧版本（设计原型期）的存档 EVENTS 长度/节点结构和现在对不上，
+    // 强行套用会越界抛错使对话区空白。长度不一致直接丢弃，回到干净起步。
+    if (arr.length && arr.length !== EVENTS.length) return false;
     EVENTS.forEach(function(ev, i){
       var r = arr[i];
       if (r) { ev.st = r[0]; ev.res = r[1]; ev.pen = r[2] || 0; } else { ev.st = 'wait'; delete ev.res; delete ev.pen; }
     });
+    // 越界保护：旧档里记录的 wait/node 可能超出当前 EVENTS/节点范围
+    if (st.wait != null && (st.wait < 0 || st.wait >= EVENTS.length)) st.wait = -1;
+    if (st.wait >= 0 && st.node >= (EVENTS[st.wait].nodes || []).length) st.node = 0;
     return true;
   }catch(e){ return false; }
 }
@@ -1918,6 +1924,7 @@ function settle(){
 }
 
 function render(){
+ try{
   var s = document.getElementById('stage');
   renderBar();
   if (st.intro < INTRO.length) {
@@ -1984,6 +1991,11 @@ function render(){
       + (st.settled ? '今日功课已尽' : '今日功课已尽 · 明日卯时，他再来')
       + '</div></div>';
   }
+ }catch(e){
+  var se = document.getElementById('stage');
+  if (se) se.innerHTML = '<div class="next"><div class="nk">载入遇阻，点「清除存档」重来</div></div>';
+  console.error('render 抛错：', e);
+ }
 }
 function fmtWait(min){
   if (min < 60) return min + ' 分钟';
@@ -2131,7 +2143,11 @@ if (restored) {
   EVENTS.forEach(function(ev){
     if (ev.st === 'wait' && m >= ev.e) { ev.st = 'missed'; ev.res = -1; }
   });
-  if (st.wait >= 0 && EVENTS[st.wait] && EVENTS[st.wait].st === 'asked') goto(st.wait, st.node || 0);
+  if (st.wait >= 0 && EVENTS[st.wait] && EVENTS[st.wait].st === 'asked') {
+    var n = st.node || 0;
+    if (n >= (EVENTS[st.wait].nodes || []).length) n = 0;
+    goto(st.wait, n);
+  }
   syncClock();
   renderMood(); render();
   footSave('已读档 · 第' + st.day + '日 ' + fmt(st.demo));

@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>司天监 · 时辰课（对话原型 v8 · 八日版 · 带存档）</title>
+<style>
+  :root{
+    --bg:#F5F1E8; --card:#FFFFFF; --ink:#2C2C2A; --sub:#5F5E5A; --faint:#9A968C;
+    --zhu:#95230b; --gold:#BA7517; --goldbg:#FAEEDA; --ok:#0F6E56;
+    --gray:#EDE9DF; --line:#E0DACC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+       font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+       padding:18px 14px 26px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:540px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .who{display:flex;align-items:center;gap:9px}
+  .av{width:36px;height:36px;border-radius:9px;background:var(--zhu);color:#fff;
+      display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;flex:none}
+  .who .n{font-size:15px;font-weight:500}
+  .who .t{font-size:11px;color:var(--faint)}
+  .mood{flex:none;text-align:center;background:var(--card);border:1px solid var(--line);
+        border-radius:11px;padding:6px 12px;min-width:72px}
+  .mood .w{font-size:10px;color:var(--faint)}
+  .mood .v{font-size:15px;font-weight:500;margin-top:1px}
+  .bar{display:flex;gap:3px;margin-bottom:8px}
+  .bar i{flex:1;text-align:center;font-size:10.5px;padding:4px 0;border-radius:5px;
+         background:#fff;border:1px solid var(--line);color:var(--faint);font-style:normal}
+  .bar i.on{background:var(--zhu);color:#fff;border-color:var(--zhu)}
+  .bar i.ok{background:var(--goldbg);color:var(--gold);border-color:var(--gold)}
+  .bar i.bad{background:var(--gray);color:var(--faint);text-decoration:line-through}
+  .hud{display:flex;gap:12px;font-size:11px;color:var(--sub);margin-bottom:10px}
+  .hud b{font-weight:500;color:var(--zhu);font-size:13px}
+  .flow{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        height:430px;overflow-y:auto;padding:14px 14px 18px}
+  .p{animation:in .3s ease}
+  @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .div{text-align:center;font-size:11px;color:var(--faint);letter-spacing:.2em;margin:16px 0 12px}
+  .div b{color:var(--gold);font-weight:500;letter-spacing:0}
+  .msg{display:flex;gap:8px;align-items:flex-start;margin-bottom:9px}
+  .msg.right{flex-direction:row-reverse}
+  .av.s{width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;
+        justify-content:center;color:#fff;font-size:13px;font-weight:500;background:var(--zhu)}
+  .av.e{width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;
+        justify-content:center;color:#fff;font-size:13px;font-weight:500;background:#A8A093}
+  .col{min-width:0}
+  .nm{font-size:11px;color:var(--faint);margin-bottom:3px}
+  .msg.right .nm{display:none}
+  .bub{background:#FBF9F4;border:1px solid var(--line);border-radius:3px 12px 12px 12px;
+       padding:8px 12px;font-size:14.5px;max-width:300px}
+  .msg.right .bub{background:var(--gray);border-color:#DFD9CB;border-radius:12px 3px 12px 12px}
+  .narr{text-align:center;font-size:12.5px;color:var(--faint);padding:2px 8% 8px}
+  .pen{text-align:center;font-size:11.5px;color:var(--zhu);letter-spacing:.06em;margin:0 0 6px}
+  .gain{text-align:center;font-size:11.5px;color:var(--ok);letter-spacing:.06em;margin:0 0 6px}
+  #hr{transition:color .15s}
+  #hr.up{color:var(--ok);font-size:16px}
+  #hr.down{color:var(--zhu);font-size:16px}
+  .act{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .act .q{font-size:12.5px;color:var(--sub);margin-bottom:10px}
+  .knob{width:100px;height:100px;border-radius:50%;border:2px solid var(--zhu);background:#fff;color:var(--zhu);
+        font-size:24px;font-weight:500;cursor:pointer;margin:0 auto;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;line-height:1.2}
+  .knob small{font-size:11px;font-weight:400;color:var(--sub)}
+  .knob:active{background:#FBF2EC}
+  .clk{font-size:30px;font-weight:500;color:var(--zhu);letter-spacing:.05em}
+  .opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .opt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;
+       font-size:14.5px;cursor:pointer;text-align:left}
+  .opt:active{background:var(--gray)}
+  .idle{margin-top:12px;text-align:center;font-size:12.5px;color:var(--faint);padding:14px 0}
+  .next{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+        padding:12px 14px;text-align:center}
+  .next .nk{font-size:14.5px;margin-bottom:4px}
+  .next .nk .tag{font-size:11px;color:var(--gold);border:1px solid var(--gold);border-radius:999px;
+        padding:1px 8px;margin-left:6px;vertical-align:1px}
+  .next .nt{font-size:12.5px;color:var(--sub)}
+  .next .nc{font-size:11.5px;color:var(--faint);margin-top:3px}
+  .next.anc{border-color:var(--gold)}
+  .next.done{background:transparent;border-style:dashed}
+  .next .na2{font-size:12px;color:var(--gold);margin-top:6px}
+  .skip{font-size:11px;color:var(--faint);text-decoration:underline;cursor:pointer;margin-top:8px;display:inline-block}
+  .demo{background:var(--gray);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .demo .t{font-size:11px;color:var(--sub);margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--sub);cursor:pointer}
+  .chip.on{background:var(--zhu);color:#fff;border-color:var(--zhu)}
+  .chip.day{background:#fff;border-color:var(--gold);color:var(--gold)}
+  .chip.day.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .rec{background:var(--gray);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+       font-size:12.5px;line-height:1.9;margin:8px 0 12px}
+  .rec .k{font-size:11px;letter-spacing:.2em;color:var(--sub);margin-bottom:6px}
+  .rec .row{display:flex;gap:8px}
+  .rec .row b{font-weight:500;color:var(--sub);min-width:64px;flex:none}
+  .foot{margin-top:14px;font-size:11px;color:var(--faint);text-align:center;line-height:1.7}
+  .foot span{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="who">
+      <div class="av">李</div>
+      <div><div class="n">李淳风</div><div class="t" id="dt">司天监司正 · 第一日 · 清</div></div>
+    </div>
+    <div class="mood"><div class="w">神色</div><div class="v" id="mv">淡淡</div></div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="hud">
+    <span>锚点 <b id="ha">0</b>/<span id="hat">4</span></span>
+    <span>官声 <b id="hr">0</b></span>
+    <span>灵泉 <b id="hq">0</b></span>
+  </div>
+  <div class="demo">
+    <div class="t">第几日</div>
+    <div class="chips" id="days"></div>
+  </div>
+  <div class="demo">
+    <div class="t">演示更漏 · 挡位只列当日有功课的时辰，点到即司正来问；跳过去，他就等不到人</div>
+    <div class="chips" id="clocks"></div>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div id="stage"></div>
+  <div class="foot">对话原型 v8 · 八日版 · 进度自动存档，刷新页面不丢<br>
+    <span id="sv">（尚未存档）</span><br>
+    内容为传统生活常识整理，不构成健康建议</div>
+</div>
+
+<script>
+var ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+// 天数中文数字（多日化后不能再用三元写死一/二）
+var CN = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二'];
+function cn(n){ return CN[n] || String(n); }
+
+// ============ 第一日（v6 原稿，未改） ============
+// 合规口径见「司天监稿-阿辰审读意见.md」第二节。
+// 注：不要在注释里复述审读意见里的用词原文，扫描器会把注释当正文命中。
+var INTRO1 = [
+  {t:'narr', s:'天还没亮。你抱着一摞刚领的《时辰盘经》站在东廊下。昨夜抄录星图到丑时，眼下青黑未消。司正李淳风推门而入，手中提着一盏青铜漏刻。'},
+  {t:'narr', s:'他抬眼打量了你一下，没多问，先把漏刻挂上檐角，校了一遍刻度。'},
+  {t:'m', s:'气浮于上，眼下青黑——你入司天监之前，是做什么的？'},
+  {t:'e', s:'回司正，弟子此前在城中做事，常加班到深夜，靠浓茶提神，靠甜饮回魂。'},
+  {t:'m', s:'难怪。你先记住一件事：进了这一门，头二十一日，我不教你推历，也不教你观星。'},
+  {t:'e', s:'……那弟子这二十一日，学什么？'},
+  // ⚠️ 核心铺垫（2026-10-10 主人定）：必须回答「为什么他要管你喝水睡觉」——
+  //    答案不是养生，是司天监的专业要求：观测者本人就是一具器，器不准，历就不准。
+  //    扣开场第 2 拍「校漏刻」的伏笔，与每日旁白「校刻度/记云气」同源。
+  {t:'m', s:'学把你这一身摆平。你看檐角那具漏刻——水不匀，刻就浮；刻一浮，一夜的观测全废。'},
+  {t:'m', s:'人也是一具器。你熬夜、空腹、气浮于上，眼就花，手就抖，记下的时刻差了分毫，这一夜便算白站。'},
+  {t:'m', s:'司天监的历，是从人手里出来的。人不准，历就不准。我管你饮水、进食、闭目、躺下——不是心疼你，是不肯拿一具歪了的器去测天。'},
+  {t:'e', s:'弟子愚钝……只当司正是管弟子起居。'},
+  {t:'m', s:'不是管你起居。人身是一小天地，十二时辰各主一事——顺着走是顺天，逆着走是逆天。你连自己这一日的时辰都摆不平，抬头看天，也是白看。'},
+  {t:'e', s:'弟子知错。可入了司天监，功课繁重，昨夜抄星图到丑时……'},
+  {t:'m', s:'所以今日先教你顺时。四件事：卯时饮水、辰时进食、午时闭目、亥时收心。其余的，慢慢来。'},
+  {t:'rec', k:'新手功课 · 已发布', rows:[['四锚点','卯时饮水 · 辰时进食 · 午时闭目 · 亥时收心'],['为何如此','司天监的历从人手里出来。人不准，历就不准——这二十一日，先校你这一身。'],['照做','官声 +2（做足）/ +1（打折），当场入账'],['做不成','官声要扣：打折 −1、不做或错过 −2。他记着，明日接着问。']]}
+];
+
+var EV1 = [
+{z:'卯',s:390,e:420,jing:'日出',anchor:true,nodes:[
+  // ⚠️ 2026-10-10 主人批「像老妈子」后按新准则重写：以身为教（他自己那杯已饮尽）、
+  //    讲法度不讲疗效、不报剂量、打折只记数不说教
+  {narr:'卯初。院中漏刻滴答。他立在刻尺前，校昨夜的刻度。手边一只空杯——他自己那杯，已经饮尽了。',
+   say:'卯初。先去倒水。昨夜几时睡的。',
+   opts:[{t:'抄到丑时',reply:'回司正，抄到丑时，约莫两更天才躺下。',to:1},
+         {t:'亥时就躺了',reply:'亥时末便躺下了。',to:1},
+         {t:'一夜没合眼',reply:'……一夜没合眼。',to:2}]},
+  {say:'卯时，大肠当令。这一杯不为解渴——一夜浮上来的，此刻沉下去。一日之门，从这一刻开。我日日此时饮。你跟着。',
+   opts:[{t:'倒了',reply:'（倒了一杯，饮尽）',to:3},
+         {t:'晨起饮不下',reply:'司正，弟子晨起饮不下。',to:4},
+         {t:'还没顾上',reply:'弟子起晚了，还没顾上。',to:5},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下，告个假。',to:7}]},
+  {say:'一夜没合眼。你身上那台刻漏乱了。这一杯，是先把刻拨回来。喝了。',
+   opts:[{t:'喝了',reply:'（饮尽一杯）',to:3},{t:'只饮半杯',reply:'（只饮了半杯）',to:4}]},
+  {narr:'他看了眼你手里那只空杯，回头接着校他的刻尺。',say:'嗯。一日之门开了。去点卯。',end:2},
+  {say:'饮不下也得饮。卯时这一杯，是这一日的门。喝了。',
+   opts:[{t:'站着饮尽',reply:'（站着饮尽了一杯）',to:6},{t:'只抿两口',reply:'……只抿了两口，实在灌不下。',to:8}]},
+  {say:'卯时将尽。此刻不饮，这一日的第一道门就关着。去饮。',
+   opts:[{t:'这就倒',reply:'（饮尽）',to:6},{t:'抿了两口',reply:'（抿了两口）',to:8}]},
+  {say:'嗯。一日从这一刻起。',end:1},
+  {say:'那这一杯，你自己记着。',end:-1},
+  {say:'两口。',end:0}
+],miss:{narr:'卯时过了。东廊下无人。师傅把手里的漏刻看了看，没说什么。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',anchor:true,nodes:[
+  {narr:'辰时。膳堂开了。他已在案边推历，头也不抬。',
+   say:'辰时。进食。你平日这一顿吃什么。',
+   opts:[{t:'路上买个炊饼',reply:'常常来不及，路上买个炊饼。',to:1},
+         {t:'不吃，灌浓茶',reply:'回司正，干脆不吃，到值房灌一壶浓茶。',to:2},
+         {t:'吃了粥和蛋',reply:'吃了粥和蛋。',to:3}]},
+  {say:'一口炊饼，撑不到午时。去盛碗粥。要紧的是时辰，不是菜。',
+   opts:[{t:'这就去吃',reply:'（去吃了）',to:4},
+         {t:'哪有时间煮粥',reply:'司正，辰时就要点卯，哪有时间煮粥？',to:5},
+         {t:'来不及了，还是吃炊饼',reply:'（来不及了，还是吃了那个炊饼）',to:6},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回想空着肚子去点卯。',to:6}]},
+  {say:'空腹灌浓茶。去盛碗粥。',
+   opts:[{t:'这就去吃',reply:'（去吃了）',to:4},
+         {t:'先喝碗粥',reply:'（先喝了碗粥，蛋待会儿补）',to:10}]},
+  {say:'三样俱全的，不必来报。缺了的，自己说。',
+   opts:[{t:'都吃了',reply:'都吃了。',to:7},{t:'蛋没吃',reply:'蛋没吃。',to:8}]},
+  {say:'嗯。这一顿落在辰时，就算数。',end:2},
+  {say:'你夜里抄星图的时间，够煮一锅粥。',
+   opts:[{t:'那去吃',reply:'……那弟子去吃。',to:4},{t:'先喝碗粥',reply:'……那先喝碗粥，蛋待会儿补。',to:10}]},
+  {say:'嗯。那便饿到午时。',end:-1},
+  {say:'嗯。一样不缺。明日照旧。',end:2},
+  {say:'缺的补上。补没补，你自己清楚。',
+   opts:[{t:'补上了',reply:'（把蛋和核桃补上）',to:9},{t:'只把蛋吃了',reply:'（只把蛋吃了，核桃揣在袖里）',to:10}]},
+  {say:'嗯。',end:1},
+  {say:'也行。总归是吃了。',end:0}
+],miss:{narr:'辰时过了。膳堂的粥凉在锅里。师傅自己盛了一碗，坐着吃，没叫你。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',nodes:[
+  {say:'巳时。你在做什么。',
+   opts:[{t:'抄星图',reply:'回司正，抄录昨夜星图，眼睛发涩。',to:1},
+         {t:'在值房当值',reply:'在值房当值。',to:1}]},
+  {say:'握空拳，敲大腿外侧。左右各三十下。敲完接着抄。',
+   opts:[{t:'敲',reply:'（握拳敲了起来）',act:{type:'count',n:60,unit:'下'},to:2},
+         {t:'在值房里敲？同僚会不会觉得奇怪？',reply:'在值房里敲？同僚会不会觉得奇怪？',to:3},
+         {t:'只敲二十下',reply:'（只敲了二十下）',to:4},
+         {t:'这回不敲',reply:'司正恕罪，弟子这回想歇一歇。',to:6}]},
+  {say:'六十下。够数。起来。',end:1},
+  {say:'同僚看不看，与你何干。接水的路上敲，无人管你。',
+   opts:[{t:'去敲',reply:'（去敲了）',act:{type:'count',n:60,unit:'下'},to:2},
+         {t:'实在不便',reply:'司正，实在不便……',to:5}]},
+  {say:'二十下。够么。',
+   opts:[{t:'补足六十',reply:'（补足六十下）',act:{type:'count',n:60,unit:'下'},to:2},
+         {t:'明日一早补上',reply:'司正恕罪，明日一早补上。',to:6}]},
+  {say:'嗯。接水路上敲。今日总归要敲够。',end:0},
+  {say:'嗯。你忙。',end:-1}
+],miss:{narr:'巳时过了。那六十下，师傅没等到，此后也没再提。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',anchor:true,nodes:[
+  // 2026-10-10 按主人参考稿重写：师傅不问「还没吃」，旁白交代画面；拖延只答「午时过了」；
+  // 「去不去在你」把责任还给弟子；收梢「他不再看你，转身去看漏刻」；「自己记着」不是「我记着」
+  {narr:'午时钟响。你还在案前抄录，案角那碗饭已经凉了。他在院中量晷影，头也不回。',
+   say:'午时。七分饱，闭目一刻钟。',
+   opts:[{t:'午膳吃过了',reply:'弟子在膳堂吃过了。',to:1},{t:'还没吃',reply:'还没吃。',to:2}]},
+  {say:'七分。停筷。',
+   opts:[{t:'剩了，七分',reply:'剩了，七分。',to:3},{t:'没忍住，吃撑了',reply:'没忍住，吃撑了。',to:4}]},
+  {say:'午时过了。',
+   opts:[{t:'现在去吃',reply:'……那弟子现在去吃。',to:3},
+         {t:'容弟子晚半个时辰',reply:'回司正，弟子手上正忙，容弟子晚半个时辰再吃。',to:5}]},
+  {say:'去不去在你。闭目一刻钟，现在做。',
+   opts:[{t:'闭目坐下',reply:'（闭目坐下）',act:{type:'time',min:15},to:6},
+         {t:'趴一会儿',reply:'（趴着眯了一会儿）',to:7},
+         {t:'翻两页闲书',reply:'睡不着，翻两页。',to:8},
+         {t:'这回不闭',reply:'司正恕罪，弟子手上还有一桩，这回想省了这一刻。',to:9}]},
+  {say:'撑了。下回停筷，停在七分。',
+   opts:[{t:'下回七分',reply:'下回七分。',to:10},{t:'当时忍不住',reply:'当时忍不住。',to:10}]},
+  {say:'那便晚。这一顿，你自己记着。',end:-1},
+  {narr:'他不再看你，转身去看漏刻。你坐了一刻，那点浮躁自己沉了下去。',say:'一刻到了。起来吧。',end:2},
+  {say:'也行。能阖眼，就算数。',end:1},
+  {narr:'他看了一眼你手里的闲书，没说话，接着量他的晷影。',say:'那就不算数。',end:-1},
+  {say:'不闭。那这一刻，明日补。',end:-1},
+  {say:'记住就行。',end:0}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻，走时把窗合了半扇。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',nodes:[
+  {say:'申时。水。你这一向下午喝什么。',
+   opts:[{t:'常买甜汤',reply:'回司正，一到申时就撑不住，常去街角买碗甜汤。',to:1},
+         {t:'还好',reply:'还好。',to:1}]},
+  {say:'申时这一杯，不要甜的。白水，或姜。',
+   opts:[{t:'泡上了',reply:'泡上了。',to:2},
+         {t:'值房里没有枸杞',reply:'值房里没有枸杞。',to:3},
+         {t:'这回不喝',reply:'司正恕罪，弟子这回……实实不想喝。',to:5}]},
+  {say:'嗯。撑到酉时。',end:1},
+  {say:'那就白水。',
+   opts:[{t:'去倒白水',reply:'（去倒了白水）',to:4},{t:'只喝两口',reply:'（只喝了两口，实实不渴）',to:5}]},
+  {say:'嗯。水总归是喝了。',end:1},
+  {say:'嗯。那便渴到酉时。',end:-1}
+],miss:{narr:'申时过了。你那只茶盏，到掌灯时分还是空的。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',main:true,nodes:[
+  {say:'酉时。日落前落肚。你几时吃。',
+   opts:[{t:'常常八九点',reply:'常常八九点，放值后才吃。',to:1},
+         {t:'还没吃',reply:'还没吃。',to:2}]},
+  {say:'日落后落肚的，是这一日的最后一顿。今日这一顿：七分，清淡。',
+   opts:[{t:'照司正说的吃',reply:'（照司正说的吃了）',to:3},
+         {t:'酉时还没放值',reply:'可弟子酉时还没放值。',to:4},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回想空着这一顿。',to:5}]},
+  {say:'酉时过了。',
+   opts:[{t:'现在去吃',reply:'……那弟子现在去吃。',to:1},
+         {t:'想晚些再吃',reply:'回司正，弟子不饿，想晚些再吃。',to:5}]},
+  {say:'嗯。日落前落了肚，就算数。',end:2},
+  {say:'那就放值路上买个饭团。落在酉时，强过落在深夜。',
+   opts:[{t:'买了饭团',reply:'（买了个饭团）',to:6},{t:'算了',reply:'回司正，等放值再说罢。',to:5}]},
+  {say:'那便放值之后。这一顿，你自己记着。',end:-1},
+  {say:'嗯。吃了，就算数。',end:1}
+],miss:{narr:'酉时过了。师傅在院里站了很久。晚饭的事，一个字没提。',say:'',mood:-2}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',nodes:[
+  {say:'戌时。宜静。你在做什么。',
+   opts:[{t:'瘫着翻闲书',reply:'刚回舍房，瘫在床上翻闲书。',to:1},
+         {t:'在院里走动',reply:'在院里走动。',to:1}]},
+  {say:'饭后院中缓行一趟。回来，闲书搁在外间，人进卧房。',
+   opts:[{t:'出去缓行',reply:'（出门缓步走）',act:{type:'time',min:10},to:2},
+         {t:'睡前不翻两页睡不着',reply:'司正，这有点难……弟子睡前不翻两页睡不着。',to:3},
+         {t:'只在廊下站站',reply:'（只在廊下站了站）',to:4}]},
+  {narr:'他往你手里看了一眼。',say:'走了就好。',
+   opts:[{t:'搁在外间',reply:'搁在外间了。',to:5},{t:'带进卧房',reply:'带着呢。',to:6}]},
+  {say:'闲书搁外间。人进卧房。',
+   opts:[{t:'那去走走',reply:'……那去走走。',act:{type:'time',min:10},to:2},
+         {t:'实在走不动',reply:'司正，弟子实在走不动了。',to:4}]},
+  {say:'嗯。走不动，那就在院里站一刻。',end:0},
+  {say:'嗯。卧房只留给睡觉。别处的事，别带进去。',end:1},
+  {say:'搁下。',end:0}
+],miss:{narr:'戌时过了。师傅自己走了一圈回来，鞋底沾着院里的落叶。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',main:true,anchor:true,nodes:[
+  {say:'亥时。揉腹五十圈，躺下，灯灭。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'星图还没抄完，明日要交',reply:'司正，星图还没抄完，明日要交。',to:2},
+         {t:'只揉二十圈',reply:'（只揉了二十圈）',to:3},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……想省了。',to:7}]},
+  {say:'五十圈，够数。躺下，灯灭。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:4},{t:'再看会儿',reply:'容弟子再看一会儿。',to:5}]},
+  {say:'抄不完，卯时起来抄。你熬夜抄的那份星图，明日我一看便知——手抖出来的刻，歪的。',
+   opts:[{t:'真的吗？',reply:'真的吗？',to:6},
+         {t:'那先揉腹',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1}]},
+  {say:'二十圈。够么。',
+   opts:[{t:'补足五十',reply:'（补足五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'明日一早补上',reply:'司正恕罪，明日一早补上。',to:7}]},
+  {narr:'他封了今日的观测簿，吹了灯。屋里黑下来。',say:'灯灭了，这一日就结了。',end:2},
+  {narr:'师傅把灯吹熄了，屋里黑下来。他没有说话。',say:'',end:-1},
+  {say:'躺下。呼吸法是明日的事。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:4},{t:'再看会儿',reply:'容弟子再看一会儿。',to:5}]},
+  {say:'嗯。灯，你自己吹。',end:-1}
+],miss:{narr:'亥时过了。灯还亮着。师傅从窗下走过，脚步没有停。',say:'',mood:-2}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',nodes:[
+  {narr:'子正。漏刻滴到最后一格。院里没有灯。',
+   say:'今日校过一遍。明日卯时，接着校。',
+   opts:[{t:'弟子尽力',reply:'弟子尽力。',to:1},{t:'已经躺下了',reply:'（已经躺下了）',to:1}]},
+  {say:'亥时躺下，这一日才算收。收不了的，明日从头再来。去睡。',end:1}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+// ============ 第二日 · 断（断夜宵与重油） ============
+// 素材来源：素材-第2-7天-定稿.json 第 2 天
+// 这一日的写法：师傅记着昨日。他在竹简上刻痕，一件一道，昨日的事今日还提。
+var INTRO2 = [
+  {t:'narr', s:'第二日。天还没亮你就醒了——昨夜亥时躺下，比往常早了两个时辰。身上还留着昨日那点乏，但眼睛是清的。'},
+  {t:'narr', s:'廊下有人。李淳风立在昨日那个位置，手里多了一片竹简。'},
+  {t:'m', s:'起得来。昨日那四件，是校你这具器的头一遍。今日接着校。'},
+  {t:'rec', k:'今日功课 · 第二日 · 断', rows:[
+    ['第一件','酉时 · 晚饭七分饱，清淡，戌时前吃完'],
+    ['第二件','亥时 · 戌后不再入口，渴了温水两口'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2。今日这两件，明日接着问。']]}
+];
+
+var EV2 = [
+{z:'卯',s:390,e:420,jing:'日出',nodes:[
+  // 2026-10-10 主人圈「多少。/三百，一滴不少」= 查岗 + 毫升。按纠偏准则重写：不问，弟子主动交代；删「多少」层
+  {narr:'天光未开，东廊下已有人影。他手里捻着那片竹简，见你出来，抬了抬眼。',
+   say:'昨日那道痕，今日续上。水，先倒。',
+   opts:[{t:'站着饮尽了',reply:'回司正，站着饮尽了。',to:1},
+         {t:'只抿了两口',reply:'……只抿了两口。',to:6},
+         {t:'忘了',reply:'……忘了。',to:2},
+         {t:'喝了口凉的',reply:'喝了。不过是凉的。',to:4}]},
+  {narr:'他在竹简上刻了一道。',say:'嗯。第二日了。',end:2},
+  {say:'忘了。',
+   opts:[{t:'现在去喝',reply:'（转身倒了一杯，站着饮尽）',to:3},
+         {t:'稍后再喝',reply:'司正，容弟子稍后再喝罢。',to:7},
+         {t:'这回不喝',reply:'司正恕罪，弟子这回……实在不想喝。',to:8}]},
+  {narr:'他在竹简上补了一道。',say:'补上了，算数。明日卯时，不等我说。',end:1},
+  {say:'凉的。',
+   opts:[{t:'换温水重饮',reply:'……（换了温水，重饮一杯）',to:3},
+         {t:'凉的也一样',reply:'弟子愚钝——左右都是水，凉的可有分别？',to:5}]},
+  {say:'一日之门，从卯时开。开门这一杯，要温的。',end:0},
+  {narr:'他看了你一眼，在竹简上刻了半道。',say:'两口。也是喝了。你自己清楚。',end:0},
+  {say:'稍后。你有多少个稍后。',end:-1},
+  {say:'不喝。那这一杯，明日一并算。',end:-1}
+],miss:{narr:'卯时过了。竹简上那一道空着，他没有刻。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',nodes:[
+  // 2026-10-10 按纠偏准则重写：删保姆摆饭（他自己在推历）、删「我要看着你吃完」（监视）、删「蛋呢。」（查岗）、删「我替你留粥」（慈母）
+  {narr:'灶间有粥香。他在案边推历，头也不抬。',
+   say:'辰时。坐下吃。',
+   opts:[{t:'坐下吃',reply:'（坐下，慢慢吃完）',to:1},
+         {t:'哪有时间煮粥',reply:'司正，辰时就要点卯，哪有时间煮粥？',to:2},
+         {t:'带在路上吃不也一样',reply:'回司正，带在路上吃，可有分别？',to:4},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着。',to:6}]},
+  {narr:'他抬眼看了看你面前的空碗，低头接着推他的历。',say:'嗯。这一顿落在辰时，就算数。',end:2},
+  {say:'你夜里抄星图的时间，够煮一锅粥。',
+   opts:[{t:'……（去盛粥）',reply:'……（盛了一碗，坐下）',to:1},
+         {t:'点卯回来再吃',reply:'司正，容弟子点卯回来再吃。',to:5}]},
+  {say:'嗯。两口。',end:0},
+  {say:'辰时的饭，坐下吃。这是规矩。',
+   opts:[{t:'坐下',reply:'……（坐下吃了）',to:1},{t:'站着吃两口',reply:'（站着吃了两口粥）',to:3}]},
+  {say:'点卯回来再吃。粥凉了，也怪不得谁。',end:-1},
+  {say:'空着。巳时你自己知道。',end:-1}
+],miss:{narr:'辰时过了。灶上的粥凉在锅里。他自己盛了一碗，坐着吃，没叫你。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',nodes:[
+  {narr:'日头爬上窗棂。他从你身后走过，在你椅背上敲了两下。',
+   say:'昨日六十下。今日还是六十。敲。',
+   opts:[{t:'敲',reply:'（握空拳，敲下去）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'昨日不是敲过了么',reply:'回司正，昨日不是敲过了么？',to:3},
+         {t:'在值房里敲，同僚看了怎么想',reply:'回司正，在值房里敲，同僚见了怕要侧目。',to:4},
+         {t:'这回不敲',reply:'司正恕罪，弟子这回想歇一歇。',to:6}]},
+  {narr:'他背对着你，笔没停。',say:'数是你自己的。',
+   opts:[{t:'六十，一下不少',reply:'六十，一下不少。',to:2},
+         {t:'三十上下',reply:'……三十上下。',to:5}]},
+  {narr:'他往你腿上看了一眼。',say:'嗯。起来走两步试试。',end:1},
+  {say:'昨日是昨日。今日重敲。',
+   opts:[{t:'那今日敲',reply:'（握空拳）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'先敲三十下',reply:'（先敲了三十下）',to:5}]},
+  {say:'同僚看不看，与你何干。院里敲，无人管你。',
+   opts:[{t:'去院中敲',reply:'（去院中敲了）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'实在不便',reply:'司正，实在不便……',to:6}]},
+  {say:'三十。我数着的。再补三十。',end:0},
+  {say:'那便明日。六十下，一并算。',end:-1}
+],miss:{narr:'巳时过了。他没有敲你椅背，也没再提那六十下。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',nodes:[
+  {narr:'饭毕。他没走，坐在对面，闭着眼。',
+   say:'午时。昨日那一刻，今日再闭。',
+   opts:[{t:'闭了',reply:'闭了。坐着眯了一刻。',to:1},
+         {t:'趴着看了会儿东西',reply:'……趴着看了一会儿案上东西。',to:3},
+         {t:'午后有事，没顾上',reply:'午后有事，没顾上。',to:4}]},
+  {say:'今日再闭一刻。一刻，现在。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:2},
+         {t:'今日实在抽不开',reply:'司正，今日实在抽不开身。',to:5},
+         {t:'这回不闭',reply:'司正恕罪，弟子这回……想省了这一刻。',to:5}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了，案上多了一杯温水。',say:'够一刻。',end:2},
+  {say:'趴着看东西，眼是闭的，神是乱的。那不算。',
+   opts:[{t:'那重闭',reply:'……（重闭上眼）',act:{type:'time',min:15},to:2},
+         {t:'不算就算',reply:'……是。弟子知道了。',to:5}]},
+  {say:'没顾上。那今日顾上。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:2},
+         {t:'还是没空',reply:'司正恕罪，弟子还是腾不出空。',to:5}]},
+  {say:'你总有事。',end:-1}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻，走时把窗合了半扇。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',nodes:[
+  {narr:'日头偏西。你伏在案上，他端着杯子从你身边过。',
+   say:'今日添一件。这个时辰，起身去接一趟水。接水不算，还要绕值房走两圈。',
+   opts:[{t:'这就去',reply:'（起身，接了水，绕了两圈）',to:1},
+         {t:'走两圈是为什么',reply:'回司正，喝水弟子明白，走两圈是为什么？',to:2},
+         {t:'手上正到紧要处',reply:'回司正，手上这一桩正到紧要处，容弟子片刻。',to:4}]},
+  {say:'嗯。走了，就算数。',end:1},
+  {say:'坐久了，站起来。水是顺带的，走是要紧的。',
+   opts:[{t:'这就去',reply:'（去了）',to:1},{t:'知道了',reply:'弟子知道了。',to:3}]},
+  {say:'知道和做，隔着一个申时。',end:0},
+  {say:'紧要处。你这一日，有几个紧要处。',end:-1}
+],miss:{narr:'申时过了。你那只茶盏，到掌灯时分还是空的。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',anchor:true,nodes:[
+  {narr:'灶上热气腾起来。他立在灶边，看你往锅里下油。',
+   say:'今日第一件要紧的：这一顿，七分饱，清淡，戌时前吃完。',
+   opts:[{t:'七分饱，清淡',reply:'（半碗杂粮饭，青菜豆腐，放下筷子时还剩三分）',to:1},
+         {t:'一勺油下去，辣子也下了',reply:'（一勺油下去，辣子也下了）',to:3},
+         {t:'还没下锅',reply:'还没下锅。',to:5},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着这一顿。',to:8}]},
+  {narr:'他往你碗里看了一眼。',say:'清。这一顿的底色，要清。',
+   opts:[{t:'半勺',reply:'半勺。',to:2},
+         {t:'今日没放油',reply:'今日没放。',to:2},
+         {t:'一大勺',reply:'……一大勺。',to:4}]},
+  {narr:'他往你碗里看了一会儿。',say:'嗯。这一顿落在清淡上，就算数。',end:2},
+  {say:'重油重盐。这一顿，记上一半。',
+   opts:[{t:'倒掉重做',reply:'……（倒掉，重做了一份清淡的）',to:2},
+         {t:'已经下锅了',reply:'已经下锅了……恕罪，来不及了。',to:6}]},
+  {say:'一大勺。明日减半。',end:0},
+  {say:'戌时前。过了戌时，这一顿就不算数。',
+   opts:[{t:'这就去做',reply:'（去了灶间）',to:1},
+         {t:'想晚些再吃',reply:'回司正，弟子不饿，想晚些再吃。',to:7}]},
+  {say:'那便少盛些。',end:0},
+  {say:'晚些。这一顿，你自己记着。',end:-1},
+  {say:'空着。这一顿，明日一并算。',end:-1}
+],miss:{narr:'酉时过了。灶间没人。他把锅盖上了，坐在灶下没走。',say:'今日第一件，没成。',mood:-2}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',nodes:[
+  {narr:'饭后。他在院门口换了一双软底鞋，回头看你。',
+   say:'走。一刻钟。今日陪你走一段。',
+   opts:[{t:'走',reply:'（跟着出了门）',act:{type:'time',min:10},to:1},
+         {t:'今日乏，不想动',reply:'弟子今日乏得紧，怕是走不动了。',to:2},
+         {t:'屋里转转不也一样',reply:'回司正，在屋里转转，可有分别？',to:3}]},
+  {narr:'走了小半刻，两个人都没说话。',
+   say:'昨日这一顿，是街市上端回来的。今日是你自己灶上出的。',end:2},
+  {say:'乏。坐着也乏，走着也乏。走完这一刻，回去躺下。',
+   opts:[{t:'走',reply:'（跟着出了门）',act:{type:'time',min:10},to:1},
+         {t:'告个假',reply:'司正，弟子今日乏，容弟子告个假。',to:4}]},
+  {say:'屋里九步到头。走不开。',
+   opts:[{t:'那走',reply:'（跟着出了门）',act:{type:'time',min:10},to:1},
+         {t:'那告个假',reply:'那……容弟子告个假。',to:4}]},
+  {say:'那你歇着。',end:-1}
+],miss:{narr:'戌时过了。院门没开。他自己走了一圈回来，鞋底沾着院里的落叶。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:true,nodes:[
+  {narr:'灯芯剪过了。他立在门口，正挡着去灶间的那条路。',
+   say:'今日第二件要紧的：戌时之后，不要再入口。渴了，温水两口。',
+   opts:[{t:'不吃了',reply:'（放下手里的东西，坐回灯下）',to:1},
+         {t:'夜里真会饿',reply:'可到了夜里，真会饿。',to:3},
+         {t:'方才拿了一块点心',reply:'……方才拿了一块点心。',to:5}]},
+  {say:'戌到亥这一程。忍得住，就去躺下。',
+   opts:[{t:'忍得住',reply:'忍得住。',to:2},{t:'怕是忍不住',reply:'弟子怕是忍不住。',to:4}]},
+  {narr:'他把灯芯又剪短了一截。',say:'嗯。去躺下。',end:2},
+  {say:'饿。亥时躺下，那一阵就过去了；熬着，它就一直在。',
+   opts:[{t:'那我躺下',reply:'……（躺下了）',to:2},{t:'真饿了怎么办',reply:'司正，若是夜里真饿了，该怎么办？',to:6}]},
+  {say:'忍不住，温水两口。别的，一概不算。',end:1},
+  {say:'一块。就一块。',
+   opts:[{t:'放回去',reply:'……（放回去了）',to:2},{t:'已经吃了',reply:'已经吃了。',to:7}]},
+  {say:'温水两口。别的，一概不算数。',end:1},
+  {say:'吃了就吃了。明日戌时，接着。',end:0}
+],miss:{narr:'亥时过了。灯还亮着。他从你窗下走过，脚步没有停。',say:'',mood:-2}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',nodes:[
+  {narr:'漏刻滴到子正。他提灯从廊下走过。',
+   say:'第二日，毕。',
+   opts:[{t:'弟子记下了',reply:'弟子记下了。',to:1},{t:'（已经躺下）',reply:'（已经躺下了）',to:1}]},
+  {say:'明日第三日。睡。',end:0}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+// ============ 第三日 · 动（断久坐） ============
+// ⚠️ jing 字段改用汉代十二时辰古称（夜半/鸡鸣/平旦/日出/食时/隅中/日中/日昃/晡时/日入/黄昏/人定），
+//    不再写经络名——经络是郎中的事，司天监记的是日影。
+var INTRO3 = [
+  {t:'narr', s:'第三日。天光未开，你已经自己倒了那杯水。他立在檐下换漏刻的水，手里那片竹简比昨日厚了一分。'},
+  {t:'m', s:'前两日校的是入口与出口。今日校一样别的：坐。'},
+  {t:'e', s:'坐？'},
+  {t:'m', s:'你一日坐几个时辰，自己数过没有。观天的人坐得住是本分，坐死了便是废器——漏刻的水尚且要动，何况人。'},
+  {t:'rec', k:'今日功课 · 第三日 · 动', rows:[
+    ['要紧两件','巳时 · 坐满一个时辰起身走一圈／戌时 · 饭后缓步一刻钟'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2。这一身是器，久坐不动，器就锈了。']]}
+];
+
+var EV3 = [
+{z:'卯',s:390,e:420,jing:'日出',nodes:[
+  {narr:'卯初。他换漏刻的水，没看你。',
+   say:'卯时。今日我不说。',
+   opts:[{t:'饮尽了',reply:'（饮尽了）',to:1},
+         {t:'只抿两口',reply:'……只抿了两口。',to:2},
+         {t:'忘了',reply:'……忘了。',to:3},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下，告个假。',to:4}]},
+  {narr:'他在竹简上刻了一道。',say:'嗯。',end:2},
+  {say:'两口。你自己清楚。',end:0},
+  {say:'忘了。',
+   opts:[{t:'现在去饮',reply:'（转身倒了一杯，饮尽）',to:5},
+         {t:'稍后再饮',reply:'司正，容弟子稍后再饮罢。',to:6},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {say:'那这一杯，明日一并算。',end:-1},
+  {say:'补上，也算数。',end:1},
+  {say:'稍后。这一日的头一道，你自己记着。',end:-1}
+],miss:{narr:'卯时过了。他换完水就走了。竹简上那一道空着。',say:'',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',nodes:[
+  {narr:'辰时。膳堂开了。他在案边推历。',
+   say:'辰时。坐下吃。',
+   opts:[{t:'坐下吃了',reply:'（坐下，慢慢吃完）',to:1},
+         {t:'站着扒了两口',reply:'（站着扒了两口）',to:2},
+         {t:'顾不上',reply:'回司正，辰时要点卯，顾不上。',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着。',to:4}]},
+  {say:'嗯。这一顿落在辰时，就算数。',end:2},
+  {say:'站着吃的，不算坐下。',end:0},
+  {say:'顾不上。',
+   opts:[{t:'这就去吃',reply:'（去吃了）',to:1},
+         {t:'点卯回来再吃',reply:'司正，容弟子点卯回来再吃。',to:5},
+         {t:'这回不吃',reply:'司正恕罪，弟子想空着这一顿。',to:4}]},
+  {say:'空着。巳时你自己知道。',end:-1},
+  {say:'点卯回来。粥凉了，怪不得谁。',end:-1}
+],miss:{narr:'辰时过了。他自己盛了一碗，坐着吃完。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',anchor:true,nodes:[
+  {narr:'巳时。日头爬上窗棂。他背对着你，笔没停。',
+   say:'巳时。坐满一个时辰，起身，接水，绕一圈。',
+   opts:[{t:'这就起身',reply:'（起身接水，绕值房走了一圈）',to:1},
+         {t:'才坐了半个时辰',reply:'回司正，才坐了半个时辰。',to:2},
+         {t:'坐着也是做事，走这一圈做什么',reply:'回司正，坐着也是做事，走这一圈做什么？',to:3},
+         {t:'这回不起',reply:'司正恕罪，弟子手上这一桩正紧，这回不起。',to:4}]},
+  {narr:'他往你腿上看了一眼。',say:'嗯。起来过，就算数。',end:2},
+  {say:'半个时辰不算一个时辰。',
+   opts:[{t:'先起来走',reply:'（起身，走了一圈）',to:1},
+         {t:'等坐满再起',reply:'……那弟子坐满再起。',to:5},
+         {t:'这回不起',reply:'司正恕罪，这回实在走不开。',to:4}]},
+  {say:'你坐一整日不挪窝，回头抄的那一行差了半刻，你自己看不出来。',
+   opts:[{t:'那走一趟',reply:'（起身，走了一圈）',to:1},
+         {t:'知道了',reply:'弟子知道了。',to:6}]},
+  {say:'那这一圈，明日一并算。',end:-1},
+  {say:'坐满了起身。这一圈记在巳时。',end:0},
+  {say:'知道是一回事，起不起身是另一回事。',end:0}
+],miss:{narr:'巳时过了。他没有敲你椅背，也没再提那一圈。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',nodes:[
+  {narr:'午时。院里晷影最短。他坐在对面，闭着眼。',
+   say:'午时。闭目一刻。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'只闭了一分钟',reply:'……只闭了一分钟，心里有事。',to:2},
+         {t:'午后有事',reply:'回司正，午后还有一桩。',to:3},
+         {t:'这回不闭',reply:'司正恕罪，这回想省了这一刻。',to:4}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。起来。',end:2},
+  {say:'一分钟不算一刻。',
+   opts:[{t:'再闭一刻',reply:'（重新闭上眼）',act:{type:'time',min:15},to:5},
+         {t:'那就一分钟',reply:'……那一分钟也算罢。',to:6}]},
+  {say:'午后有事。',
+   opts:[{t:'先闭一刻',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'还是没空',reply:'司正恕罪，弟子还是腾不出空。',to:7}]},
+  {say:'那这一刻，明日一并算。',end:-1},
+  {say:'补足了。也算。',end:1},
+  {say:'一分钟。你自己清楚。',end:0},
+  {say:'你总有事。',end:-1}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',nodes:[
+  {narr:'申时。他立在院中仰头看云，手举过头顶。',
+   say:'申时。起身，双手向上够五次。',
+   opts:[{t:'够五次',reply:'（起身，够五次）',act:{type:'count',n:5,unit:'次'},to:1},
+         {t:'只够三次',reply:'（只够了三次）',to:2},
+         {t:'在值房里伸，同僚会看',reply:'回司正，在值房里伸，同僚见了怕要侧目。',to:3},
+         {t:'这回不伸',reply:'司正恕罪，这回想省了。',to:4}]},
+  {say:'嗯。五次。',end:2},
+  {say:'三次。够么。',
+   opts:[{t:'补足五次',reply:'（补足五次）',act:{type:'count',n:5,unit:'次'},to:5},
+         {t:'三次够了',reply:'……三次也够了罢。',to:6}]},
+  {say:'同僚看不看，与你何干。院里伸，无人管你。',
+   opts:[{t:'去院中伸',reply:'（去院中伸了五次）',act:{type:'count',n:5,unit:'次'},to:1},
+         {t:'实在不便',reply:'司正，实在不便……',to:7}]},
+  {say:'那五次，明日一并算。',end:-1},
+  {say:'补上了。',end:1},
+  {say:'三次。你自己清楚。',end:0},
+  {say:'那便明日。五次，一并算。',end:-1}
+],miss:{narr:'申时过了。云气记完了，他回值房去了。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',nodes:[
+  {narr:'酉时。灶上热气腾起来。他立在灶边。',
+   say:'酉时。七分，清淡，戌时前落肚。',
+   opts:[{t:'照此吃了',reply:'（半碗饭，青菜豆腐，还剩三分）',to:1},
+         {t:'多添了半碗',reply:'（添了半碗）',to:2},
+         {t:'戌时前怕赶不上',reply:'回司正，戌时前怕赶不上。',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着这一顿。',to:4}]},
+  {say:'嗯。日落前落了肚，就算数。',end:2},
+  {say:'添了半碗。七分是七分。',end:0},
+  {say:'戌时前。',
+   opts:[{t:'这就去做',reply:'（去了灶间）',to:1},
+         {t:'想晚些再吃',reply:'回司正，弟子不饿，想晚些再吃。',to:5}]},
+  {say:'空着。这一顿，明日一并算。',end:-1},
+  {say:'晚些。这一顿，你自己记着。',end:-1}
+],miss:{narr:'酉时过了。灶间没人。他把锅盖上了。',say:'',mood:-1}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',anchor:true,nodes:[
+  {narr:'戌时。院门开着。他在门口换软底鞋。',
+   say:'戌时。缓步一刻。走。',
+   opts:[{t:'走',reply:'（跟着出了门）',act:{type:'time',min:15},to:1},
+         {t:'走了半刻',reply:'（走了半刻就回来了）',to:2},
+         {t:'屋里转转不也一样',reply:'回司正，在屋里转转，可有分别？',to:3},
+         {t:'今日乏，走不动',reply:'弟子今日乏得紧，怕是走不动了。',to:4}]},
+  {narr:'走了小半刻，两个人都没说话。',say:'嗯。一刻。',end:2},
+  {say:'半刻。也算走过。',end:1},
+  {say:'屋里九步到头。走不开。',
+   opts:[{t:'那走',reply:'（出了门）',act:{type:'time',min:15},to:1},
+         {t:'那告个假',reply:'那……容弟子告个假。',to:5}]},
+  {say:'乏。坐着也乏，走着也乏。',
+   opts:[{t:'那走',reply:'（跟着出了门）',act:{type:'time',min:15},to:1},
+         {t:'告个假',reply:'司正，弟子今日乏，容弟子告个假。',to:5}]},
+  {say:'那你歇着。',end:-1}
+],miss:{narr:'戌时过了。院门没开。他自己走了一圈回来。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',nodes:[
+  {narr:'亥时。灯芯剪过了。',
+   say:'亥时。揉腹五十圈，躺下，灯灭。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'只揉二十圈',reply:'（只揉了二十圈）',to:2},
+         {t:'星图还没抄完',reply:'司正，星图还没抄完，明日要交。',to:3},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {say:'五十圈，够数。躺下。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:5},{t:'再看会儿',reply:'容弟子再看一会儿。',to:6}]},
+  {say:'二十圈。够么。',
+   opts:[{t:'补足五十',reply:'（补足五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'明日一早补上',reply:'司正恕罪，明日一早补上。',to:7}]},
+  {say:'你熬夜抄的那份星图，明日我一看便知——手抖出来的刻，歪的。',
+   opts:[{t:'那先揉',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'真的吗',reply:'真的吗？',to:8}]},
+  {say:'嗯。灯，你自己吹。',end:-1},
+  {narr:'他封了今日的观测簿，吹了灯。屋里黑下来。',say:'灯灭了，这一日就结了。',end:2},
+  {narr:'他把灯吹熄了，屋里黑下来。他没有说话。',say:'',end:-1},
+  {say:'那便明日。一并算。',end:-1},
+  {say:'躺下。抄星图是明日的事。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:5},{t:'还想再看',reply:'容弟子再看一会儿。',to:6}]}
+],miss:{narr:'亥时过了。灯还亮着。他从窗下走过，脚步没有停。',say:'',mood:-1}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',nodes:[
+  {narr:'漏刻滴到子正。他提灯从廊下走过。',
+   say:'第三日，毕。今日校的是坐。',
+   opts:[{t:'弟子记下了',reply:'弟子记下了。',to:1},{t:'（已经躺下）',reply:'（已经躺下了）',to:1}]},
+  {say:'明日第四日。睡。',end:0}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+// ============ 第四日 · 静（断灯下耗神） ============
+// 素材原写「手机放到卧处外」，唐代无此物，改为「灯下之物不进卧处」——弟子睡前翻的是闲书与星图稿。
+var INTRO4 = [
+  {t:'narr', s:'第四日。天没亮你就醒了。檐下没有人——他一早上了观星台，昨夜那份星图要赶在日出前誊完。'},
+  {t:'m', s:'前三日校的是动。今日校静。'},
+  {t:'e', s:'……静？'},
+  {t:'m', s:'观天的人，眼要静，手要静。你夜里在灯下翻的那些，把你的神扯了一夜；神一乱，白日看晷影就看不准。'},
+  {t:'rec', k:'今日功课 · 第四日 · 静', rows:[
+    ['要紧两件','午时 · 闭目一刻／亥时 · 灯下之物不进卧处'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2。静不下来，观就不准。']]}
+];
+
+var EV4 = [
+{z:'卯',s:390,e:420,jing:'日出',nodes:[
+  {narr:'卯初。他立在檐下，没换水，也没看你。',
+   say:'卯时。水。',
+   opts:[{t:'饮尽了',reply:'（倒了水，站着饮尽）',to:1},
+         {t:'只抿两口',reply:'（只抿了两口）',to:2},
+         {t:'忘了',reply:'……忘了。',to:3},
+         {t:'这回不饮',reply:'（放下了那只空杯）',to:4}]},
+  {say:'嗯。',end:2},
+  {say:'两口。',end:0},
+  {say:'忘了。',
+   opts:[{t:'现在去饮',reply:'（转身倒了一杯，饮尽）',to:5},
+         {t:'稍后再饮',reply:'司正，容弟子稍后再饮罢。',to:6},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {say:'那这一杯，明日一并算。',end:-1},
+  {say:'补上，也算数。',end:1},
+  {say:'稍后。你自己记着。',end:-1}
+],miss:{narr:'卯时过了。他从观星台上下来，看了眼你案上那只空杯。',say:'',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',nodes:[
+  {narr:'辰时。膳堂。他在角落里誊星图，头也不抬。',
+   say:'辰时。坐下吃。',
+   opts:[{t:'坐下吃了',reply:'（坐下，慢慢吃完）',to:1},
+         {t:'边走边吃',reply:'（端着碗往值房去）',to:2},
+         {t:'顾不上',reply:'回司正，辰时要点卯，顾不上。',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着。',to:4}]},
+  {say:'嗯。这一顿落在辰时，就算数。',end:2},
+  {say:'端着碗走的，不算坐下。',end:0},
+  {say:'顾不上。',
+   opts:[{t:'这就去吃',reply:'（去吃了）',to:1},
+         {t:'点卯回来再吃',reply:'司正，容弟子点卯回来再吃。',to:5},
+         {t:'这回不吃',reply:'司正恕罪，弟子想空着这一顿。',to:4}]},
+  {say:'空着。巳时你自己知道。',end:-1},
+  {say:'点卯回来。粥凉了，怪不得谁。',end:-1}
+],miss:{narr:'辰时过了。他自己盛了一碗，坐着吃完，没叫你。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',nodes:[
+  {narr:'巳时。他背对着你，笔没停。',
+   say:'巳时。敲腿。左右各三十下。',
+   opts:[{t:'敲',reply:'（握空拳，敲下去）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'只敲二十下',reply:'（只敲了二十下）',to:2},
+         {t:'在值房里敲，同僚会看',reply:'回司正，在值房里敲，同僚见了怕要侧目。',to:3},
+         {t:'这回不敲',reply:'司正恕罪，弟子这回想歇一歇。',to:4}]},
+  {narr:'他背对着你。',say:'六十下。够数。',end:2},
+  {say:'二十下。够么。',
+   opts:[{t:'补足六十',reply:'（补足六十下）',act:{type:'count',n:60,unit:'下'},to:5},
+         {t:'二十下够了',reply:'……二十下也够了罢。',to:6}]},
+  {say:'同僚看不看，与你何干。院里敲，无人管你。',
+   opts:[{t:'去院中敲',reply:'（去院中敲了六十下）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'实在不便',reply:'司正，实在不便……',to:7}]},
+  {say:'那六十下，明日一并算。',end:-1},
+  {say:'补上了。',end:1},
+  {say:'二十下。你自己清楚。',end:0},
+  {say:'那便明日。六十下，一并算。',end:-1}
+],miss:{narr:'巳时过了。他没有敲你椅背，也没再提那六十下。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',anchor:true,nodes:[
+  {narr:'午时。院里晷影最短。他坐在对面，闭着眼。',
+   say:'午时。闭目一刻。今日这一刻，是静的头一道。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'闭着眼，心里还在想着事',reply:'（闭着眼，心里还在过今日的事）',to:2},
+         {t:'午后有事',reply:'回司正，午后还有一桩。',to:3},
+         {t:'这回不闭',reply:'司正恕罪，这回想省了这一刻。',to:4}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。一刻。起来。',end:2},
+  {say:'眼闭着，心里过了一刻的事。那不算静。',
+   opts:[{t:'再闭一刻',reply:'（重新闭上眼）',act:{type:'time',min:15},to:5},
+         {t:'那一刻也算罢',reply:'……那一刻也算罢。',to:6}]},
+  {say:'午后有事。',
+   opts:[{t:'先闭一刻',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'还是没空',reply:'司正恕罪，弟子还是腾不出空。',to:7}]},
+  {say:'那这一刻，明日一并算。',end:-1},
+  {say:'这一次静下来了。也算。',end:1},
+  {say:'心不静，眼闭着也是白闭。',end:0},
+  {say:'你总有事。',end:-1}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',nodes:[
+  {narr:'申时。他立在院中，仰头看远山。',
+   say:'申时。抬头远望五分钟。看的不是山，是把眼从纸上挪开。',
+   opts:[{t:'望够五分钟',reply:'（抬头望了五分钟）',act:{type:'time',min:5},to:1},
+         {t:'只望了一分钟',reply:'（只望了一分钟就低头了）',to:2},
+         {t:'案上正到紧要处',reply:'回司正，案上这一桩正到紧要处。',to:3},
+         {t:'这回不望',reply:'司正恕罪，这回想省了。',to:4}]},
+  {say:'嗯。五分钟。',end:2},
+  {say:'一分钟不算五分钟。',
+   opts:[{t:'再望四分钟',reply:'（重新抬头）',act:{type:'time',min:5},to:5},
+         {t:'一分钟也够了',reply:'……一分钟也够了罢。',to:6}]},
+  {say:'紧要处。纸上的紧要处，看久了就看不见远处了。',
+   opts:[{t:'那去望',reply:'（出了院门，望了五分钟）',act:{type:'time',min:5},to:1},
+         {t:'实在走不开',reply:'司正，实在走不开……',to:7}]},
+  {say:'那五分钟，明日一并算。',end:-1},
+  {say:'补上了。',end:1},
+  {say:'一分钟。你自己清楚。',end:0},
+  {say:'那便明日。五分钟，一并算。',end:-1}
+],miss:{narr:'申时过了。他从院中回来，接着看他的云气簿。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',nodes:[
+  {narr:'酉时。灶上热气腾起来。他立在灶边。',
+   say:'酉时。七分，清淡，戌时前落肚。',
+   opts:[{t:'照此吃了',reply:'（半碗饭，青菜豆腐，还剩三分）',to:1},
+         {t:'多添了半碗',reply:'（添了半碗）',to:2},
+         {t:'戌时前怕赶不上',reply:'回司正，戌时前怕赶不上。',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着这一顿。',to:4}]},
+  {say:'嗯。日落前落了肚，就算数。',end:2},
+  {say:'添了半碗。七分是七分。',end:0},
+  {say:'戌时前。',
+   opts:[{t:'这就去做',reply:'（去了灶间）',to:1},
+         {t:'想晚些再吃',reply:'回司正，弟子不饿，想晚些再吃。',to:5}]},
+  {say:'空着。这一顿，明日一并算。',end:-1},
+  {say:'晚些。这一顿，你自己记着。',end:-1}
+],miss:{narr:'酉时过了。灶间没人。他把锅盖上了。',say:'',mood:-1}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',nodes:[
+  {narr:'戌时。灯点起来了。他在灯下摊开一卷，只做那一件。',
+   say:'戌时。灯下只做一件事。做完了，就搁下。',
+   opts:[{t:'只做一件',reply:'（只抄完那一卷，搁了笔）',to:1},
+         {t:'边抄边翻别的',reply:'（抄两行，又去翻别的）',to:2},
+         {t:'今晚有几桩都要赶',reply:'回司正，今晚有三桩都要赶。',to:3},
+         {t:'这回不做',reply:'司正恕罪，弟子今晚想歇着。',to:4}]},
+  {say:'嗯。一件做完，胜过三件开了头。',end:2},
+  {say:'翻三样，一样也没落住。',end:0},
+  {say:'三桩。挑一桩先做完，剩下两桩明日排。',
+   opts:[{t:'挑一桩做完',reply:'（挑了一桩，做完搁笔）',to:1},
+         {t:'三桩一起赶',reply:'司正，三桩都赶，怕是要熬夜。',to:5}]},
+  {say:'那这一件，明日一并算。',end:-1},
+  {say:'熬夜赶出来的，明日你自己看——错漏比昨日多。',end:0}
+],miss:{narr:'戌时过了。他把那一卷合上，吹了灯。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:true,nodes:[
+  {narr:'亥时。他立在门口，正挡着去卧处的那条路。',
+   say:'亥时。灯下之物，不进卧处。搁在外间。',
+   opts:[{t:'搁在外间',reply:'（把闲书和星图稿都搁在外间）',to:1},
+         {t:'只带一卷进去',reply:'……只带了一卷进去。',to:2},
+         {t:'睡前不看两页睡不着',reply:'司正，睡前不看两页，弟子睡不着。',to:3},
+         {t:'这回不带',reply:'司正恕罪，弟子这回……还想带着。',to:4}]},
+  {narr:'他让开了路。',say:'嗯。卧处只留给睡觉。',end:2},
+  {say:'一卷也是带。',
+   opts:[{t:'拿出去',reply:'（拿了出去）',to:1},
+         {t:'就这一卷',reply:'……就这一卷，弟子看两眼就睡。',to:5}]},
+  {say:'睡不着，是白日没把神用尽。躺着不看，一样睡得着。',
+   opts:[{t:'搁下试试',reply:'（搁下了）',to:1},
+         {t:'怕是睡不着',reply:'司正，怕是睡不着。',to:6}]},
+  {say:'带着就带着。明日这一条，从头再来。',end:-1},
+  {say:'就这一卷。你自己清楚。',end:0},
+  {say:'躺着。灯灭了，这一日就结了。',end:1}
+],miss:{narr:'亥时过了。卧处的灯还亮着。他从窗下走过，脚步没有停。',say:'',mood:-1}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',nodes:[
+  {narr:'漏刻滴到子正。他提灯从廊下走过。',
+   say:'第四日，毕。今日校的是静。',
+   opts:[{t:'弟子记下了',reply:'弟子记下了。',to:1},{t:'（已经躺下）',reply:'（已经躺下了）',to:1}]},
+  {say:'明日第五日。睡。',end:0}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+// ============ 第五日 · 律（断不吃早餐） ============
+// 主题是「准时」：前四日立住了事，这一日立时辰——漏刻准在滴，人准在起。
+var INTRO5 = [
+  {t:'narr', s:'第五日。天没亮。你躺在被里，听见院里漏刻滴到卯字上——他没有来叫你。'},
+  {t:'m', s:'今日校律。'},
+  {t:'e', s:'……律？'},
+  {t:'m', s:'前四日的事，一件一件都立住了。立住不算数，准时才算数。漏刻准在滴，人准在起——这一日差一刻，往后每一日都差一刻。'},
+  {t:'rec', k:'今日功课 · 第五日 · 律', rows:[
+    ['要紧两件','卯时 · 不论昨夜几时睡，按时起身／辰时 · 坐下吃完，不站着不走着'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2。律不准，历就不准。']]}
+];
+
+var EV5 = [
+{z:'卯',s:390,e:420,jing:'日出',anchor:true,nodes:[
+  {narr:'卯初。院里漏刻滴到卯字。他立在廊下，看着你那扇窗。',
+   say:'卯时。起身。昨夜几时睡的，今日一概不论。',
+   opts:[{t:'起来了',reply:'（起来了）',to:1},
+         {t:'坐起来了，还没下地',reply:'（坐起来了，还没下地）',to:2},
+         {t:'昨夜抄到丑时，实在起不来',reply:'司正恕罪，昨夜抄到丑时，实在起不来。',to:3},
+         {t:'这回不起',reply:'司正恕罪，弟子这回……想再躺躺。',to:4}]},
+  {say:'嗯。起身的时辰定了，这一日才有个头。',end:2},
+  {say:'坐起来也算起。',end:1},
+  {say:'抄到丑时。丑时是你自己挑的，卯时也是你自己挑的。',
+   opts:[{t:'起身',reply:'（起来了）',to:1},
+         {t:'再躺一刻',reply:'……容弟子再躺一刻。',to:5},
+         {t:'这回不起',reply:'司正恕罪，弟子实在起不来。',to:4}]},
+  {say:'那这一日，你自己记着。',end:-1},
+  {say:'再躺一刻。那就躺到辰时，早饭也一并误了。',end:0}
+],miss:{narr:'卯时过了。窗还是暗的。他在廊下站了一会儿，走了。',say:'',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',anchor:true,nodes:[
+  {narr:'辰时。膳堂。他在角落里誊星图。',
+   say:'辰时。坐下吃完。不站着，不走着。',
+   opts:[{t:'坐下吃完',reply:'（坐下，慢慢吃完）',to:1},
+         {t:'站着扒完',reply:'（站着扒完，就往值房去）',to:2},
+         {t:'只吃了两口',reply:'（只吃了两口）',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着。',to:4}]},
+  {say:'嗯。这一顿落在辰时，就算数。',end:2},
+  {say:'站着吃的，不算坐下。',end:0},
+  {say:'两口。',
+   opts:[{t:'再坐下吃完',reply:'（重新坐下，吃完）',to:5},
+         {t:'两口够了',reply:'……两口也够了罢。',to:6}]},
+  {say:'空着。巳时你自己知道。',end:-1},
+  {say:'补上了。也算。',end:1},
+  {say:'两口。你自己清楚。',end:0}
+],miss:{narr:'辰时过了。他自己盛了一碗，坐着吃完，没叫你。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',nodes:[
+  {narr:'巳时。他背对着你，笔没停。',
+   say:'巳时。敲腿。左右各三十下。',
+   opts:[{t:'敲',reply:'（握空拳，敲下去）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'只敲二十下',reply:'（只敲了二十下）',to:2},
+         {t:'这回不敲',reply:'司正恕罪，弟子这回想歇一歇。',to:3}]},
+  {say:'六十下。够数。',end:2},
+  {say:'二十下。够么。',
+   opts:[{t:'补足六十',reply:'（补足六十下）',act:{type:'count',n:60,unit:'下'},to:4},
+         {t:'二十下够了',reply:'……二十下也够了罢。',to:5}]},
+  {say:'那六十下，明日一并算。',end:-1},
+  {say:'补上了。',end:1},
+  {say:'二十下。你自己清楚。',end:0}
+],miss:{narr:'巳时过了。他没敲你椅背，也没再提那六十下。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',nodes:[
+  {narr:'午时。院里晷影最短。他坐在对面，闭着眼。',
+   say:'午时。闭目一刻。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'只闭了一分钟',reply:'……只闭了一分钟。',to:2},
+         {t:'午后有事',reply:'回司正，午后还有一桩。',to:3},
+         {t:'这回不闭',reply:'司正恕罪，这回想省了这一刻。',to:4}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。起来。',end:2},
+  {say:'一分钟不算一刻。',
+   opts:[{t:'再闭一刻',reply:'（重新闭上眼）',act:{type:'time',min:15},to:5},
+         {t:'那就一分钟',reply:'……那一分钟也算罢。',to:6}]},
+  {say:'午后有事。',
+   opts:[{t:'先闭一刻',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'还是没空',reply:'司正恕罪，弟子还是腾不出空。',to:7}]},
+  {say:'那这一刻，明日一并算。',end:-1},
+  {say:'补足了。也算。',end:1},
+  {say:'一分钟。你自己清楚。',end:0},
+  {say:'你总有事。',end:-1}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',nodes:[
+  {narr:'申时。他在案上摊开一张日程。',
+   say:'申时。把明日吃饭那一格，先排进去。',
+   opts:[{t:'排上了',reply:'（在日程上给吃饭留了一格）',to:1},
+         {t:'记在心里就行',reply:'回司正，记在心里就成，不必写罢？',to:2},
+         {t:'日程排满了',reply:'回司正，明日日程已经排满了。',to:3},
+         {t:'这回不排',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {say:'嗯。排进去的，才不会被别的事挤掉。',end:2},
+  {say:'心里记的，最容易被挤掉。',end:0},
+  {say:'排满了。那就把最不紧的一件挪开。',
+   opts:[{t:'挪开一件',reply:'（挪开一件，把吃饭填进去）',to:5},
+         {t:'挪不动',reply:'司正，一件都挪不动。',to:6}]},
+  {say:'那这一格，明日一并算。',end:-1},
+  {say:'挪开了。也算。',end:1},
+  {say:'挪不动。你自己清楚。',end:0}
+],miss:{narr:'申时过了。他把自己的日程收了起来。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',nodes:[
+  {narr:'酉时。灶上热气腾起来。他立在灶边。',
+   say:'酉时。七分，清淡，戌时前落肚。',
+   opts:[{t:'照此吃了',reply:'（半碗饭，青菜豆腐，还剩三分）',to:1},
+         {t:'多添了半碗',reply:'（添了半碗）',to:2},
+         {t:'戌时前怕赶不上',reply:'回司正，戌时前怕赶不上。',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着这一顿。',to:4}]},
+  {say:'嗯。日落前落了肚，就算数。',end:2},
+  {say:'添了半碗。七分是七分。',end:0},
+  {say:'戌时前。',
+   opts:[{t:'这就去做',reply:'（去了灶间）',to:1},
+         {t:'想晚些再吃',reply:'回司正，弟子不饿，想晚些再吃。',to:5}]},
+  {say:'空着。这一顿，明日一并算。',end:-1},
+  {say:'晚些。这一顿，你自己记着。',end:-1}
+],miss:{narr:'酉时过了。灶间没人。他把锅盖上了。',say:'',mood:-1}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',nodes:[
+  {narr:'戌时。灶间。他正在封火。',
+   say:'戌时。把明早的料备上。粥米，蛋，摆在灶边。',
+   opts:[{t:'备上了',reply:'（把粥米和蛋都摆在灶边）',to:1},
+         {t:'只摆了一样',reply:'（只摆了一样）',to:2},
+         {t:'明早再说',reply:'回司正，明早起来再备也来得及。',to:3},
+         {t:'这回不备',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {say:'嗯。夜里备一分，早上就少一分慌。',end:2},
+  {say:'摆一样，也算备过。',end:1},
+  {say:'明早。辰时那一顿，你自己记着。',end:0},
+  {say:'那这一顿，明日一并算。',end:-1}
+],miss:{narr:'戌时过了。他封了火，灶边什么也没摆。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',nodes:[
+  {narr:'亥时。灯芯剪过了。',
+   say:'亥时。揉腹五十圈，躺下。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'只揉二十圈',reply:'（只揉了二十圈）',to:2},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……想省了。',to:3}]},
+  {say:'五十圈，够数。躺下。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:4},{t:'再看会儿',reply:'容弟子再看一会儿。',to:5}]},
+  {say:'二十圈。够么。',
+   opts:[{t:'补足五十',reply:'（补足五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'明日一早补上',reply:'司正恕罪，明日一早补上。',to:6}]},
+  {say:'嗯。灯，你自己吹。',end:-1},
+  {narr:'他封了今日的观测簿，吹了灯。屋里黑下来。',say:'灯灭了，这一日就结了。',end:2},
+  {narr:'他把灯吹熄了，屋里黑下来。他没有说话。',say:'',end:-1},
+  {say:'那便明日。一并算。',end:-1}
+],miss:{narr:'亥时过了。灯还亮着。他从窗下走过，脚步没有停。',say:'',mood:-1}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',nodes:[
+  {narr:'漏刻滴到子正。他提灯从廊下走过。',
+   say:'第五日，毕。今日校的是律。',
+   opts:[{t:'弟子记下了',reply:'弟子记下了。',to:1},{t:'（已经躺下）',reply:'（已经躺下了）',to:1}]},
+  {say:'明日第六日。睡。',end:0}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+// ============ 日程表 ============
+var INTRO6 = [
+  {t:'narr', s:'第六日。巳时还没到，你手里那盏浓茶已经续了三回。'},
+  {t:'m', s:'今日校减。'},
+  {t:'e', s:'……减什么？'},
+  {t:'m', s:'减你手上那盏。你入监之前靠浓茶提神、靠甜浆回魂——那都是拿外物顶着。顶上来的精神是浮的，你记下的时刻就跟着浮。司天监的历，不能记在浮精神上。'},
+  {t:'e', s:'弟子……不饮那一盏，怕是撑不过午后。'},
+  {t:'m', s:'今日不叫你不饮。叫你换：浓的换成温的、淡的。减一盏，不是不喝，是不靠它撑。'},
+  {t:'rec', k:'今日功课 · 第六日 · 减', rows:[
+    ['要紧两件','申时 · 杯里换温的或淡的／酉时 · 桌上不配甜的'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2。浮精神记下的时刻，明日我一看便知。']]}
+];
+
+var EV6 = [
+{z:'卯',s:390,e:420,jing:'日出',nodes:[
+  {narr:'卯初。他在廊下校漏刻，手边一只空杯——他自己那杯，已经饮尽了。',
+   say:'卯时。水。',
+   opts:[{t:'饮尽了',reply:'（饮尽一杯温水）',to:1},
+         {t:'只抿两口',reply:'……只抿了两口。',to:2},
+         {t:'喝的是昨夜剩的',reply:'（喝的是昨夜剩的冷茶）',to:3},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下。',to:4}]},
+  {say:'嗯。',end:2},
+  {say:'两口。',end:0},
+  {say:'冷茶。晨起这一杯要温的。',end:0},
+  {say:'那这一杯，你自己记着。',end:-1}
+],miss:{narr:'卯时过了。他那只空杯还搁在刻尺旁。',say:'',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',nodes:[
+  {narr:'辰时。膳堂。他在角落里誊星图，面前一盏白水。',
+   say:'辰时。坐下吃完。',
+   opts:[{t:'坐下吃完',reply:'（坐下，慢慢吃完）',to:1},
+         {t:'站着扒完',reply:'（站着扒完）',to:2},
+         {t:'只吃了两口',reply:'（只吃了两口）',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着。',to:4}]},
+  {say:'嗯。胃里有东西，一上午的手才稳。',end:2},
+  {say:'站着吃的，不算坐下。',end:0},
+  {say:'两口。',
+   opts:[{t:'再坐下吃完',reply:'（重新坐下，吃完）',to:5},
+         {t:'两口够了',reply:'……两口也够了罢。',to:6}]},
+  {say:'空着。巳时你自己知道。',end:-1},
+  {say:'补上了。也算。',end:1},
+  {say:'两口。你自己清楚。',end:0}
+],miss:{narr:'辰时过了。他自己盛了一碗，坐下吃完，没叫你。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',nodes:[
+  {narr:'巳时。他背对着你，笔没停。',
+   say:'巳时。困了先起身走两步，再决定那一盏续不续。',
+   opts:[{t:'起身走了',reply:'（起身走了两步，回来没有续）',to:1},
+         {t:'走了两步，还是续了',reply:'（走了两步，还是续了那一盏）',to:2},
+         {t:'没起身',reply:'……没起身。',to:3},
+         {t:'这回不动',reply:'司正恕罪，弟子这回……想坐着。',to:4}]},
+  {say:'嗯。困，未必是缺那一盏。',end:2},
+  {say:'续了。也走了两步。',end:1},
+  {say:'没起身。那就站着把这一行抄完。',
+   opts:[{t:'站起来了',reply:'（站起来抄）',to:5},
+         {t:'还是坐着',reply:'……还是坐着罢。',to:6}]},
+  {say:'坐着。你自己清楚。',end:-1},
+  {say:'站着，也算动过。',end:1},
+  {say:'没动。你自己清楚。',end:0}
+],miss:{narr:'巳时过了。他笔没停，也没回头。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',nodes:[
+  {narr:'午时。院里晷影最短。他坐在对面，闭着眼。',
+   say:'午时。七分，闭目一刻。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'只闭了一分钟',reply:'……只闭了一分钟。',to:2},
+         {t:'午后还得续一盏',reply:'回司正，午后还得续一盏。',to:3},
+         {t:'这回不闭',reply:'司正恕罪，这回想省了这一刻。',to:4}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。起来。',end:2},
+  {say:'一分钟不算一刻。',
+   opts:[{t:'再闭一刻',reply:'（重新闭上眼）',act:{type:'time',min:15},to:5},
+         {t:'那就一分钟',reply:'……那一分钟也算罢。',to:6}]},
+  {say:'午后那一盏。',
+   opts:[{t:'先闭一刻',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'还是先续茶',reply:'司正恕罪，弟子还是先续一盏。',to:7}]},
+  {say:'那这一刻，明日一并算。',end:-1},
+  {say:'补足了。也算。',end:1},
+  {say:'一分钟。你自己清楚。',end:0},
+  {say:'那一盏，你自己记着。',end:-1}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',anchor:true,nodes:[
+  {narr:'申时。你手里那盏续到第四回。他抬了抬眼，没说话，把自己案上那盏推过来半寸——那是白水。',
+   say:'申时。杯里换温的，或淡的。',
+   opts:[{t:'换了温水',reply:'（倒了浓的，换了温水）',to:1},
+         {t:'换成淡茶',reply:'（换成淡茶）',to:1},
+         {t:'兑了一半',reply:'（浓的兑了一半水）',to:2},
+         {t:'这回不换',reply:'司正恕罪，弟子这回……还得靠这一盏。',to:3}]},
+  {narr:'他在竹简上刻了一道。',say:'嗯。今日减的，就是这一盏。',end:2},
+  {say:'兑一半。也是减了。',end:1},
+  {say:'靠一盏撑着。撑出来的精神是浮的——你记下的时刻，明日我一看便知。',end:-1}
+],miss:{narr:'申时过了。你那盏续到第五回。他看了一眼，没说什么。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',anchor:true,nodes:[
+  {narr:'酉时。灶上热气腾起来。灶边搁着一壶甜浆。',
+   say:'酉时。桌上不配甜的。',
+   opts:[{t:'没配',reply:'（盛了饭，没动那壶甜浆）',to:1},
+         {t:'只喝了一口',reply:'（只喝了一口）',to:2},
+         {t:'甜浆已经摆上了',reply:'回司正，甜浆已经摆上桌了。',to:3},
+         {t:'这回不减',reply:'司正恕罪，弟子这回……想喝。',to:4}]},
+  {narr:'他在竹简上刻了一道。',say:'嗯。日落前落了肚，桌上没有甜的。',end:2},
+  {say:'一口。也算减过。',end:1},
+  {say:'摆上了。撤了就是。',
+   opts:[{t:'撤了',reply:'（把甜浆撤了）',to:5},
+         {t:'摆都摆了',reply:'……摆都摆了。',to:6}]},
+  {say:'喝了。这一顿，你自己记着。',end:-1},
+  {say:'撤了。也算。',end:1},
+  {say:'摆都摆了。你自己清楚。',end:0}
+],miss:{narr:'酉时过了。灶间没人。那壶甜浆还搁在灶边。',say:'',mood:-1}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',nodes:[
+  {narr:'戌时。廊下。他在院里走。',
+   say:'戌时。缓步一刻。',
+   opts:[{t:'走一刻',reply:'（在院里缓步走了一刻）',act:{type:'time',min:10},to:1},
+         {t:'屋里转转',reply:'（在屋里转了转）',to:2},
+         {t:'只在廊下站站',reply:'（只在廊下站了站）',to:3},
+         {t:'这回不走',reply:'司正恕罪，弟子这回……想坐着。',to:4}]},
+  {say:'嗯。走到身上微微见热。',end:2},
+  {say:'屋里转的，也算。',end:1},
+  {say:'站着不算走。',
+   opts:[{t:'走一刻',reply:'（走了起来）',act:{type:'time',min:10},to:5},
+         {t:'就站着罢',reply:'……就站着罢。',to:6}]},
+  {say:'坐着。这一刻，明日一并算。',end:-1},
+  {say:'走了。也算。',end:1},
+  {say:'站着。你自己清楚。',end:0}
+],miss:{narr:'戌时过了。院里只有他一个人在走。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',nodes:[
+  {narr:'亥时。灯芯剪过了。',
+   say:'亥时。揉腹五十圈，躺下。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'只揉十圈',reply:'（只揉了十圈）',to:2},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……想省了。',to:3}]},
+  {say:'五十圈。够数。躺下。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:4},{t:'再看会儿',reply:'容弟子再看一会儿。',to:5}]},
+  {say:'十圈。够么。',
+   opts:[{t:'补足五十',reply:'（补足五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'明日一早补上',reply:'司正恕罪，明日一早补上。',to:6}]},
+  {say:'嗯。灯，你自己吹。',end:-1},
+  {narr:'他封了今日的观测簿，吹了灯。屋里黑下来。',say:'灯灭了，这一日就结了。',end:2},
+  {narr:'他把灯吹熄了，屋里黑下来。他没有说话。',say:'',end:-1},
+  {say:'那便明日。一并算。',end:-1}
+],miss:{narr:'亥时过了。灯还亮着。他从窗下走过，脚步没有停。',say:'',mood:-1}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',nodes:[
+  {narr:'漏刻滴到子正。他提灯从廊下走过。',
+   say:'第六日，毕。今日校的是减——减一盏，减一口甜的。',
+   opts:[{t:'弟子记下了',reply:'弟子记下了。',to:1},{t:'（已经躺下）',reply:'（已经躺下了）',to:1}]},
+  {say:'明日第七日。睡。',end:0}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+var INTRO7 = [
+  {t:'narr', s:'第七日。案上摆着六片竹简，每一片上刻着一道痕——前六日，一日一道。'},
+  {t:'m', s:'今日校省。'},
+  {t:'e', s:'……省？'},
+  {t:'m', s:'七日了。你做过的事不少：水、饭、闭目、起身、缓步、躺下。今日不添新的，只留一件——留不下的那些，做了也是白做。'},
+  {t:'e', s:'留哪一件？'},
+  {t:'m', s:'你自己挑。亥时，把这三日里最舒服的一件写下来。写不出的，就是还没落到你身上。'},
+  {t:'rec', k:'今日功课 · 第七日 · 省', rows:[
+    ['要紧两件','亥时 · 写下这三日里最舒服的一件／子时 · 灯灭，躺下，不再开口'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2。留下一件，比贪多十件有用。']]}
+];
+
+var EV7 = [
+{z:'卯',s:390,e:420,jing:'日出',nodes:[
+  {narr:'卯初。他没有来廊下。刻尺旁那只空杯，是他自己饮尽的。',
+   say:'卯时。水。',
+   opts:[{t:'饮尽了',reply:'（饮尽一杯温水）',to:1},
+         {t:'只抿两口',reply:'……只抿了两口。',to:2},
+         {t:'没顾上',reply:'回司正，今早没顾上。',to:3},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下。',to:4}]},
+  {say:'嗯。第七日了，这一杯还要我说么。',end:2},
+  {say:'两口。',end:0},
+  {say:'没顾上。第七日，还是没顾上。',end:0},
+  {say:'那这一杯，你自己记着。',end:-1}
+],miss:{narr:'卯时过了。刻尺旁那只空杯，被他自己收走了。',say:'',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',nodes:[
+  {narr:'辰时。膳堂。他已经在吃了，没有抬头。',
+   say:'辰时。坐下吃完。',
+   opts:[{t:'坐下吃完',reply:'（坐下，慢慢吃完）',to:1},
+         {t:'站着扒完',reply:'（站着扒完）',to:2},
+         {t:'只吃了两口',reply:'（只吃了两口）',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着。',to:4}]},
+  {say:'嗯。',end:2},
+  {say:'站着吃的，不算坐下。',end:0},
+  {say:'两口。',
+   opts:[{t:'再坐下吃完',reply:'（重新坐下，吃完）',to:5},
+         {t:'两口够了',reply:'……两口也够了罢。',to:6}]},
+  {say:'空着。巳时你自己知道。',end:-1},
+  {say:'补上了。也算。',end:1},
+  {say:'两口。你自己清楚。',end:0}
+],miss:{narr:'辰时过了。他自己吃完走了，碗筷收得干净。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',nodes:[
+  {narr:'巳时。他背对着你，笔没停。',
+   say:'巳时。敲腿。左右各三十下。',
+   opts:[{t:'敲',reply:'（握空拳，敲下去）',act:{type:'count',n:60,unit:'下'},to:1},
+         {t:'只敲十下',reply:'（只敲了十下）',to:2},
+         {t:'这回不敲',reply:'司正恕罪，弟子这回想歇一歇。',to:3}]},
+  {say:'六十下。够数。',end:2},
+  {say:'十下。够么。',
+   opts:[{t:'补足六十',reply:'（补足六十下）',act:{type:'count',n:60,unit:'下'},to:4},
+         {t:'十下够了',reply:'……十下也够了罢。',to:5}]},
+  {say:'那六十下，明日一并算。',end:-1},
+  {say:'补上了。',end:1},
+  {say:'十下。你自己清楚。',end:0}
+],miss:{narr:'巳时过了。他没敲你椅背，也没再提那六十下。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',nodes:[
+  {narr:'午时。院里晷影最短。他坐在对面，闭着眼。',
+   say:'午时。七分，闭目一刻。',
+   opts:[{t:'闭目',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'只闭了一分钟',reply:'……只闭了一分钟。',to:2},
+         {t:'午后有事',reply:'回司正，午后还有一桩。',to:3},
+         {t:'这回不闭',reply:'司正恕罪，这回想省了这一刻。',to:4}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。起来。',end:2},
+  {say:'一分钟不算一刻。',
+   opts:[{t:'再闭一刻',reply:'（重新闭上眼）',act:{type:'time',min:15},to:5},
+         {t:'那就一分钟',reply:'……那一分钟也算罢。',to:6}]},
+  {say:'午后有事。',
+   opts:[{t:'先闭一刻',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'还是没空',reply:'司正恕罪，弟子还是腾不出空。',to:7}]},
+  {say:'那这一刻，明日一并算。',end:-1},
+  {say:'补足了。也算。',end:1},
+  {say:'一分钟。你自己清楚。',end:0},
+  {say:'你总有事。',end:-1}
+],miss:{narr:'午时过了。对面那张凳子空着。他自己坐了一刻。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',nodes:[
+  {narr:'申时。他在案边翻那本起居簿，笔尖停在一处。',
+   say:'申时。把前几日的起居簿翻一遍。哪件真落在身上，哪件只是记着，翻过才分得清。',
+   opts:[{t:'翻了一遍',reply:'（翻开前几日的起居簿，一页页看过）',to:1},
+         {t:'只在心里想',reply:'回司正，弟子只在心里过了一遍。',to:2},
+         {t:'这回不翻',reply:'司正恕罪，弟子这回……想省了。',to:3}]},
+  {say:'嗯。分得清，才接得住下一程。',end:2},
+  {say:'想一遍，也算过了心。',end:1},
+  {say:'不翻。那几页，你自己记着。',end:-1}
+],miss:{narr:'申时过了。那本起居簿摊在案上，他合上了，没翻。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',nodes:[
+  {narr:'酉时。灶上热气腾起来。',
+   say:'酉时。七分，清淡，戌时前落肚。',
+   opts:[{t:'照此吃了',reply:'（半碗饭，青菜豆腐，还剩三分）',to:1},
+         {t:'多添了半碗',reply:'（添了半碗）',to:2},
+         {t:'戌时前怕赶不上',reply:'回司正，戌时前怕赶不上。',to:3},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回……想空着这一顿。',to:4}]},
+  {say:'嗯。日落前落了肚，就算数。',end:2},
+  {say:'添了半碗。七分是七分。',end:0},
+  {say:'戌时前。',
+   opts:[{t:'这就去吃',reply:'（去了灶间）',to:1},
+         {t:'想晚些再吃',reply:'回司正，弟子不饿，想晚些再吃。',to:5}]},
+  {say:'空着。这一顿，明日一并算。',end:-1},
+  {say:'晚些。这一顿，你自己记着。',end:-1}
+],miss:{narr:'酉时过了。灶间没人。他把锅盖上了。',say:'',mood:-1}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',nodes:[
+  {narr:'戌时。案上摊着一张纸。他推过来。',
+   say:'戌时。挑一件明日还做的，记下来。',
+   opts:[{t:'记了一件',reply:'（写下：明日还做的那一件）',to:1},
+         {t:'只记在心里',reply:'回司正，弟子记在心里了。',to:2},
+         {t:'记了三件',reply:'（写了三件）',to:3},
+         {t:'这回不记',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {say:'嗯。留下一件，比贪多十件有用。',end:2},
+  {say:'心里记的，明日就挪走了。',end:0},
+  {say:'三件。划掉两件。',end:1},
+  {say:'不记。那这一件，你自己记着。',end:-1}
+],miss:{narr:'戌时过了。那张纸还摊着，一个字也没有。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:true,nodes:[
+  {narr:'亥时。灯芯剪过了。他把笔搁在你面前。',
+   say:'亥时。写下这三日里，最舒服的一件。',
+   opts:[{t:'写下了',reply:'（写下：这三日里最舒服的那一件）',to:1},
+         {t:'写不出',reply:'回司正，弟子……写不出。',to:2},
+         {t:'写了三件',reply:'（写了三件）',to:3},
+         {t:'这回不写',reply:'司正恕罪，弟子这回……想省了。',to:4}]},
+  {narr:'他看了一眼那行字，没说话，把纸折了收进袖里。',say:'嗯。有了一件，下一程才知道从哪儿接上。',end:2},
+  {say:'写不出，就是还没落到身上。明日再写。',end:0},
+  {say:'三件。留一件就够。',end:1},
+  {say:'不写。那这一程，你自己记着。',end:-1}
+],miss:{narr:'亥时过了。那张纸还是空的。他把笔收了回去。',say:'',mood:-1}},
+
+{z:'子',s:1380,e:1440,jing:'夜半',anchor:true,nodes:[
+  {narr:'漏刻滴到子正。他提灯从廊下走过。',
+   say:'子时。灯灭，躺下，不再开口。',
+   opts:[{t:'吹灯躺下',reply:'（吹了灯，躺下）',to:1},
+         {t:'还想说一句',reply:'司正，弟子还有一句……',to:2},
+         {t:'这回不躺',reply:'司正恕罪，弟子这回……还想坐会儿。',to:3}]},
+  {narr:'他封了七日的观测簿，吹了灯。屋里黑下来。',say:'七日毕。留下那一件，明日接着。',end:2},
+  {say:'明日再说。灯，你自己吹。',end:0},
+  {say:'坐着。这一夜，你自己记着。',end:-1}
+],miss:{narr:'子时过了。漏刻滴到最后一格。灯还亮着。',say:'',mood:0}}
+];
+
+var INTRO8 = [
+  {t:'narr', s:'第八日。檐角那具漏刻，你已能闭着眼校刻度了。晨光里，李淳风把前七日的竹简叠在一边。'},
+  {t:'m', s:'前七日，校的是你这一身。今日起，教你把三餐定下来。'},
+  {t:'e', s:'……定？'},
+  {t:'m', s:'三餐不定，身子就不知道何时该做什么。时辰一乱，前头校的那些，全跟着浮。辰时进食、午时闭目，这两件今日落定。卯时那杯温水、亥时揉腹，你已会了，今日不再问。'},
+  {t:'e', s:'若是不饿呢？'},
+  {t:'m', s:'不饿也落座。定的是时辰，不是胃口。坐着，身子就接住了这一日。'},
+  {t:'rec', k:'今日功课 · 第八日 · 定', rows:[
+    ['要紧两件','辰时 · 不饿也落座／午时 · 七分饱，闭目一刻钟'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2']]}
+];
+
+var EV8 = [
+{z:'卯',s:390,e:420,jing:'日出',anchor:false,nodes:[
+  {narr:'卯初。院中漏刻滴答。他立在刻尺前，校昨夜的刻度。手边一只空杯——他自己那杯，已经饮尽。',
+   say:'卯初。先去倒水。昨夜几时睡的。',
+   opts:[{t:'抄到丑时',reply:'回司正，抄到丑时，约莫两更天才躺下。',to:1},
+         {t:'亥时就躺了',reply:'亥时末便躺下了。',to:1},
+         {t:'一夜没合眼',reply:'……一夜没合眼。',to:2}]},
+  {say:'卯时这一杯，是一日之门。我日日此时饮。你跟着——不为解渴，是把昨夜浮上来的，此刻沉下去。',
+   opts:[{t:'倒了',reply:'（倒了一杯，饮尽）',to:3},
+         {t:'晨起饮不下',reply:'司正，弟子晨起饮不下。',to:4},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下，告个假。',to:6}]},
+  {say:'一夜没合眼。你身上那台刻漏乱了。这一杯，是先把刻拨回来。喝了。',
+   opts:[{t:'喝了',reply:'（饮尽一杯）',to:3},{t:'只饮半杯',reply:'（只饮了半杯）',to:5}]},
+  {narr:'他看了眼你手里那只空杯，回头接着校他的刻尺。',say:'嗯。一日之门开了。去点卯。',end:2},
+  {say:'饮不下也得饮。卯时这一杯，是这一日的门。喝了。',
+   opts:[{t:'站着饮尽',reply:'（站着饮尽了一杯）',to:3},{t:'只抿两口',reply:'……只抿了两口，实在灌不下。',to:5}]},
+  {say:'那这一杯，你自己记着。',end:-1},
+  {say:'两口。',end:0}
+],miss:{narr:'卯时过了。东廊下无人。师傅把手里的漏刻看了看，没说什么。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'食时',anchor:true,nodes:[
+  {narr:'辰时。膳堂开了。他已在案边推历，头也不抬。',
+   say:'辰时。进食。不饿也落座——定的是时辰，不是胃口。',
+   opts:[{t:'落座吃了',reply:'（坐下，吃了一顿）',to:1},
+         {t:'不饿只吃两口',reply:'司正，不饿，只吃了两口。',to:2},
+         {t:'这回不吃',reply:'司正恕罪，弟子这回空着去点卯。',to:3}]},
+  {say:'嗯。这一顿落在辰时，就算数。',end:2},
+  {say:'两口。落座了，总归是吃了。',end:1},
+  {say:'嗯。那便饿到午时。这一件，你自己记着。',end:-1}
+],miss:{narr:'辰时过了。膳堂的粥凉在锅里。师傅自己盛了一碗，坐着吃，没叫你。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',anchor:true,nodes:[
+  {narr:'午时。他搁下笔，望了眼天色。',
+   say:'午时。七分饱，闭目一刻钟。午时定住，下午才不乱。',
+   opts:[{t:'闭目坐下',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'只闭了一分钟',reply:'……只闭了一分钟。',to:2},
+         {t:'这回不闭',reply:'司正恕罪，弟子这午时……不闭了。',to:3}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。一刻到了。起来。',end:2},
+  {say:'一分钟不算一刻。这一件，你自己清楚。',end:0},
+  {say:'那这一刻，明日一并算。',end:-1}
+],miss:{narr:'午时过了。他案上的笔搁着，人已不在。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',anchor:false,nodes:[
+  {narr:'酉时。日落。膳堂飘出饭香。',
+   say:'酉时。这一顿也要定。七分饱，戌时前落肚——夜里那口气沉不沉得下去，全看这一顿。',
+   opts:[{t:'吃了七分',reply:'（吃了七分饱，戌时前放下了筷）',to:1},
+         {t:'吃撑了',reply:'弟子吃撑了。',to:2},
+         {t:'这顿不吃',reply:'弟子这顿……不吃了。',to:3}]},
+  {say:'嗯。日落前落了肚，就算数。',end:2},
+  {say:'撑了。七分是七分，撑下去，前头定的全白费。',end:0},
+  {say:'空着。这一顿，明日一并算。',end:-1}
+],miss:{narr:'酉时过了。膳堂的灯灭了。你没来。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:false,nodes:[
+  {narr:'亥时。他封了今日的观测簿。',
+   say:'亥时。揉腹五十圈，躺下。古人说腹宜常摩——把一日吃进去的，归置妥当，气顺了觉才沉。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'揉得少',reply:'弟子只揉了十来圈。',to:2},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……不揉了。',to:3}]},
+  {say:'嗯。归置妥当了。去睡。',end:2},
+  {say:'十圈。你自己清楚。',end:0},
+  {say:'嗯。明早，你自己记着。',end:-1}
+],miss:{narr:'亥时过了。观测簿已封。灯还亮着。',say:'',mood:-1}}
+];
+
+var INTRO9 = [
+  {t:'narr', s:'第九日。檐下那具漏刻旁，添了样新物——一只你认得的壶。'},
+  {t:'m', s:'前头校的是定。今日校的是匀。'},
+  {t:'e', s:'匀？'},
+  {t:'m', s:'忙起来，人最易省掉这一件——省多了，身子就不听话。申时水要足，酉时放值前先去一趟，再走。路上堵，不如先解决了再出门。卯时那杯、亥时揉腹，你已会了。'},
+  {t:'e', s:'若是一时离不开案呢？'},
+  {t:'m', s:'离不开，就更该去。匀，是给自己留的余地。'},
+  {t:'rec', k:'今日功课 · 第九日 · 匀', rows:[
+    ['要紧两件','申时 · 补水，顺路去一趟／酉时 · 放值前先去一趟，再走'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2']]}
+];
+
+var EV9 = [
+{z:'卯',s:390,e:420,jing:'日出',anchor:false,nodes:[
+  {narr:'卯初。院中漏刻滴答。他立在刻尺前，校昨夜的刻度。手边一只空杯——他自己那杯，已经饮尽。',
+   say:'卯初。先去倒水。昨夜几时睡的。',
+   opts:[{t:'抄到丑时',reply:'回司正，抄到丑时，约莫两更天才躺下。',to:1},
+         {t:'亥时就躺了',reply:'亥时末便躺下了。',to:1},
+         {t:'一夜没合眼',reply:'……一夜没合眼。',to:2}]},
+  {say:'卯时这一杯，是一日之门。我日日此时饮。你跟着——不为解渴，是把昨夜浮上来的，此刻沉下去。',
+   opts:[{t:'倒了',reply:'（倒了一杯，饮尽）',to:3},
+         {t:'晨起饮不下',reply:'司正，弟子晨起饮不下。',to:4},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下，告个假。',to:6}]},
+  {say:'一夜没合眼。你身上那台刻漏乱了。这一杯，是先把刻拨回来。喝了。',
+   opts:[{t:'喝了',reply:'（饮尽一杯）',to:3},{t:'只饮半杯',reply:'（只饮了半杯）',to:5}]},
+  {narr:'他看了眼你手里那只空杯，回头接着校他的刻尺。',say:'嗯。一日之门开了。去点卯。',end:2},
+  {say:'饮不下也得饮。卯时这一杯，是这一日的门。喝了。',
+   opts:[{t:'站着饮尽',reply:'（站着饮尽了一杯）',to:3},{t:'只抿两口',reply:'……只抿了两口，实在灌不下。',to:5}]},
+  {say:'那这一杯，你自己记着。',end:-1},
+  {say:'两口。',end:0}
+],miss:{narr:'卯时过了。东廊下无人。师傅把手里的漏刻看了看，没说什么。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',anchor:false,nodes:[
+  {narr:'巳时。值房。他在案上推历，头也不抬。',
+   say:'巳时。想去就去，不憋着。忙起来最易省掉这一件，省多了身子不听话。',
+   opts:[{t:'去了',reply:'（起身去了一趟）',to:1},
+         {t:'忍到午时',reply:'司正，弟子手头忙着，想忍到午时。',to:2},
+         {t:'这上午不去',reply:'司正恕罪，弟子这上午……省了。',to:3}]},
+  {say:'嗯。去了，就算数。',end:2},
+  {say:'忍到午时。这一件，你自己记着。',end:-1},
+  {say:'省了。那便渴到申时。',end:-1}
+],miss:{narr:'巳时过了。他案上的星图移到下一格。没抬头看你。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',anchor:true,nodes:[
+  {narr:'申时。他搁下笔，望了眼你案上的空杯。',
+   say:'申时。补水，顺路去一趟。申时水足，酉时方能清。',
+   opts:[{t:'补了水',reply:'（起身接水，顺路去了一趟）',to:1},
+         {t:'只接水没去',reply:'弟子只接了水，没去。',to:2},
+         {t:'这回不补',reply:'司正恕罪，弟子这申时……不想动。',to:3}]},
+  {say:'嗯。申时水足，酉时清。',end:2},
+  {say:'只接水。也算补了。',end:1},
+  {say:'那便涸到酉时。这一件，你自己记着。',end:-1}
+],miss:{narr:'申时过了。他案上的星图移到下一格。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'日入',anchor:true,nodes:[
+  {narr:'酉时。放值钟响。他立在廊口，望了眼门外。',
+   say:'酉时。放值前，先去一趟，再走。路上堵，不如先解决了再出门。',
+   opts:[{t:'去了再走',reply:'（去了一趟，才出值房）',to:1},
+         {t:'路上再去',reply:'司正，弟子想路上遇着了再去。',to:2},
+         {t:'这回直接走',reply:'司正恕罪，弟子这回……直接走了。',to:3}]},
+  {say:'嗯。先去再走，路上才不慌。',end:2},
+  {say:'路上遇着。这一件，你自己清楚。',end:0},
+  {say:'直接走了。那一路，你自己记着。',end:-1}
+],miss:{narr:'酉时过了。放值钟响过两遍。你已出了门。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:false,nodes:[
+  {narr:'亥时。他封了今日的观测簿。',
+   say:'亥时。揉腹五十圈，躺下。古人说腹宜常摩——把一日吃进去的，归置妥当，气顺了觉才沉。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'揉得少',reply:'弟子只揉了十来圈。',to:2},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……不揉了。',to:3}]},
+  {say:'嗯。归置妥当了。去睡。',end:2},
+  {say:'十圈。你自己清楚。',end:0},
+  {say:'嗯。明早，你自己记着。',end:-1}
+],miss:{narr:'亥时过了。观测簿已封。灯还亮着。',say:'',mood:-1}}
+];
+
+var INTRO10 = [
+  {t:'narr', s:'第十日。晨光里，他没急着起身，先把手边那盏茶吹了吹才饮。'},
+  {t:'m', s:'前头校的是定、是匀。今日校的是缓。'},
+  {t:'e', s:'缓？'},
+  {t:'m', s:'身子还没醒，起得急了，一天都晃。一日里起坐几十回，每一回都急，身子就一直在赶。巳时起身扶案，戌时起坐慢一拍。卯时那杯、亥时揉腹，你已会了。'},
+  {t:'e', s:'若是有急事催着呢？'},
+  {t:'m', s:'越催，越要慢一拍。慢一拍，不是误事，是让身子跟上你。'},
+  {t:'rec', k:'今日功课 · 第十日 · 缓', rows:[
+    ['要紧两件','巳时 · 起身扶案，站稳再走／戌时 · 起坐各慢一拍'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2']]}
+];
+
+var EV10 = [
+{z:'卯',s:390,e:420,jing:'日出',anchor:false,nodes:[
+  {narr:'卯初。院中漏刻滴答。他立在刻尺前，校昨夜的刻度。手边一只空杯——他自己那杯，已经饮尽。',
+   say:'卯初。先去倒水。昨夜几时睡的。',
+   opts:[{t:'抄到丑时',reply:'回司正，抄到丑时，约莫两更天才躺下。',to:1},
+         {t:'亥时就躺了',reply:'亥时末便躺下了。',to:1},
+         {t:'一夜没合眼',reply:'……一夜没合眼。',to:2}]},
+  {say:'卯时这一杯，是一日之门。我日日此时饮。你跟着——不为解渴，是把昨夜浮上来的，此刻沉下去。',
+   opts:[{t:'倒了',reply:'（倒了一杯，饮尽）',to:3},
+         {t:'晨起饮不下',reply:'司正，弟子晨起饮不下。',to:4},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下，告个假。',to:6}]},
+  {say:'一夜没合眼。你身上那台刻漏乱了。这一杯，是先把刻拨回来。喝了。',
+   opts:[{t:'喝了',reply:'（饮尽一杯）',to:3},{t:'只饮半杯',reply:'（只饮了半杯）',to:5}]},
+  {narr:'他看了眼你手里那只空杯，回头接着校他的刻尺。',say:'嗯。一日之门开了。去点卯。',end:2},
+  {say:'饮不下也得饮。卯时这一杯，是这一日的门。喝了。',
+   opts:[{t:'站着饮尽',reply:'（站着饮尽了一杯）',to:3},{t:'只抿两口',reply:'……只抿了两口，实在灌不下。',to:5}]},
+  {say:'那这一杯，你自己记着。',end:-1},
+  {say:'两口。',end:0}
+],miss:{narr:'卯时过了。东廊下无人。师傅把手里的漏刻看了看，没说什么。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',anchor:true,nodes:[
+  {narr:'巳时。值房。你正要起身去取物，他抬眼。',
+   say:'巳时。起身时，扶一下案，站稳再走。久坐起身猛了，眼前易发花。',
+   opts:[{t:'扶案起身',reply:'（手扶住案沿，站稳才走）',to:1},
+         {t:'慢一拍',reply:'弟子慢了一拍才走。',to:2},
+         {t:'这回没扶',reply:'司正恕罪，弟子这回……没顾上扶。',to:3}]},
+  {say:'嗯。站稳再走，不算慢。',end:2},
+  {say:'慢一拍。也算稳了。',end:1},
+  {say:'没扶。那一下发花，你自己记着。',end:-1}
+],miss:{narr:'巳时过了。他没抬头，笔尖停在星图一处。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',anchor:false,nodes:[
+  {narr:'申时。你要落座，他望了一眼你的椅子。',
+   say:'申时。坐下前，先站一站，再落座。坐下慢一拍，腰背才不僵。',
+   opts:[{t:'站一站再坐',reply:'（先站了站，才落座）',to:1},
+         {t:'只顿了顿',reply:'弟子只顿了顿，便坐了。',to:2},
+         {t:'这回直接坐',reply:'司正恕罪，弟子这回……直接坐了。',to:3}]},
+  {say:'嗯。站一站，落座才实。',end:2},
+  {say:'顿了顿。也算缓了。',end:1},
+  {say:'直接坐。那腰背，你自己记着。',end:-1}
+],miss:{narr:'申时过了。他案上的星图移到下一格。',say:'',mood:-1}},
+
+{z:'戌',s:1140,e:1260,jing:'黄昏',anchor:true,nodes:[
+  {narr:'戌时。你起身要回宿处，他放下笔。',
+   say:'戌时。起身慢一拍，坐下慢一拍。一日里起坐几十回，每一回都急，身子就一直在赶。',
+   opts:[{t:'慢一拍起身',reply:'（起身时慢了一拍）',to:1},
+         {t:'慢一拍坐下',reply:'（坐下时慢了一拍）',to:2},
+         {t:'这回照旧急',reply:'司正恕罪，弟子这回……还是急了。',to:3}]},
+  {say:'嗯。慢一拍，身子才接得住这一日。',end:2},
+  {say:'只慢了一处。也算。',end:1},
+  {say:'急了。那几十回，你自己记着。',end:-1}
+],miss:{narr:'戌时过了。他已回宿处。你立在廊下。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:false,nodes:[
+  {narr:'亥时。他封了今日的观测簿。',
+   say:'亥时。揉腹五十圈，躺下。古人说腹宜常摩——把一日吃进去的，归置妥当，气顺了觉才沉。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'揉得少',reply:'弟子只揉了十来圈。',to:2},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……不揉了。',to:3}]},
+  {say:'嗯。归置妥当了。去睡。',end:2},
+  {say:'十圈。你自己清楚。',end:0},
+  {say:'嗯。明早，你自己记着。',end:-1}
+],miss:{narr:'亥时过了。观测簿已封。灯还亮着。',say:'',mood:-1}}
+];
+
+var INTRO11 = [
+  {t:'narr', s:'第十一日。院里静。他面前摊着两封待复的文书，眉头没动。'},
+  {t:'m', s:'前头校的是身。今日校的是气。'},
+  {t:'e', s:'气？'},
+  {t:'m', s:'气头上说的话，回头多半要收。巳时若烦，先停一停再开口；午时闭目，把那股气按下去。卯时那杯、亥时揉腹，你已会了。'},
+  {t:'e', s:'若是恼得忍不住呢？'},
+  {t:'m', s:'忍不住，就先闭嘴。闭嘴不是认，是让那股气先过去。'},
+  {t:'rec', k:'今日功课 · 第十一日 · 稳', rows:[
+    ['要紧两件','巳时 · 若烦先停一停再开口／午时 · 七分饱，闭目一刻钟'],
+    ['照做','官声 +2（做足）/ +1（打折），当场入账'],
+    ['做不成','官声要扣：打折 −1、不做或错过 −2']]}
+];
+
+var EV11 = [
+{z:'卯',s:390,e:420,jing:'日出',anchor:false,nodes:[
+  {narr:'卯初。院中漏刻滴答。他立在刻尺前，校昨夜的刻度。手边一只空杯——他自己那杯，已经饮尽。',
+   say:'卯初。先去倒水。昨夜几时睡的。',
+   opts:[{t:'抄到丑时',reply:'回司正，抄到丑时，约莫两更天才躺下。',to:1},
+         {t:'亥时就躺了',reply:'亥时末便躺下了。',to:1},
+         {t:'一夜没合眼',reply:'……一夜没合眼。',to:2}]},
+  {say:'卯时这一杯，是一日之门。我日日此时饮。你跟着——不为解渴，是把昨夜浮上来的，此刻沉下去。',
+   opts:[{t:'倒了',reply:'（倒了一杯，饮尽）',to:3},
+         {t:'晨起饮不下',reply:'司正，弟子晨起饮不下。',to:4},
+         {t:'这回不饮',reply:'司正恕罪，弟子这回……实在饮不下，告个假。',to:6}]},
+  {say:'一夜没合眼。你身上那台刻漏乱了。这一杯，是先把刻拨回来。喝了。',
+   opts:[{t:'喝了',reply:'（饮尽一杯）',to:3},{t:'只饮半杯',reply:'（只饮了半杯）',to:5}]},
+  {narr:'他看了眼你手里那只空杯，回头接着校他的刻尺。',say:'嗯。一日之门开了。去点卯。',end:2},
+  {say:'饮不下也得饮。卯时这一杯，是这一日的门。喝了。',
+   opts:[{t:'站着饮尽',reply:'（站着饮尽了一杯）',to:3},{t:'只抿两口',reply:'……只抿了两口，实在灌不下。',to:5}]},
+  {say:'那这一杯，你自己记着。',end:-1},
+  {say:'两口。',end:0}
+],miss:{narr:'卯时过了。东廊下无人。师傅把手里的漏刻看了看，没说什么。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'隅中',anchor:true,nodes:[
+  {narr:'巳时。值房。你正因一件岔子着恼，他抬眼。',
+   say:'巳时。若烦，先停一停再开口。气头上说的话，回头多半要收。',
+   opts:[{t:'停一息',reply:'（停了一息，没开口）',to:1},
+         {t:'只停了半息',reply:'弟子只停了半息。',to:2},
+         {t:'这回没忍住',reply:'司正恕罪，弟子这回……话已出口了。',to:3}]},
+  {say:'嗯。停一息，那句话就留在肚里了。',end:2},
+  {say:'半息。也算停过。',end:1},
+  {say:'出口了。那句话，你自己收。',end:-1}
+],miss:{narr:'巳时过了。他没接话，笔尖停在星图一处。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'日中',anchor:true,nodes:[
+  {narr:'午时。他搁下笔，望了眼天色。',
+   say:'午时。七分饱，闭目一刻钟。把那股气按下去，下午才稳。',
+   opts:[{t:'闭目坐下',reply:'（闭上眼）',act:{type:'time',min:15},to:1},
+         {t:'只闭了一分钟',reply:'……只闭了一分钟。',to:2},
+         {t:'这回不闭',reply:'司正恕罪，弟子这午时……还恼着，不闭了。',to:3}]},
+  {narr:'一刻过去。你睁眼时，对面已经空了。',say:'嗯。一刻到了。起来。',end:2},
+  {say:'一分钟不算一刻。这一件，你自己清楚。',end:0},
+  {say:'那这一刻，明日一并算。',end:-1}
+],miss:{narr:'午时过了。他案上的笔搁着，人已不在。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'晡时',anchor:false,nodes:[
+  {narr:'申时。你盯着那件恼人的事，他望了你一眼。',
+   say:'申时。起身走两步，再回来看那件事。下午火气易上来，走两步，事还在，气也松了半分。',
+   opts:[{t:'走两步',reply:'（起身走了两步，才回来看）',to:1},
+         {t:'只挪了挪',reply:'弟子只挪了挪，没走。',to:2},
+         {t:'这回不挪',reply:'司正恕罪，弟子这回……盯着不放。',to:3}]},
+  {say:'嗯。走两步，气就松了。',end:2},
+  {say:'挪了挪。也算动了。',end:1},
+  {say:'盯着。那股气，你自己记着。',end:-1}
+],miss:{narr:'申时过了。他案上的星图移到下一格。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'人定',anchor:false,nodes:[
+  {narr:'亥时。他封了今日的观测簿。',
+   say:'亥时。揉腹五十圈，躺下。古人说腹宜常摩——把一日吃进去的，归置妥当，气顺了觉才沉。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'揉得少',reply:'弟子只揉了十来圈。',to:2},
+         {t:'这回不揉',reply:'司正恕罪，弟子这回……不揉了。',to:3}]},
+  {say:'嗯。归置妥当了。去睡。',end:2},
+  {say:'十圈。你自己清楚。',end:0},
+  {say:'嗯。明早，你自己记着。',end:-1}
+],miss:{narr:'亥时过了。观测簿已封。灯还亮着。',say:'',mood:-1}}
+];
+
+var DAYS = {
+  1:{theme:'清', quit:'断晚睡与晚吃', intro:INTRO1, ev:EV1,
+     name:{卯:'卯时饮水',辰:'辰时进食',午:'午时闭目',酉:'酉时晚餐',亥:'亥时躺下'},
+     keys:['卯','辰','午','酉','亥']},
+  2:{theme:'断', quit:'断夜宵与重油', intro:INTRO2, ev:EV2,
+     name:{卯:'卯时温水',辰:'辰时进食',巳:'巳时敲腿',午:'午时闭目',申:'申时起身',酉:'酉时晚餐',戌:'戌时缓步',亥:'亥时不入口'},
+     keys:['卯','辰','巳','午','申','酉','戌','亥']},
+  3:{theme:'动', quit:'断久坐', intro:INTRO3, ev:EV3,
+     name:{卯:'卯时温水',辰:'辰时进食',巳:'巳时起身',午:'午时闭目',申:'申时伸展',酉:'酉时晚餐',戌:'戌时缓步',亥:'亥时揉腹'},
+     keys:['卯','辰','巳','午','申','酉','戌','亥']},
+  4:{theme:'静', quit:'断灯下耗神', intro:INTRO4, ev:EV4,
+     name:{卯:'卯时温水',辰:'辰时进食',巳:'巳时敲腿',午:'午时闭目',申:'申时远望',酉:'酉时晚餐',戌:'戌时专一',亥:'亥时清卧处'},
+     keys:['卯','辰','巳','午','申','酉','戌','亥']},
+  5:{theme:'律', quit:'断不吃早餐', intro:INTRO5, ev:EV5,
+     name:{卯:'卯时起身',辰:'辰时进食',巳:'巳时敲腿',午:'午时闭目',申:'申时排饭',酉:'酉时晚餐',戌:'戌时备料',亥:'亥时揉腹'},
+     keys:['卯','辰','巳','午','申','酉','戌','亥']},
+  6:{theme:'减', quit:'断浓茶续命', intro:INTRO6, ev:EV6,
+     name:{卯:'卯时温水',辰:'辰时进食',巳:'巳时起身',午:'午时闭目',申:'申时换盏',酉:'酉时清淡',戌:'戌时缓步',亥:'亥时揉腹'},
+     keys:['卯','辰','巳','午','申','酉','戌','亥']},
+  7:{theme:'省', quit:'三日小结', intro:INTRO7, ev:EV7,
+     name:{卯:'卯时温水',辰:'辰时进食',巳:'巳时敲腿',午:'午时闭目',申:'申时翻簿',酉:'酉时晚餐',戌:'戌时留一件',亥:'亥时落笔'},
+     keys:['卯','辰','巳','午','申','酉','戌','亥']},
+  8:{theme:'定', quit:'断三餐不定', intro:INTRO8, ev:EV8,
+     name:{卯:'卯时温水',辰:'辰时进食',午:'午时闭目',酉:'酉时晚餐',亥:'亥时揉腹'},
+     keys:['卯','辰','午','酉','亥']},
+  9:{theme:'匀', quit:'断忙时憋尿', intro:INTRO9, ev:EV9,
+     name:{卯:'卯时温水',巳:'巳时不憋',申:'申时补水',酉:'酉时放值前',亥:'亥时揉腹'},
+     keys:['卯','巳','申','酉','亥']},
+  10:{theme:'缓', quit:'断急起急坐', intro:INTRO10, ev:EV10,
+     name:{卯:'卯时温水',巳:'巳时起身扶案',申:'申时落座慢',戌:'戌时起坐慢',亥:'亥时揉腹'},
+     keys:['卯','巳','申','戌','亥']},
+  11:{theme:'稳', quit:'断情绪上头', intro:INTRO11, ev:EV11,
+     name:{卯:'卯时温水',巳:'巳时烦先停',午:'午时闭目',申:'申时走两步',亥:'亥时揉腹'},
+     keys:['卯','巳','午','申','亥']}
+};
+var VERDICT = [
+  '一日过去，一件未成。明日卯时，接着校。',
+  '一件。有，总比没有强。',
+  '两件。你还能再挪一步。',
+  '三件。够本。',
+  '四件。差不多了。',
+  '五件。可以了。',
+  '六件。这一日没有白过。',
+  '七件。你自己看看这竹简。',
+  '八件俱全。这一日，我没有看错人。'
+];
+var REP = [0,1,2,3,5,6,6,6,6];
+// ============ 赏罚表（2026-10-10 主人定：不干就扣分 / 照做要加官声） ============
+// 按节点结算值自动定赏罚，不改上百个节点的手工数据：
+//   照师傅说的做足(end 2)          → 官声 +2   ← 有赏，且当场显示
+//   做了但打折(end 1)              → 官声 +1
+//   明显不足、敷衍、拖延(end 0)     → 官声 -1
+//   没做成、当面推掉、错过了(end -1) → 官声 -2
+// 错过时辰：进点卯录的要课 -2，其余常课 -1（子时是收梢，不罚）
+// ⚠️ 以 SETTLE_KEYS 为准，不以 anchor 为准——酉时进录却没挂 anchor 标记，按 anchor 会少扣
+// ⚠️ 键不能写裸的 -1（非法语法），必须加引号
+var SCORE = {2:2, 1:1, 0:-1, '-1':-2};
+var MISS_PEN = function(ev){ return SETTLE_KEYS.indexOf(ev.z) >= 0 ? -2 : -1; };
+
+// ============ 状态 ============
+var DAY, EVENTS, INTRO, SETTLE_NAME, SETTLE_KEYS;
+var st = {day:1, mood:0, wait:-1, node:0, act:null, demo:380, left:{}, timer:null,
+          intro:0, rep:0, quan:0, settled:0, log:{}};
+
+function bindDay(d){
+  DAY = DAYS[d]; EVENTS = DAY.ev; INTRO = DAY.intro;
+  SETTLE_NAME = DAY.name; SETTLE_KEYS = DAY.keys;
+  EVENTS.forEach(function(ev){ if (!ev.st) ev.st = 'wait'; });
+  if (typeof buildClock === 'function' && document.getElementById('clocks')) buildClock();
+}
+function anchorTotal(){ return EVENTS.filter(function(e){ return e.anchor; }).length; }
+
+// ============ 存档 ============
+var SAVE_KEY = 'tm_dayclock_v2';
+function snapshot(){
+  var ev = {};
+  ev[st.day] = EVENTS.map(function(e){ return [e.st, e.res || 0, e.pen || 0]; });   // 罚分也要存档，否则刷新后点卯录算不出昨日的账
+  return {day:st.day, mood:st.mood, rep:st.rep, quan:st.quan, settled:st.settled,
+          demo:st.demo, intro:st.intro, wait:st.wait, node:st.node, ev:ev, log:st.log};
+}
+function save(){
+  try{
+    var s = localStorage.getItem(SAVE_KEY);
+    var old = s ? JSON.parse(s) : {};
+    old.ev = old.ev || {};
+    var cur = snapshot();
+    old.day = cur.day; old.mood = cur.mood; old.rep = cur.rep; old.quan = cur.quan;
+    old.settled = cur.settled; old.demo = cur.demo; old.intro = cur.intro;
+    old.wait = cur.wait; old.node = cur.node; old.log = cur.log;
+    old.ev[st.day] = cur.ev[st.day];
+    localStorage.setItem(SAVE_KEY, JSON.stringify(old));
+    footSave('已存 · 第' + st.day + '日 ' + fmt(cur.demo));
+  }catch(e){ footSave('（本机不支持存档）'); }
+}
+function footSave(t){ var el = document.getElementById('sv'); if (el) el.textContent = t; }
+function load(){
+  try{
+    var s = localStorage.getItem(SAVE_KEY);
+    if (!s) return false;
+    var d = JSON.parse(s);
+    if (!d || !DAYS[d.day]) return false;
+    st.day = d.day; bindDay(st.day);
+    st.mood = d.mood || 0; st.rep = d.rep || 0; st.quan = d.quan || 0;
+    st.settled = d.settled || 0; st.demo = Math.min(d.demo || 380, 1440); st.intro = d.intro || 0;
+    st.log = d.log || {};
+    var arr = (d.ev || {})[st.day] || [];
+    // 结构校验：旧版本（设计原型期）的存档 EVENTS 长度/节点结构和现在对不上，
+    // 强行套用会越界抛错使对话区空白。长度不一致直接丢弃，回到干净起步。
+    if (arr.length && arr.length !== EVENTS.length) return false;
+    EVENTS.forEach(function(ev, i){
+      var r = arr[i];
+      if (r) { ev.st = r[0]; ev.res = r[1]; ev.pen = r[2] || 0; } else { ev.st = 'wait'; delete ev.res; delete ev.pen; }
+    });
+    // 越界保护：旧档里记录的 wait/node 可能超出当前 EVENTS/节点范围
+    if (st.wait != null && (st.wait < 0 || st.wait >= EVENTS.length)) st.wait = -1;
+    if (st.wait >= 0 && st.node >= (EVENTS[st.wait].nodes || []).length) st.node = 0;
+    return true;
+  }catch(e){ return false; }
+}
+function clearSave(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  footSave('（存档已清除）');
+}
+
+function nowMin(){ return st.demo; }
+function push(h){
+  var f = document.getElementById('flow');
+  var d = document.createElement('div'); d.className = 'p'; d.innerHTML = h;
+  f.appendChild(d); f.scrollTop = f.scrollHeight;
+}
+function div(ev){
+  push('<div class="div">' + ev.z + ' 时 · ' + (ev.jing || '') + (ev.anchor ? ' <b>· 锚点 ·</b>' : '') + '</div>');
+}
+function sayM(t){ push('<div class="msg"><div class="av s">李</div><div class="col"><div class="nm">李淳风</div>'
+  + '<div class="bub">' + t + '</div></div></div>'); }
+function sayE(t){ push('<div class="msg right"><div class="av e">徒</div><div class="col"><div class="nm">弟子</div>'
+  + '<div class="bub">' + t + '</div></div></div>'); }
+function narr(t){ if (t) push('<div class="narr">' + t + '</div>'); }
+// 赏罚入账：官声可以为负（欠着师傅的），正式接入 App 时若不愿出负数，在此加下限 0
+// 有赏有罚都要当场显示：赏用墨青（+），罚用朱红（−）
+function addRep(d){
+  if (!d) return;
+  st.rep += d;
+  var s = d < 0 ? '−' + (-d) : '+' + d;
+  push('<div class="' + (d < 0 ? 'pen' : 'gain') + '">官声 ' + s + ' · 余 ' + st.rep + '</div>');
+  var el = document.getElementById('hr');
+  if (el) { el.className = d < 0 ? 'down' : 'up'; setTimeout(function(){ el.className = ''; }, 600); }
+}
+function rec(k, rows){
+  var h = '<div class="rec"><div class="k">' + k + '</div>';
+  rows.forEach(function(r){ h += '<div class="row"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; });
+  push(h + '</div>');
+}
+function fmt(t){ return Math.floor(t/60) + ':' + String(t%60).padStart(2,'0'); }
+
+function moodWord(m){
+  if (m >= 3) return ['欢喜','var(--ok)'];
+  if (m >= 1) return ['平和','var(--ok)'];
+  if (m >= 0) return ['淡淡','var(--sub)'];
+  if (m >= -2) return ['不悦','var(--gold)'];
+  return ['生气','var(--zhu)'];
+}
+function renderMood(){
+  var w = moodWord(st.mood), el = document.getElementById('mv');
+  el.textContent = w[0]; el.style.color = w[1];
+}
+function zhiNow(m){
+  var h = Math.floor(m / 60);
+  return ZHI[Math.floor(((h + 1) % 24) / 2)];
+}
+function renderBar(){
+  var cur = zhiNow(nowMin());
+  var b = document.getElementById('bar'), h = '';
+  ZHI.forEach(function(z){
+    var ev = EVENTS.filter(function(e){ return e.z === z; })[0];
+    var cls = '';
+    if (ev && ev.st === 'done') cls = ev.res > 0 ? 'ok' : 'bad';
+    else if (ev && ev.st === 'missed') cls = 'bad';
+    if (z === cur && !cls) cls = 'on';
+    h += '<i class="' + cls + '">' + z + '</i>';
+  });
+  b.innerHTML = h;
+  var done = EVENTS.filter(function(e){ return e.anchor && e.st === 'done' && e.res > 0; }).length;
+  document.getElementById('ha').textContent = done;
+  document.getElementById('hat').textContent = anchorTotal();
+  document.getElementById('hr').textContent = st.rep;
+  document.getElementById('hq').textContent = st.quan;
+  document.getElementById('dt').textContent = '司天监司正 · 第' + cn(st.day) + '日 · ' + DAY.theme;
+}
+
+function ask(i){
+  var ev = EVENTS[i];
+  ev.st = 'asked'; st.wait = i; st.node = 0;
+  div(ev); goto(i, 0); save();
+}
+function goto(i, n){
+  var ev = EVENTS[i], node = ev.nodes[n];
+  st.node = n;
+  narr(node.narr);
+  if (node.say) sayM(node.say);
+  if (node.end !== undefined) {
+    st.mood += node.end; renderMood();
+    ev.st = 'done'; ev.res = node.end; st.wait = -1;
+    if (ev.z === '子') { ev.res = 1; settle(); }   // 子时是收梢，不算成败，只记「毕」
+    else { var p = SCORE[node.end] || 0; if (p) { ev.pen = p; addRep(p); } }
+  }
+  render(); save();
+}
+function missEv(i){
+  var ev = EVENTS[i], was = ev.st;
+  ev.st = 'missed'; ev.res = -1;
+  if (st.wait === i) st.wait = -1;
+  div(ev);
+  if (was === 'asked') narr('你没应声。');
+  narr(ev.miss.narr);
+  if (ev.miss.say) sayM(ev.miss.say);
+  st.mood += ev.miss.mood; renderMood();
+  // 子时错过也要出点卯录：整日没打开的人，第二天进来要能看见昨日的账
+  if (ev.z === '子') settle();
+  else { ev.pen = MISS_PEN(ev); addRep(ev.pen); }   // 错过时辰 = 没干，扣分
+  render(); save();
+}
+function tick(){
+  var m = nowMin();
+  EVENTS.forEach(function(ev,i){
+    if (ev.st === 'wait' && m >= ev.s && m < ev.e) ask(i);
+    else if ((ev.st === 'wait' || ev.st === 'asked') && m >= ev.e) missEv(i);
+  });
+  render(); save();
+}
+
+function choose(j){
+  var i = st.wait, ev = EVENTS[i], node = ev.nodes[st.node], o = node.opts[j];
+  sayE(o.reply);
+  st.mood += (o.mood || 0); renderMood();
+  if (o.act) {
+    st.act = {i:i, o:o};
+    st.left[ev.z] = o.act.type === 'count' ? 0 : o.act.min * 60;
+    render(); save(); return;
+  }
+  goto(i, o.to);
+}
+function afterAct(){ var a = st.act; st.act = null; goto(a.i, a.o.to); }
+
+function tapCount(){
+  var a = st.act, ev = EVENTS[a.i], n = a.o.act.n;
+  st.left[ev.z] = (st.left[ev.z] || 0) + 1;
+  if (st.left[ev.z] >= n) { afterAct(); return; }
+  if (st.left[ev.z] === Math.round(n/2)) narr('过半了。手底下不必快，匀着来。');
+  render(); save();
+}
+function fillCount(){ var a = st.act; st.left[EVENTS[a.i].z] = a.o.act.n; afterAct(); }
+function startTime(){
+  var a = st.act, ev = EVENTS[a.i], min = a.o.act.min;
+  if (st.timer) clearInterval(st.timer);
+  st.left[ev.z] = min * 60;
+  st.timer = setInterval(function(){
+    st.left[ev.z] = Math.max(st.left[ev.z] - 1, 0);
+    var c = document.getElementById('clk');
+    if (!c) { clearInterval(st.timer); return; }
+    c.textContent = fmt(st.left[ev.z]);
+    if (st.left[ev.z] <= 0) { clearInterval(st.timer); afterAct(); }
+  }, 1000);
+  render();
+}
+
+function settle(){
+  if (st.settled) return;
+  st.settled = 1;
+  var n = 0, rows = [];
+  SETTLE_KEYS.forEach(function(z){
+    var ev = EVENTS.filter(function(e){ return e.z === z; })[0];
+    var ok = ev && ev.st === 'done' && ev.res > 0;
+    if (ok) n++;
+    rows.push([SETTLE_NAME[z], ok ? '已做' : '未成']);
+  });
+  rows.push(['师傅', VERDICT[Math.min(n, VERDICT.length - 1)]]);
+  // 司正批注（2026-10-10 主人参考稿）：陈述本日没做足/没做成/错过的时辰，落一句「自己记着」——账要弟子自己记
+  var notes = [];
+  EVENTS.forEach(function(e){
+    if (e.z === '子') return;
+    if (e.st === 'missed') notes.push(e.z + '时错过');
+    else if (e.st === 'done' && e.res === 0) notes.push(e.z + '时一回没做足');
+    else if (e.st === 'done' && e.res === -1) notes.push(e.z + '时一回没做成');
+  });
+  rows.push(['批注', notes.length ? notes.join('；') + '。自己记着。' : '无']);
+  // 本日即时赏罚分开计：赏是做对了的加分，罚是没干/打折的扣分
+  var fine = 0, bonus = 0;
+  EVENTS.forEach(function(e){ if (e.pen) { if (e.pen < 0) fine += e.pen; else bonus += e.pen; } });
+  var net = bonus + fine;
+  rows.push(['赏', bonus ? '官声 +' + bonus : '无']);
+  rows.push(['罚', fine ? '官声 −' + (-fine) : '无']);
+  var rep = REP[Math.min(n, REP.length - 1)], quan = n;
+  st.rep += rep; st.quan += quan;
+  rows.push(['入录', '官声 +' + rep + (net ? (net > 0 ? '（连赏 +' + net + '）' : '（抵罚 −' + (-net) + '）') : '')
+                     + ' · 灵泉 +' + quan]);
+  rows.push(['合计', '官声 ' + (rep + net >= 0 ? '+' : '−') + Math.abs(rep + net) + ' · 灵泉 +' + quan]);
+  st.log[st.day] = {n:n, rep:rep, quan:quan, fine:fine, bonus:bonus};
+  rec('今日点卯录', rows);
+  narr('他提灯离去，东廊漏刻滴答。你看了眼窗外，星斗未隐。');
+  narr('案上留下一行小字：第' + cn(st.day) + '日 · ' + DAY.theme + '。');
+  render(); save();
+}
+
+function render(){
+ try{
+  var s = document.getElementById('stage');
+  renderBar();
+  if (st.intro < INTRO.length) {
+    s.innerHTML = '<div class="opts"><div class="opt" onclick="nextIntro()">'
+      + (st.intro === 0 ? '（东廊的门开了）· 继续 ▽' : '· 继续 ▽') + '</div></div>';
+    return;
+  }
+  if (st.act) {
+    var a = st.act, ev = EVENTS[a.i], ac = a.o.act;
+    if (ac.type === 'count') {
+      var c = st.left[ev.z] || 0;
+      s.innerHTML = '<div class="act"><div class="q">' + ev.z + '时 · ' + a.o.t + '</div>'
+        + '<div class="knob" onclick="tapCount()">' + c + '<small>/ ' + ac.n + ' ' + ac.unit + '</small></div>'
+        + '<div style="font-size:11px;color:var(--faint);margin-top:8px">一下一下来，不必赶</div>'
+        + '<span class="skip" onclick="fillCount()">演示：填满</span></div>';
+    } else {
+      var left = st.left[ev.z] != null ? st.left[ev.z] : ac.min * 60;
+      s.innerHTML = '<div class="act"><div class="q">' + ev.z + '时 · ' + a.o.t + '</div>'
+        + '<div class="clk" id="clk">' + fmt(left) + '</div>'
+        + '<div style="font-size:11px;color:var(--faint);margin-top:8px">'
+        + '<span style="cursor:pointer;color:var(--zhu)" onclick="startTime()">开始</span>'
+        + ' · <span class="skip" style="margin-top:0" onclick="fillCount()">演示：跳到结束</span></div></div>';
+    }
+    return;
+  }
+  if (st.wait >= 0) {
+    var ev = EVENTS[st.wait], node = ev.nodes[st.node], h = '<div class="opts">';
+    if (node.opts) node.opts.forEach(function(o, j){
+      h += '<div class="opt" onclick="choose(' + j + ')">' + o.t + '</div>';
+    });
+    s.innerHTML = h + '</div>'; return;
+  }
+  // 一日已尽：给进入下一日的入口
+  if (st.settled && st.demo >= 1440 && DAYS[st.day + 1]) {
+    s.innerHTML = '<div class="idle">这一日过去了。<br><br>'
+      + '<div class="opts"><div class="opt" onclick="nextDay()">◆ 进入第'
+      + cn(st.day + 1) + '日 ◆</div></div></div>';
+    return;
+  }
+  // 已编的最后一日：给个收梢，不要让画面停在「今日功课已尽」
+  if (st.settled && st.demo >= 1440 && !DAYS[st.day + 1]) {
+    s.innerHTML = '<div class="next done"><div class="nk">'
+      + cn(st.day) + '日已毕。留下的那一件，明日接着。</div></div>';
+    return;
+  }
+  var m = nowMin(), nx = null, na = null;
+  for (var i = 0; i < EVENTS.length; i++) {
+    var e = EVENTS[i];
+    if (e.st !== 'wait') continue;
+    if (!nx && e.s > m) nx = e;
+    if (!na && e.anchor && e.s > m) na = e;
+  }
+  if (nx) {
+    // 「下一面」卡片：师傅几点来、窗口多久、还差多久——玩家不能没数
+    var wk = fmtWait(nx.s - m);
+    s.innerHTML = '<div class="next' + (nx.anchor ? ' anc' : '') + '">'
+      + '<div class="nk">师傅' + nx.z + '时来' + (nx.anchor ? '<span class="tag">锚点</span>' : '') + '</div>'
+      + '<div class="nt">' + fmt(nx.s) + ' – ' + fmt(nx.e) + ' · ' + (nx.jing || '') + '</div>'
+      + '<div class="nc">此刻 ' + fmt(m) + ' · 还有 ' + wk + '</div>'
+      + (na && na !== nx ? '<div class="na2">下一个锚点：' + na.z + '时（' + fmt(na.s) + '）</div>' : '')
+      + '</div>';
+  } else {
+    s.innerHTML = '<div class="next done"><div class="nk">'
+      + (st.settled ? '今日功课已尽' : '今日功课已尽 · 明日卯时，他再来')
+      + '</div></div>';
+  }
+ }catch(e){
+  var se = document.getElementById('stage');
+  if (se) se.innerHTML = '<div class="next"><div class="nk">载入遇阻，点「清除存档」重来</div></div>';
+  console.error('render 抛错：', e);
+ }
+}
+function fmtWait(min){
+  if (min < 60) return min + ' 分钟';
+  var h = Math.floor(min / 60), r = min % 60;
+  return h + ' 小时' + (r ? ' ' + r + ' 分' : '');
+}
+
+function nextIntro(){
+  var it = INTRO[st.intro]; st.intro++;
+  if (it.t === 'narr') narr(it.s);
+  else if (it.t === 'm') sayM(it.s);
+  else if (it.t === 'e') sayE(it.s);
+  else if (it.t === 'rec') rec(it.k, it.rows);
+  render(); save();
+}
+
+function nextDay(){
+  var nd = st.day + 1;
+  if (!DAYS[nd]) { narr('第' + nd + '日尚未编。'); render(); return; }
+  st.day = nd; bindDay(nd);
+  st.mood = 0; st.wait = -1; st.node = 0; st.act = null; st.demo = 380;
+  st.left = {}; st.settled = 0; st.intro = 0;
+  if (st.timer) clearInterval(st.timer);
+  syncClock();
+  var f = document.getElementById('flow'); f.innerHTML = '';
+  narr('—— 第' + cn(nd) + '日 · ' + DAY.theme + ' ——');
+  renderMood(); render(); save();
+}
+
+function resetDay(){
+  st.mood = 0; st.wait = -1; st.node = 0; st.act = null; st.demo = 380; st.left = {};
+  st.settled = 0; st.intro = 0;
+  if (st.timer) clearInterval(st.timer);
+  syncClock();
+  EVENTS.forEach(function(ev){ ev.st = 'wait'; delete ev.res; delete ev.pen; });
+  var f = document.getElementById('flow'); f.innerHTML = '';
+  renderMood(); render(); save();
+}
+function switchDay(d){
+  if (!DAYS[d]) return;
+  // ⚠️ 必须先读目标日的存档，再保存当前日——顺序反了会把当前脏状态当成目标日的存档读回来
+  var arr = null;
+  try{
+    var s0 = localStorage.getItem(SAVE_KEY);
+    if (s0) { var o0 = JSON.parse(s0); arr = (o0.ev || {})[d]; }
+  }catch(e){}
+  if (d !== st.day) save();     // 只在切走时保存当前这天
+  st.day = d; bindDay(d);
+  st.mood = 0; st.wait = -1; st.node = 0; st.act = null; st.demo = 380; st.left = {};
+  st.settled = 0; st.intro = 0;
+  if (st.timer) clearInterval(st.timer);
+  syncClock();
+  try{
+    var s = localStorage.getItem(SAVE_KEY);
+    if (s) { var o = JSON.parse(s); arr = (o.ev || {})[d]; }
+  }catch(e){}
+  if (arr && arr.length) { restoreDay(d); return; }
+  // 该日无存档：连事件状态一起彻底重置（否则会带着上一天的成败进来）
+  EVENTS.forEach(function(ev){ ev.st = 'wait'; delete ev.res; delete ev.pen; });
+  var f = document.getElementById('flow'); f.innerHTML = '';
+  renderMood(); render(); save();
+}
+function restoreDay(d){
+  try{
+    var o = JSON.parse(localStorage.getItem(SAVE_KEY));
+    st.mood = o.mood || 0; st.rep = o.rep || 0; st.quan = o.quan || 0;
+    st.settled = o.settled || 0; st.demo = Math.min(o.demo || 380, 1440); st.intro = o.intro || 0;
+    var arr = (o.ev || {})[d] || [];
+    EVENTS.forEach(function(ev, i){
+      var r = arr[i];
+      if (r) { ev.st = r[0]; ev.res = r[1]; ev.pen = r[2] || 0; } else { ev.st = 'wait'; delete ev.res; delete ev.pen; }
+    });
+  }catch(e){}
+  var f = document.getElementById('flow'); f.innerHTML = '';
+  narr('（接前情 · 第' + cn(d) + '日 · ' + DAY.theme + '）');
+  // 未完成的事项在时辰条上显示为已过
+  var m = nowMin();
+  EVENTS.forEach(function(ev, i){
+    if (ev.st === 'wait' && m >= ev.e) { ev.st = 'missed'; ev.res = -1; }
+  });
+  syncClock();
+  renderMood(); render(); save();
+}
+
+// ---- 构建控件 ----
+// 挡位按「当天实际有的时辰」动态生成——第二周起每日功课只剩 5 件上下，
+// 写死九挡会点到没戏的空时辰（2026-10-11 主人实测指认）。当天有哪些时辰，就出哪些挡。
+var cb = document.getElementById('clocks');
+var chipList = [];
+function buildClock(){
+  cb.innerHTML = ''; chipList = [];
+  function chip(label, min){
+    var b = document.createElement('span');
+    b.className = 'chip';
+    b.textContent = label;
+    b.onclick = function(){
+      st.demo = min;
+      st.act = null; syncClock(); tick();
+    };
+    cb.appendChild(b);
+    chipList.push({min:min, el:b});
+  }
+  EVENTS.forEach(function(ev){
+    var m = Math.min(ev.s + 5, ev.e - 1);   // 落在窗口内，保证一切就有人应
+    chip(ev.z + '时 ' + fmt(m), m);
+  });
+  chip('睡到天亮', 300);
+  var rb = document.createElement('span');
+  rb.className = 'chip'; rb.textContent = '· 重来本日 ·';
+  rb.onclick = function(){ resetDay(); };
+  cb.appendChild(rb);
+  var xb = document.createElement('span');
+  xb.className = 'chip'; xb.textContent = '· 清除存档 ·';
+  xb.onclick = function(){
+    clearSave();
+    EVENTS.forEach(function(ev){ ev.st = 'wait'; delete ev.res; delete ev.pen; });
+    st.rep = 0; st.quan = 0; st.log = {};
+    resetDay();
+  };
+  cb.appendChild(xb);
+  syncClock();
+}
+// 换日/重开/读档后，挡位高亮必须跟 st.demo 对齐（否则停在「0:00」高亮上，人却站在次日清晨）
+function syncClock(){
+  chipList.forEach(function(x){ x.el.className = 'chip' + (x.min === st.demo ? ' on' : ''); });
+}
+var db = document.getElementById('days');
+Object.keys(DAYS).map(Number).sort(function(a,b){return a-b;}).forEach(function(d){
+  var b = document.createElement('span');
+  b.className = 'chip day' + (d === 1 ? ' on' : '');
+  b.textContent = '第' + cn(d) + '日 · ' + DAYS[d].theme;
+  b.onclick = function(){
+    [].forEach.call(db.children, function(x){ x.className = 'chip day'; });
+    b.className = 'chip day on';
+    switchDay(d);
+  };
+  db.appendChild(b);
+});
+// ---- 启动 ----
+bindDay(1);
+var restored = load();
+if (restored) {
+  narr('（接前情 · 第' + cn(st.day) + '日 · ' + DAY.theme + ' · ' + fmt(st.demo) + '）');
+  var m = nowMin();
+  EVENTS.forEach(function(ev){
+    if (ev.st === 'wait' && m >= ev.e) { ev.st = 'missed'; ev.res = -1; }
+  });
+  if (st.wait >= 0 && EVENTS[st.wait] && EVENTS[st.wait].st === 'asked') {
+    var n = st.node || 0;
+    if (n >= (EVENTS[st.wait].nodes || []).length) n = 0;
+    goto(st.wait, n);
+  }
+  syncClock();
+  renderMood(); render();
+  footSave('已读档 · 第' + st.day + '日 ' + fmt(st.demo));
+} else {
+  renderMood(); tick();
+}
+</script>
+</body>
+</html>
