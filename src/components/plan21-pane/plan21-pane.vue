@@ -17,10 +17,10 @@
       <!-- ⚠️ 地址带 ?v= 版本号：时辰课本体不带 hash，且真机有 Service Worker 对 /static/ 做
            cacheFirst，旧版本会被永久卡在缓存里导致一直空白（2026-10-17 根因）。
            以后改了 shichen/index.html，记得把这里的 v 号 +1，强制真机重新拉取。 -->
-      <iframe class="sh-iframe" src="/static/shichen/index.html?v=20261017"></iframe>
+      <iframe class="sh-iframe" src="/static/shichen/index.html?v=20261017b"></iframe>
       <!-- #endif -->
       <!-- #ifdef MP-WEIXIN -->
-      <web-view :fullscreen="false" src="/static/shichen/index.html?v=20261017"></web-view>
+      <web-view :fullscreen="false" src="/static/shichen/index.html?v=20261017b"></web-view>
       <!-- #endif -->
     </view>
 
@@ -103,7 +103,11 @@ export default {
 
 /* 原生 iframe 在 H5 端尺寸纯 CSS 控制；min-height 兜底，杜绝 flex 高度链断裂时塌成 0 */
 .sh-frame { flex: 1; min-height: 60vh; margin: 0 8px; background: #fffdf6; border-radius: 10px; overflow: hidden; position: relative; }
-.sh-iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* ⚠️ iframe 不能只靠 height:100%：手机 WKWebView（微信内置浏览器实测，2026-10-17 主人截图）
+   里父级高度若由 flex/min-height 撑出，百分比高度解析失败 → iframe 塌回浏览器默认 150px，
+   只露出页头、下面整片空白（桌面 Chrome 认 flex 高度所以一直测不出来）。
+   改绝对定位四边贴死撑满，不依赖任何百分比高度解析。 */
+.sh-iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
 
 .jlink { display: flex; align-items: center; justify-content: space-between; background: #fffdf6;
   border: 0.5px solid rgba(120, 100, 60, 0.18); border-radius: 12px; padding: 13px 16px; margin: 10px 14px 0; }
