@@ -14,10 +14,13 @@
          MP 端仍走 <web-view>（需配置业务域名）。 -->
     <view class="sh-frame">
       <!-- #ifdef H5 -->
-      <iframe class="sh-iframe" src="/static/shichen/index.html"></iframe>
+      <!-- ⚠️ 地址带 ?v= 版本号：时辰课本体不带 hash，且真机有 Service Worker 对 /static/ 做
+           cacheFirst，旧版本会被永久卡在缓存里导致一直空白（2026-10-17 根因）。
+           以后改了 shichen/index.html，记得把这里的 v 号 +1，强制真机重新拉取。 -->
+      <iframe class="sh-iframe" src="/static/shichen/index.html?v=20261017"></iframe>
       <!-- #endif -->
       <!-- #ifdef MP-WEIXIN -->
-      <web-view :fullscreen="false" src="/static/shichen/index.html"></web-view>
+      <web-view :fullscreen="false" src="/static/shichen/index.html?v=20261017"></web-view>
       <!-- #endif -->
     </view>
 
