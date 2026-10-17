@@ -7,11 +7,18 @@
     </view>
 
     <!-- 本体：时辰课原型（自包含 HTML，内联 style/script，无外链）。
-         ⚠️ fullscreen 必须显式关掉：默认 true 会把 iframe 摘到 document.body 绝对定位，
-         而 home.vue 用 v-show 保持挂载，隐藏态量到 0 尺寸 → iframe 永远 0×0 空白。
-         关掉后 iframe 留在容器内，宽高按本行内 style 的 100% 解析，显示时自然撑满。 -->
+         ⚠️ 不用 uni-app 的 <web-view> 组件：它在 H5 端的尺寸由框架 _resize 在「挂载瞬间」
+         量取，home.vue 用 v-show 保持挂载（隐藏态 display:none 量到 0×0），显示后不再重算，
+         导致 iframe 永远 0 高/150px 被压空 —— 手机端整页空白。
+         改直接用原生 <iframe>（H5 端尺寸纯 CSS 控制，不依赖框架量测），
+         MP 端仍走 <web-view>（需配置业务域名）。 -->
     <view class="sh-frame">
-      <web-view :fullscreen="false" style="width: 100%; height: 100%;" src="/static/shichen/index.html"></web-view>
+      <!-- #ifdef H5 -->
+      <iframe class="sh-iframe" src="/static/shichen/index.html"></iframe>
+      <!-- #endif -->
+      <!-- #ifdef MP-WEIXIN -->
+      <web-view :fullscreen="false" src="/static/shichen/index.html"></web-view>
+      <!-- #endif -->
     </view>
 
     <!-- 知时帖 · 起居注：独立子系统，原样保留入口（数据/逻辑/页均在，未改动） -->
@@ -91,10 +98,9 @@ export default {
 .sh-t { display: block; font-size: 18px; font-weight: 600; color: #4a3a1c; letter-spacing: 1px; }
 .sh-s { display: block; font-size: 12px; color: #8a6f3c; margin-top: 4px; }
 
-/* web-view 在 H5 渲染为 iframe；父容器必须给具体高度，否则高度为 0 */
-.sh-frame { flex: 1; min-height: 0; margin: 0 8px; background: #fffdf6; border-radius: 10px; overflow: hidden; }
-.sh-frame :deep(uni-web-view) { display: block; width: 100%; height: 100%; }
-.sh-frame :deep(iframe) { width: 100% !important; height: 100% !important; border: 0; display: block; }
+/* 原生 iframe 在 H5 端尺寸纯 CSS 控制；min-height 兜底，杜绝 flex 高度链断裂时塌成 0 */
+.sh-frame { flex: 1; min-height: 60vh; margin: 0 8px; background: #fffdf6; border-radius: 10px; overflow: hidden; position: relative; }
+.sh-iframe { width: 100%; height: 100%; border: 0; display: block; }
 
 .jlink { display: flex; align-items: center; justify-content: space-between; background: #fffdf6;
   border: 0.5px solid rgba(120, 100, 60, 0.18); border-radius: 12px; padding: 13px 16px; margin: 10px 14px 0; }
