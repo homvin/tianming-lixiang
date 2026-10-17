@@ -94,6 +94,12 @@
           "style": {
             "navigationBarTitleText": "藏 书 阁"
           }
+        },
+        {
+          "path": "pages/member/member",
+          "style": {
+            "navigationBarTitleText": "会 员"
+          }
         }
       ]
     },

@@ -171,7 +171,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/kex/kex')">
           <view class="toolic">🎋</view>
           <view class="toolbody">
-            <view class="toolt">{{ keXiaoLabel }}</view>
+            <view class="toolt">{{ keXiaoLabel }}<text v-if="locked('/pkg-tool/pages/kex/kex')" class="lock">🔒 会员</text></view>
             <view class="tools">按此刻时辰顺数三遍落宫，或随手报三个数</view>
           </view>
           <text class="arrow">›</text>
@@ -179,7 +179,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/ke/ke')">
           <view class="toolic">🌐</view>
           <view class="toolbody">
-            <view class="toolt">{{ keDaLabel }}</view>
+            <view class="toolt">{{ keDaLabel }}<text v-if="locked('/pkg-tool/pages/ke/ke')" class="lock">🔒 会员</text></view>
             <view class="tools">天地盘 · 四课 · 三传 · 十二天将</view>
           </view>
           <text class="arrow">›</text>
@@ -188,7 +188,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/hepan/hepan')">
           <view class="toolic">💞</view>
           <view class="toolbody">
-            <view class="toolt">{{ hepanLabel }}</view>
+            <view class="toolt">{{ hepanLabel }}<text v-if="locked('/pkg-tool/pages/hepan/hepan')" class="lock">🔒 会员</text></view>
             <view class="tools">两张盘，看你们相处的模式与课题——{{ hepanLabel }}是重点内容</view>
           </view>
           <text class="arrow">›</text>
@@ -196,7 +196,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/truesight/truesight')">
           <view class="toolic">📜</view>
           <view class="toolbody">
-            <view class="toolt">{{ zhenjieLabel }}</view>
+            <view class="toolt">{{ zhenjieLabel }}<text v-if="locked('/pkg-tool/pages/truesight/truesight')" class="lock">🔒 会员</text></view>
             <view class="tools">十章命理报告：总览·五行·性格·天赋·事业·财情·大运·流年·神煞·养命</view>
           </view>
           <text class="arrow">›</text>
@@ -234,7 +234,7 @@
         <view class="card tool" @tap="go('/pkg-school/pages/exam/exam')">
           <view class="toolic">🎋</view>
           <view class="toolbody">
-            <view class="toolt">考选</view>
+            <view class="toolt">考选<text v-if="locked('/pkg-school/pages/exam/exam')" class="lock">🔒 会员</text></view>
             <view class="tools">{{ examLine }}</view>
           </view>
           <text class="arrow">›</text>
@@ -242,7 +242,7 @@
         <view class="card tool" @tap="goDuty">
           <view class="toolic">🏯</view>
           <view class="toolbody">
-            <view class="toolt">值房当班<text v-if="dutyBest" class="toolbadge">最佳 {{ dutyBest }}</text></view>
+            <view class="toolt">值房当班<text v-if="dutyBest" class="toolbadge">最佳 {{ dutyBest }}</text><text v-if="locked('/pkg-school/pages/duty/duty')" class="lock">🔒 会员</text></view>
             <view class="tools">{{ dutyLine }}</view>
           </view>
           <text class="arrow">›</text>
@@ -250,7 +250,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/yaoshi/yaoshi')">
           <view class="toolic">🌿</view>
           <view class="toolbody">
-            <view class="toolt">药石堂<text v-if="yaoshiDone" class="toolbadge">已读 {{ yaoshiDone }}/5</text></view>
+            <view class="toolt">药石堂<text v-if="yaoshiDone" class="toolbadge">已读 {{ yaoshiDone }}/5</text><text v-if="locked('/pkg-tool/pages/yaoshi/yaoshi')" class="lock">🔒 会员</text></view>
             <view class="tools">{{ yaoshiLine }}</view>
           </view>
           <text class="arrow">›</text>
@@ -258,7 +258,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/ask/ask')">
           <view class="toolic">🍵</view>
           <view class="toolbody">
-            <view class="toolt">问师父</view>
+            <view class="toolt">问师父<text v-if="locked('/pkg-tool/pages/ask/ask')" class="lock">🔒 会员</text></view>
             <view class="tools">挑一位先生，问事业、相处、心性、钱财</view>
           </view>
           <text class="arrow">›</text>
@@ -309,6 +309,14 @@
           <view class="sbbtn" :class="{ off: cloudBusy }" @tap="doRestore">从云端恢复</view>
           <view class="sbbtn ghost" @tap="doLogout">退出登录</view>
         </view>
+        <view class="card tool" @tap="go('/pkg-school/pages/member/member')">
+          <view class="toolic">👑</view>
+          <view class="toolbody">
+            <view class="toolt">会员中心</view>
+            <view class="tools">{{ mem ? '会员已开通 · 管理续期与权益' : '开通解锁全部课程与进阶研习' }}</view>
+          </view>
+          <text class="arrow">›</text>
+        </view>
         <view class="card tool" @tap="goHelp">
           <view class="toolic">❓</view>
           <view class="toolbody">
@@ -327,6 +335,11 @@
     </view>
 
     <text class="mini">{{ cloudOn ? '已开启云同步 · ' + cloudLastText : (cloudSupported ? '未登录 · 数据存在本机，换设备不同步' : '本页进度存在本机，换设备不同步') }}</text>
+
+    <!-- 付费墙（沙盒）：会员专属入口被拦时弹出开通弹窗（仅 H5 端会被触发） -->
+    <!-- #ifdef H5 -->
+    <paywall ref="pw" @opened="onMembered" />
+    <!-- #endif -->
 
     <!-- 底部五宫格导航（2026-09-29：日课入中间格，已读>0 时显示待办角标） -->
     <view class="tabbar">
@@ -364,6 +377,9 @@ import { getCloud, cloudOK, cloudSession, maskEmail } from '../../store/cloud.js
 import { pushAll, pullAll, autoSync, syncState, pendingPush } from '../../store/sync.js';
 import plan21Pane from '../../components/plan21-pane/plan21-pane.vue';
 import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_DA } from '../../data/copy-mode.js';
+// 付费墙（沙盒）：H5 端拦截会员专属路径，小程序端 isMember 恒 true 不拦
+import { isMember, needMember } from '../../store/membership.js';
+import paywall from '../../components/paywall/paywall.vue';
 
 // 六壬入口：小程序端整块剔除（template 里已用 ifdef H5 整块切，
 // 故此处不再留 showKe 开关——留着只会让恒 false 的字段变成噪音）。
@@ -826,7 +842,22 @@ export default {
     },
 
     go(url) {
+      // 付费墙（沙盒）：仅 H5 端拦截会员专属路径；小程序端 isMember 恒 true，needMember 不会被触发
+      // #ifdef H5
+      if (needMember(url) && !isMember()) {
+        this.$refs.pw.open('该内容为会员专属，开通历象会员后解锁全部课程与进阶研习');
+        return;
+      }
+      // #endif
       uni.navigateTo({ url });
+    },
+    /** 模板用：该路径是否会员专属且当前未开通（用于在卡片上显示锁标） */
+    locked(url) {
+      return needMember(url) && !this.mem;
+    },
+    /** 付费墙开通成功的回调：刷新会员态，锁标立即消失 */
+    onMembered() {
+      this.mem = isMember();
     },
     /** 点存档格：有档还原档案进命籍页，空位去录入生辰 */
     openSlot(i) {
@@ -1333,4 +1364,6 @@ export default {
 .tbadge { position: absolute; top: 8rpx; left: 50%; margin-left: 8rpx; min-width: 28rpx; height: 28rpx;
   padding: 0 6rpx; box-sizing: border-box; border-radius: 14rpx; background: #b3452f; color: #fff;
   font-size: 18rpx; line-height: 28rpx; text-align: center; }
+/* 会员专属锁标：未开通时贴在进阶入口标题旁 */
+.lock { font-size: 19rpx; color: #b4552d; margin-left: 12rpx; font-weight: 500; }
 </style>
