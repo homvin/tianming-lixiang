@@ -53,4 +53,19 @@ page {
   font-size: 30rpx;
   line-height: 1.7;
 }
+/* 沉浸式全屏（2026-10-17）：H5 加到主屏后无地址栏、内容贴合刘海与底部 home 条。
+   前提：根 index.html 的 viewport 必须带 viewport-fit=cover，否则 env(safe-area-inset-*) 在 iOS 上恒为 0。 */
+page {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html, body {
+  background: #f3ead6;
+  overscroll-behavior-y: none;            /* 禁下拉回弹露出网页底色 */
+  -webkit-tap-highlight-color: transparent;
+}
+#app { min-height: 100vh; background: #f3ead6; }
+/* 去网页感：隐藏滚动条（H5 端生效；小程序端无滚动条概念，无害） */
+::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+* { scrollbar-width: none; -ms-overflow-style: none; }
 </style>
