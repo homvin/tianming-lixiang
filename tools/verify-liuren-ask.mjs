@@ -230,6 +230,8 @@ A(routeBad === 0, '全组合 route 末位均等于落宫', '不符 ' + routeBad)
 console.log('\n[五] 页面接线');
 
 const KEX = R('src/pkg-tool/pages/kex/kex.vue');
+const EXAM = R('src/pkg-school/pages/exam/exam.vue');
+const KPU = R('src/data/liuren-gong-kepu.js');
 A(KEX.indexOf("from '../../../logic/liuren.js'") >= 0 && KEX.indexOf('askKinds') >= 0 && KEX.indexOf('keAnswer') >= 0,
   '起课页引入 askKinds / keAnswer');
 A(KEX.indexOf('import { LIU_GODS') >= 0, '引入 LIU_GODS（模板够不着 import，须在 computed 里用）');
@@ -283,19 +285,25 @@ A(pkBody.length > 0 && pkBody.indexOf("=== this.kind") >= 0,
   '点当前已选方向不算切换（不误清结果）');
 A(KEX.indexOf('cur.god.alt') >= 0, '版本分歧如实标注（本门取哪一系、他家怎么说）');
 /* 2026-10-02 二改：起课页四段式重排（时辰 → 科普 → 测算 → 结果）。
+ * 2026-10-29 再改：科普挪去考选-六壬门口，起课页收成三段（时辰 → 测算 → 结果）。
  * 「按此刻重新起一课」没了——进页不再自动起课，起课入口只剩测算卡里的
  * 「起 一 课」（报三数 + 挑方向），断言跟到新入口上，别因为改名就把这条删了。 */
 A(KEX.indexOf('@tap="qiByNum"') >= 0 && KEX.indexOf('起 一 课') >= 0, '测算卡有「起 一 课」入口（报数 + 挑方向之后）');
 A(KEX.indexOf('v-model="n1"') >= 0 && KEX.indexOf('v-model="n3"') >= 0, '报三数的输入框都在');
-/* 科普卷轴（与学本事知识卡同一路数）：随机一宫、分屏、换一宫 */
-A(KEX.indexOf("from '../../../data/liuren-xiao-pedia.js'") >= 0 && KEX.indexOf('pediaOf') >= 0,
-  '科普卡走 liuren-xiao-pedia（各角度解释不新造断语）');
-A(KEX.indexOf('kpPages') >= 0 && KEX.indexOf('pediaPages') >= 0, '科普条目走 kpPages 分屏（一屏放不下就分屏）');
-A(KEX.indexOf('@tap="pediaSwap"') >= 0 && KEX.indexOf('@tap="pediaNext"') >= 0, '有「换一宫」与「下一屏」');
-A(KEX.indexOf('v-for="(it, i) in pediaItems"') >= 0, '科普条目渲染当前屏');
+/* 科普卷轴（2026-10-29 主人定）：从起课页挪去 书院—考选—六壬 门口
+ * （components/liuren-gongcard，挂 pkg-school/pages/exam 的六壬 tab）。
+ * 起课页从四段收成三段，这里翻面成反向断言：科普残留必须为 0。 */
+A(KEX.indexOf('liuren-xiao-pedia') < 0 && KEX.indexOf('pediaOf') < 0,
+  '起课页不再引用科普数据（已挪考选-六壬）');
+A(KEX.indexOf('pediaPages') < 0 && KEX.indexOf('pediaSwap') < 0 && KEX.indexOf('pediaNext') < 0,
+  '起课页不再有科普的换宫/翻屏交互');
+A(KEX.indexOf('六 宫 科 普') < 0, '起课页不再渲染「六宫科普」卡');
+/* 科普卡本体在考选页：数据与组件各断一条（挪家不是删家，断言跟到新址上） */
+A(EXAM && EXAM.indexOf('liuren-gongcard') >= 0, '六宫科普卡挂在考选页（exam.vue 引用 gongcard 组件）');
+A(KPU && KPU.indexOf('六宫') >= 0, '六宫科普数据文件在（liuren-gong-kepu.js）');
 /* 三卦速览：三个数各落一宫，逐宫解释 */
 A(KEX.indexOf('v-for="(t, i) in tri"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三卦逐宫解释');
-scan('小六壬起课页（四段式）', KEX);
+scan('小六壬起课页（三段式）', KEX);
 
 console.log('\n----------------------------------------');
 if (bad === 0) console.log('小六壬问事分科验收全绿：' + n + ' 条断言');

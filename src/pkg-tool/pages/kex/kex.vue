@@ -6,6 +6,9 @@
          ③ 测算卡——随手报三个数 + 挑问的方向（寻物/出行/…），点「起一课」；
          ④ 结果区——三卦逐宫解释 + 落宫与分科读法融合卡（2026-10-02 主人：
             掌诀图与三步演算没用，删；落宫与分科两卡各讲一遍套话，融成一张）。
+       【2026-10-29 主人：六宫科普卡挪去 书院—考选—六壬 门口，起课页不再放】
+         起课页从四段收成三段：时辰卡 → 测算卡 → 结果区；
+         科普卡本体见 components/liuren-gongcard（挂在 pkg-school/pages/exam 的六壬 tab）。
        【次数】一天免费测 2 次（ke-quota.js），多了以官声换；进页不起课也不计次。
             一课只答一个方向（2026-10-02 主人定）：起完课再换方向 = 下一桩，
             重新起课时才计次。
@@ -34,35 +37,7 @@
       <text class="qb-s">官声 {{ credit }}</text>
     </view>
 
-    <!-- ② 六宫科普卷轴：随机一宫，各角度解释，分屏翻看 -->
-    <view class="card pediacard">
-      <view class="pdhead">
-        <view class="pdht">
-          <text class="ct">六 宫 科 普</text>
-          <text class="pdname">{{ pediaName }}</text>
-        </view>
-        <text class="pdswap" @tap="pediaSwap">换 一 宫 ⇄</text>
-      </view>
-      <view class="scrollbox">
-        <view class="rods top"></view>
-        <view class="paper">
-          <view v-for="(it, i) in pediaItems" :key="i" class="kpitem">
-            <text v-if="it.sec" class="kpsec">{{ it.sec }}</text>
-            <rich-text class="kpt" :nodes="it.t"></rich-text>
-            <rich-text v-if="it.s" class="kps" :nodes="it.s"></rich-text>
-          </view>
-          <view class="paper-end"></view>
-        </view>
-        <view class="rods bottom"></view>
-      </view>
-      <view class="pdfoot">
-        <text class="pdpage">第 {{ pediaPage + 1 }} / {{ pediaPages.length }} 屏</text>
-        <text v-if="pediaPage < pediaPages.length - 1" class="pdnext" @tap="pediaNext">下一屏 →</text>
-        <text v-else class="pdnext" @tap="pediaSwap">换 一 宫 →</text>
-      </view>
-    </view>
-
-    <!-- ③ 测算卡：起法（报三数/报一数/按时辰）+ 挑方向 + 起一课（次数用完且官声不够时，换成说明卡） -->
+    <!-- ② 测算卡：起法（报三数/报一数/按时辰）+ 挑方向 + 起一课（次数用完且官声不够时，换成说明卡） -->
     <view v-if="!blocked" class="card">
       <text class="ct">测 一 桩</text>
       <text class="csub">心里想着要问的那件事，再起一课——同一宫，问的事不同，读法也不同。</text>
@@ -221,8 +196,6 @@
 import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean } from '../../../logic/liuren.js';
 import { LIU_GODS, SHI_CHEN } from '../../../data/liuren-xiao.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
-import { pediaOf } from '../../../data/liuren-xiao-pedia.js';
-import { kpPages } from '../../../logic/lesson.js';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
 import { courseLng } from '../../../store/course.js';
 // 六神图 165 KB 为 base64 内嵌，小程序端整块不渲染起课，静态 import 照样会被打进主包。
@@ -278,9 +251,6 @@ export default {
       keXiaoLabel: KE_LABEL_XIAO,
       keHoldXiao: KE_HOLD_XIAO,
       keNumNote: KE_NUM_NOTE,
-      // 六宫科普：随机一宫 + 当前屏
-      pediaIdx: 0,
-      pediaPage: 0,
       // 今日额度：进页只展示、不计次（2026-10-02 二改：起课从「进页自动起」改成「点起一课才算」）
       credit: 0,
       blocked: false,
@@ -327,10 +297,6 @@ export default {
         return { cn: CN[i] || '三', n: g.n || '', xiang: g.xiang ? '「' + g.xiang + '」' : '', duan: g.duan || '' };
       });
     },
-    /** 科普卷轴：当前宫的全部条目按屏切好（与学本事同一把 kpPages 尺子） */
-    pediaPages() { return kpPages(pediaOf(this.pediaIdx), 4); },
-    pediaItems() { return this.pediaPages[this.pediaPage] || []; },
-    pediaName() { return (LIU_GODS[this.pediaIdx] || {}).n || ''; },
   },
   onLoad() {
     // 起课属课式展示，小程序端不开放。若被路径直达/分享深链带进来，温和退回府邸，
@@ -343,7 +309,6 @@ export default {
     // 2026-10-02 二改：进页不再自动起课（也就不占当日次数），只刷时辰与科普
     this.member = isMember();
     this.initQuota();
-    this.initPedia();
     this.clock();
   },
   /* 从会员中心返回时重读会员态，开通后锁标立刻消失（免得要退页重进） */
@@ -401,20 +366,6 @@ export default {
       this.tstStr = tst.str;
       this.clockStr = tst.clockStr;
       this.dateStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
-    },
-    /* 科普卷轴：随机一宫起头，换一宫继续随机（不与当前重复） */
-    initPedia() {
-      this.pediaIdx = Math.floor(Math.random() * 6) % 6;
-      this.pediaPage = 0;
-    },
-    pediaSwap() {
-      let k = this.pediaIdx;
-      while (k === this.pediaIdx) k = Math.floor(Math.random() * 6) % 6;
-      this.pediaIdx = k;
-      this.pediaPage = 0;
-    },
-    pediaNext() {
-      if (this.pediaPage < this.pediaPages.length - 1) this.pediaPage++;
     },
     /** 挑方向。
      * 【2026-10-02 主人定的计费口径】一课只答一个方向：选方向、报三数、起一课，
@@ -517,28 +468,6 @@ export default {
 .kh-y { display: block; font-size: 26rpx; font-weight: 600; color: #8a4a26; }
 .kh-s { display: block; font-size: 20rpx; color: #a08a5c; margin-top: 4rpx; }
 .kh-note { display: block; font-size: 21rpx; color: #8a7a5e; line-height: 1.8; margin: 14rpx 4rpx 18rpx; }
-
-/* ② 六宫科普卷轴（样式与学本事的知识卷轴同一套） */
-.pediacard { background: #fffcf3; }
-.pdhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14rpx; }
-.pdht { display: flex; align-items: baseline; }
-.pdht .ct { margin-bottom: 0; }
-.pdname { font-size: 26rpx; font-weight: 600; color: #a4561c; margin-left: 14rpx; }
-.pdswap { font-size: 22rpx; color: #a4561c; border-bottom: 1rpx dashed #a4561c; padding-bottom: 2rpx; }
-.scrollbox { }
-.rods { height: 14rpx; background: #c9a86c; border-radius: 7rpx; }
-.rods.top { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.rods.bottom { border-top-left-radius: 0; border-top-right-radius: 0; }
-.paper { background: #fffdf6; border-left: 1rpx solid #ead9b8; border-right: 1rpx solid #ead9b8; padding: 10rpx 22rpx 16rpx; box-sizing: border-box; }
-.paper-end { height: 8rpx; }
-.kpitem { padding: 10rpx 0; border-bottom: 1rpx dashed #e6d9bd; }
-.kpitem:last-child { border-bottom: none; }
-.kpsec { display: block; font-size: 24rpx; font-weight: 600; color: #8a4a26; margin-bottom: 6rpx; }
-.kpt { display: block; font-size: 24rpx; color: #5c503e; line-height: 1.8; }
-.kps { display: block; font-size: 20rpx; color: #a5947a; margin-top: 6rpx; line-height: 1.6; }
-.pdfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-.pdpage { font-size: 20rpx; color: #a5947a; }
-.pdnext { font-size: 22rpx; color: #a4561c; }
 
 /* 起法三选 + 时辰选择（2026-10-29） */
 .modes { display: flex; margin-top: 12rpx; }
