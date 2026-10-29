@@ -13,6 +13,10 @@
           <text class="ct-s">{{ c.done }}/{{ c.total }} 课</text>
         </view>
       </view>
+
+      <!-- 六壬考选门口：六宫科普引导卡（2026-10-29 加） -->
+      <liuren-gongcard v-if="cid === C_LIUREN" />
+
       <view class="ecap">
         <text class="ect">{{ rank.n }} · 官声 {{ credit }}</text>
         <text class="ecs">考选是章节的关底：整章混合二十题，答对十六题就算过。考不过可重考，不耽误下一章。</text>
@@ -113,9 +117,11 @@ import { prog, saveProg, creditTotal, addExam, rankOf, repTotal, exams, lastCour
 import { attachProgress } from '../../../logic/quiz.js';
 import { mkExam, gradeExam, examList, EXAM_N, EXAM_PASS } from '../../../logic/exam.js';
 import { ALL_OPEN, progOf } from '../../../logic/lesson.js'; // 测试期：随 lesson.js 全开关，考选各章一并放行
-import { courseOf, openCourses, DEFAULT_COURSE } from '../../../data/courses.js';
+import { courseOf, openCourses, DEFAULT_COURSE, C_LIUREN } from '../../../data/courses.js';
+import liurenGongcard from '../../../components/liuren-gongcard/liuren-gongcard.vue';
 
 export default {
+  components: { liurenGongcard },
   data() {
     return {
       cid: DEFAULT_COURSE,
