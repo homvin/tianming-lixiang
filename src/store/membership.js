@@ -7,6 +7,12 @@
 //       方便主人切换状态看效果。等主人办齐 ICP 备案 + 支付商户号后，再把 openMember
 //       换成真实下单（本文件导出结构保持不变，调用方不动）。
 
+// 付费墙总开关
+//   MEMBER_OPEN_ALL = true  → 全部放开：任何入口都不拦、所有会员内容（含小六壬 vip 科与十二科全局）都可见，等同全员已开通。
+//   MEMBER_OPEN_ALL = false → 按 MEMBER_ONLY 正常拦截（沙盒会员逻辑生效）。
+// ⚠️ 主人 2026-10-29 指令：先全部放开，等主人交代再设回 false。
+const MEMBER_OPEN_ALL = true;
+
 const KEY = 'tdca_member_v1';
 
 // 会员专属路径（H5 端拦截；MP 端 isMember 恒 true 故永不触发）
@@ -56,6 +62,7 @@ export function isMember() {
   // #ifndef H5
   return true;
   // #endif
+  if (MEMBER_OPEN_ALL) return true; // 放开模式：H5 也视作已开通
   const s = load();
   if (!s.member) return false;
   if (s.until && s.until < Date.now()) {
@@ -95,5 +102,6 @@ export function closeMember() {
 
 /** 该路径是否会员专属 */
 export function needMember(url) {
+  if (MEMBER_OPEN_ALL) return false; // 放开模式：不拦截任何入口
   return MEMBER_ONLY.indexOf(url) >= 0;
 }
