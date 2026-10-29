@@ -103,6 +103,108 @@ export function qiKeByNums(a, b, c) {
   return r;
 }
 
+/**
+ * 一数反复法（民间变通）：只报一个数，自大安顺数到该数落一宫，
+ * 再由该宫起、以同一数再顺数一遍，末宫为断。
+ * ⚠️ 与「报三数」同属变通取法，不是月日时三盘，页面须一并标注 biantong。
+ */
+export function qiKeByOne(n) {
+  const na = Math.abs(Number(n) || 1);
+  const p1 = walk(0, na);
+  const p2 = walk(p1, na);
+  const r = build(p2, 'number', {
+    nums: [na, na],
+    route: [0, p1, p2],
+    steps: [
+      { i: 1, from: '大安', to: LIU_GODS[p1].n, note: '第一遍数 ' + na },
+      { i: 2, from: LIU_GODS[p1].n, to: LIU_GODS[p2].n, note: '由落处再数 ' + na },
+    ],
+  });
+  r.biantong = true;
+  r.oneNum = true;
+  return r;
+}
+
+/** 今日农历月/日（数字）。拿不到农历返回 null，调用方降级，绝不抛 */
+export function lunarNumToday(d) {
+  try {
+    const lu = Lunar.fromDate(d || new Date());
+    const m = lu.getMonth();
+    return { m: Math.abs(m), d: lu.getDay(), leap: m < 0 };
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 按时辰起课（正统起法）：农历月日取今日，时辰由用户自选。
+ * 与「报三数」不同，这一条走的是月→日→时三盘，是本门正路。
+ * @param {number} hourIdx 时辰序号 0=子 … 11=亥
+ */
+export function qiKeTodayByShichen(hourIdx) {
+  const lu = lunarNumToday();
+  const m = lu ? lu.m : 1;
+  const d = lu ? lu.d : 1;
+  const r = qiKeByLunar(m, d, hourIdx);
+  r.picked = true;   // 页面据此显示「按时辰起课」，并说明月日取今日
+  r.lunarNote = lu ? ('农历 ' + m + ' 月' + d + ' 日') : '农历月日未取到，按月一日一起课';
+  return r;
+}
+
+/**
+ * 十二科全局速览：同一课，各方向各给一句断。
+ * 只做「看全局」的展示，不改变「一课只深读一个方向」的口径——
+ * 速览文案即各科 duan（本就短），深读仍走 keAnswer。
+ */
+export function keOverview(ke) {
+  if (!ke || !ke.god) return [];
+  return (ASK_KINDS || []).map((k) => {
+    const r = askRead(k.k, ke.god.k);
+    return {
+      k: k.k,
+      n: k.n,
+      sub: k.sub || '',
+      duan: (r && r.duan) || '',
+    };
+  }).filter((x) => x.duan);
+}
+
+/* ==========================================================================
+ * 自断训练：起课之后先让用户自己判「进 / 守」，再对照六宫本义
+ * --------------------------------------------------------------------------
+ * 这一层是「训练」不是「断课」：只给一个二选一的抓手，判完立刻给出对照，
+ * 让用户从被动看读法变成先动一次脑筋。口径仍是节奏与分寸，不判成败。
+ * 六宫本义取自各自的 duan 主调（大安不动、留连拖延、速喜趁早、
+ * 赤口先处摩擦、小吉有人助、空亡暂缓），不另编断语。
+ * ========================================================================== */
+
+const LEAN = {
+  daan: 'shou',
+  liulian: 'shou',
+  suxi: 'jin',
+  chikou: 'shou',
+  xiaoji: 'jin',
+  kongwang: 'shou',
+};
+
+const LEAN_WHY = {
+  daan: '大安主「不动」：照着原样走、别临时改主意，是这一课的正办。',
+  liulian: '留连主「慢」：枝节还没理顺，缓一缓比抢一步稳。',
+  suxi: '速喜主「快」：趁记得清、趁人还在，赶紧动手。',
+  chikou: '赤口主「急」：先把摩擦处说开、把手上的纠纷处理掉，再谈往前推。',
+  xiaoji: '小吉主「和」：有人在旁、问一句就有眉目，宜开口、宜结伴。',
+  kongwang: '空亡主「暂缓」：这一轮多半推不动，先搁一搁、换个时候再来。',
+};
+
+/** 这一课偏「进」还是偏「守」：返回 { lean:'jin'|'shou', why } */
+export function godLean(god) {
+  if (!god) return null;
+  const k = typeof god === 'string' ? god : god.k;
+  const lean = LEAN[k];
+  if (!lean) return null;
+  return { lean, why: LEAN_WHY[k] || '' };
+}
+
 function build(idx, mode, extra) {
   const g = LIU_GODS[idx];
   return Object.assign({
@@ -184,6 +286,7 @@ export function keAnswer(ke, kind) {
 }
 
 export default {
-  qiKeByLunar, qiKeBySolar, qiKeByNums, godAt, zhiOf, LIU_GODS, QIKE_STEPS,
-  askKinds, askKindOf, askRead, keAnswer,
+  qiKeByLunar, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen, lunarNumToday,
+  godAt, zhiOf, LIU_GODS, QIKE_STEPS,
+  askKinds, askKindOf, askRead, keAnswer, keOverview, godLean,
 };

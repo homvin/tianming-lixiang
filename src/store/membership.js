@@ -10,10 +10,15 @@
 const KEY = 'tdca_member_v1';
 
 // 会员专属路径（H5 端拦截；MP 端 isMember 恒 true 故永不触发）
+//
+// ⚠️ 2026-10-29 改：小六壬起课页（/pkg-tool/pages/kex/kex）**从本清单移出**。
+//    原因：十二科里前六科是基础内容，整页拦掉等于把新用户挡在门外、连课都看不到。
+//    改为「页内分科分级」——kex.vue 里对 vip 科（姻缘/求谋/文书/移徙/词讼/访人）
+//    与十二科全局速览做会员校验，基础六科、掌诀图、三卦速览、起课本身全部免费。
+//    页面级拦截只留给真正整体属于进阶的入口（大六壬、案卷阁等）。
 export const MEMBER_ONLY = [
   '/pkg-school/pages/exam/exam',          // 考选
   '/pkg-school/pages/duty/duty',          // 值房当班
-  '/pkg-tool/pages/kex/kex',              // 小六壬
   '/pkg-tool/pages/ke/ke',                // 大六壬
   '/pkg-tool/pages/hepan/hepan',          // 两人对照
   '/pkg-tool/pages/truesight/truesight',  // 盘中真意

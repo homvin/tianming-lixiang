@@ -62,25 +62,47 @@
       </view>
     </view>
 
-    <!-- ③ 测算卡：报三数 + 挑方向 + 起一课（免费次数用完且官声不够时，换成说明卡） -->
+    <!-- ③ 测算卡：起法（报三数/报一数/按时辰）+ 挑方向 + 起一课（次数用完且官声不够时，换成说明卡） -->
     <view v-if="!blocked" class="card">
       <text class="ct">测 一 桩</text>
-      <text class="csub">心里想着要问的那件事，随手上报三个数，再挑一个方向——同一宫，问的事不同，读法也不同。</text>
-      <view class="inputs">
-        <input class="in" type="number" v-model="n1" placeholder="一" />
-        <input class="in" type="number" v-model="n2" placeholder="二" />
-        <input class="in" type="number" v-model="n3" placeholder="三" />
+      <text class="csub">心里想着要问的那件事，再起一课——同一宫，问的事不同，读法也不同。</text>
+
+      <text class="ct ct2">起 法</text>
+      <view class="modes">
+        <view v-for="m in modes" :key="m.k" class="md" :class="{ on: mode === m.k }" @tap="pickMode(m.k)">
+          <text class="mdn">{{ m.n }}</text>
+        </view>
       </view>
+      <text class="mnote">{{ modeNote }}</text>
+
+      <!-- 报三数 / 报一数 -->
+      <view v-if="mode !== 'shi'" class="inputs">
+        <input class="in" type="number" v-model="n1" :placeholder="mode === 'one' ? '数' : '一'" />
+        <block v-if="mode === 'nums'">
+          <input class="in" type="number" v-model="n2" placeholder="二" />
+          <input class="in" type="number" v-model="n3" placeholder="三" />
+        </block>
+      </view>
+
+      <!-- 按时辰：选十二时辰（正统起法，农历月日取今日） -->
+      <view v-else class="zhis">
+        <view v-for="(z, i) in zhiList" :key="z" class="zh" :class="{ on: hourIdx === i }" @tap="pickZhi(i)">
+          <text class="zhn">{{ z }}</text>
+        </view>
+      </view>
+
       <text class="ct ct2">问 的 方 向</text>
       <view class="kinds">
         <view
           v-for="k in kinds" :key="k.k"
-          class="kd" :class="{ on: kind === k.k }"
+          class="kd" :class="{ on: kind === k.k, lk: k.vip && !member }"
           @tap="pickKind(k.k)"
         >
           <text class="kdn">{{ k.n }}</text>
+          <text v-if="k.vip && !member" class="kdl">会</text>
         </view>
       </view>
+      <text v-if="!member" class="vipnote">带「会」的六科（姻缘 · 求谋 · 文书 · 移徙 · 词讼 · 访人）是会员研习内容，基础六科不限。</text>
       <text v-if="kind" class="kback" @tap="pickKind('')">不挑了，只看这一课</text>
       <view class="go" @tap="qiByNum">起 一 课</view>
       <text class="btnote">{{ keNumNote }}</text>
@@ -103,6 +125,30 @@
             <text class="tri-x">{{ t.xiang }}</text>
           </view>
           <text class="tri-d">{{ t.duan }}</text>
+        </view>
+      </view>
+
+      <!-- ④-1.5 掌诀图：这一课在掌上是怎么走的（2026-10-29 重加） -->
+      <view class="card">
+        <text class="ct">掌 诀 · 这 一 课 走 的 路</text>
+        <liuren-palm :route="cur.route" :name="cur.name" />
+      </view>
+
+      <!-- ④-1.8 先自断、再对课（训练闭环：先自己判一次，再对照六宫本义） -->
+      <view class="card qzcard">
+        <text class="ct">先 自 断 · 再 对 课</text>
+        <text class="csub">落宫是「{{ cur.name }}」。先别往下翻——你估这一段该往「进」还是往「守」？判完再对照，比直接读记得牢。</text>
+        <view class="qzbtns">
+          <view class="qz" :class="{ on: qzPick === 'jin' }" @tap="qzAnswer('jin')">
+            <text class="qzt">进</text>
+          </view>
+          <view class="qz" :class="{ on: qzPick === 'shou' }" @tap="qzAnswer('shou')">
+            <text class="qzt">守</text>
+          </view>
+        </view>
+        <view v-if="qzPick && lean" class="qzres">
+          <text class="qzr" :class="{ ok: qzPick === lean.lean }">{{ qzPick === lean.lean ? '○ 对上了' : '○ 不太一样' }}</text>
+          <text class="qzw">{{ lean.why }}</text>
         </view>
       </view>
 
@@ -134,6 +180,20 @@
         </block>
       </view>
 
+      <!-- ④-3 十二科全局：同一课，各方向各一句（只作对照看全局，深读仍是一课一科） -->
+      <view class="card ovcard">
+        <text class="ct">{{ member ? '十 二 科 · 这 一 课 的 全 局' : '基 础 六 科 · 这 一 课 的 全 局' }}</text>
+        <text class="csub">同一宫，问的事不同，看法也不同。下面每科各一句，供对照着看；要深读某一科，回到上面挑该科、重测一桩。</text>
+        <view v-for="o in overview" :key="o.k" class="ovrow" :class="{ oc: o.k === kind }">
+          <text class="ovn">{{ o.n }}</text>
+          <text class="ovd">{{ o.duan }}</text>
+        </view>
+        <view v-if="!member" class="ovu" @tap="goMember">
+          <text class="ovu-t">后六科的对照，会员可看</text>
+          <text class="ovu-s">去 了 解 研 习 通 行 证 →</text>
+        </view>
+      </view>
+
       <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好；
            原先卡内两段 + 末尾两段共四段，说的都是同一件事） -->
       <text class="disc">{{ cur.src }}{{ cur.disclaimer }}</text>
@@ -158,8 +218,9 @@
 </template>
 
 <script>
-import { qiKeByNums, askKinds, keAnswer } from '../../../logic/liuren.js';
-import { LIU_GODS } from '../../../data/liuren-xiao.js';
+import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean } from '../../../logic/liuren.js';
+import { LIU_GODS, SHI_CHEN } from '../../../data/liuren-xiao.js';
+import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
 import { pediaOf } from '../../../data/liuren-xiao-pedia.js';
 import { kpPages } from '../../../logic/lesson.js';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
@@ -174,6 +235,7 @@ const godImg = () => '';
 // #endif
 import { C_LIUREN } from '../../../data/course-ids.js';
 import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
+import { isMember } from '../../../store/membership.js';
 import { keTake, keStat, creditTotal } from '../../../store/progress.js';
 // 2026-10-04 阿达：对外文案取分端常量，不写死（写死则 MP 包里照样有字面量）
 import { KE_LABEL_XIAO, KE_HOLD_XIAO, KE_TOAST, KE_GUIDE_XIAO, KE_NUM_NOTE, KE_REKIND_TOAST } from '../../../data/copy-mode.js';
@@ -185,11 +247,25 @@ show = true;
 // #endif
 
 export default {
+  components: { LiurenPalm },
   data() {
     return {
       show,
       cur: null,  // 当前这一课（报三数起出的）
-      kinds: askKinds(),  // 六科清单（模板只能读 data，import 的裸函数模板够不着）
+      /* 起法三选（2026-10-29）：nums 报三数 / one 报一数 / shi 按时辰（正统月日时三盘） */
+      mode: 'nums',
+      modes: [
+        { k: 'nums', n: '报三数' },
+        { k: 'one', n: '报一数' },
+        { k: 'shi', n: '按时辰' },
+      ],
+      zhiList: SHI_CHEN,
+      hourIdx: 0,
+      /* 会员态快照（2026-10-29）：H5 端据此拦 vip 科与全局对照；MP 端 isMember 恒 true */
+      member: true,
+      /* 自断训练：用户先判进/守，再对照六宫本义 */
+      qzPick: '',
+      kinds: askKinds(),  // 十二科清单（模板只能读 data，import 的裸函数模板够不着）
       kind: '',   // 当前选的方向；空 = 不挑，只看本课断辞
       lunarStr: '',
       zhiStr: '子',
@@ -215,6 +291,29 @@ export default {
     };
   },
   computed: {
+    /** 起法说明：三法各一句话，说清「正统」与「变通」，不含糊 */
+    modeNote() {
+      if (this.mode === 'one') {
+        return '民间变通取法：只报一个数，顺数两遍落宫。非月日时三盘，只作随手取象。';
+      }
+      if (this.mode === 'shi') {
+        return '正统起法：农历月日起今日，时辰由你自选——自大安起正月，顺数到月、到日、到时辰，三步落一宫。';
+      }
+      return '民间变通取法：随手上报三个数，各顺数一遍落宫。非月日时三盘，只作随手取象。';
+    },
+    /** 全局对照：会员十二科，未开通只给基础六科（vip 科留作权益） */
+    overview() {
+      const all = keOverview(this.cur);
+      if (this.member) return all;
+      return all.filter((o) => {
+        const hit = (this.kinds || []).filter((x) => x.k === o.k)[0];
+        return !(hit && hit.vip);
+      });
+    },
+    /** 这一课偏进还是偏守（自断训练的对照答案） */
+    lean() {
+      return godLean(this.cur && this.cur.god);
+    },
     /** 分科读法：选了方向且这一格有料才出；否则结果区只显示本课断辞 */
     ans() {
       return keAnswer(this.cur, this.kind);
@@ -242,9 +341,14 @@ export default {
       return;
     }
     // 2026-10-02 二改：进页不再自动起课（也就不占当日次数），只刷时辰与科普
+    this.member = isMember();
     this.initQuota();
     this.initPedia();
     this.clock();
+  },
+  /* 从会员中心返回时重读会员态，开通后锁标立刻消失（免得要退页重进） */
+  onShow() {
+    if (this.show) this.member = isMember();
   },
   methods: {
     godImg,
@@ -292,6 +396,8 @@ export default {
       const lt = lunarToday(now);
       this.lunarStr = lt ? lt.mCn + '月' + lt.dCn : '';
       this.zhiStr = sc.zhi;
+      // 起法「按时辰」的默认选中 = 当下时辰
+      this.hourIdx = Math.max(0, this.zhiList.indexOf(sc.zhi));
       this.tstStr = tst.str;
       this.clockStr = tst.clockStr;
       this.dateStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
@@ -315,27 +421,62 @@ export default {
      * 这是一桩。起完课再点别的方向 = 要问下一桩——清掉当前课，重新点「起一课」
      * 时再计次，绝不是当场免费换读法。点当前已选方向不算切换，不动。 */
     pickKind(k) {
+      const kk = (this.kinds || []).filter((x) => x.k === (k || ''))[0] || null;
+      // 会员研习科：未开通时先说明再引导，不在页内直接弹付费墙（起课页不打断取象）
+      if (kk && kk.vip && !this.member) {
+        uni.showModal({
+          title: '会员研习内容',
+          content: '「' + kk.n + '」这一科属进阶研习；基础六科、起课与掌诀都不计，可先用着。',
+          confirmText: '去看看',
+          cancelText: '先不了',
+          success: (r) => { if (r.confirm) this.goMember(); },
+        });
+        return;
+      }
       if (this.cur) {
         if ((k || '') === this.kind) return;
         this.kind = k || '';
         this.cur = null;
-        const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
-        this.guide = hit ? hit.guide : this.guide;
+        this.guide = kk ? kk.guide : this.guide;
         uni.showToast({ title: KE_REKIND_TOAST, icon: 'none', duration: 2200 });
         return;
       }
       this.kind = k || '';
-      const hit = (this.kinds || []).filter((x) => x.k === this.kind)[0];
-      this.guide = hit
-        ? hit.guide
-        : KE_GUIDE_XIAO;
+      this.guide = kk ? kk.guide : KE_GUIDE_XIAO;
     },
-    /** 起一课（报三数）。免费次数用完时入口已换成说明卡，这里只管免费额度内的起课 */
+    /** 去会员中心（小六壬 vip 科与全局对照的引导出口） */
+    goMember() {
+      uni.navigateTo({ url: '/pkg-school/pages/member/member' });
+    },
+    /** 起一课（按当前起法）。免费次数用完时入口已换成说明卡，这里只管免费额度内的起课 */
     qiByNum() {
       if (!this.take()) return;
       this.doQi();
     },
+    /** 切起法：只换取数方式，不动已起的那一课（重起才计次） */
+    pickMode(k) {
+      if (this.mode === k) return;
+      this.mode = k;
+      if (k === 'shi') { /* 时辰已由 clock() 对齐当下，不改 */ }
+      else if (!this.n1) { this.n1 = ''; }
+    },
+    /** 选时辰 */
+    pickZhi(i) { this.hourIdx = i; },
+    /** 自断：先记下用户的选择，对照答案在上面的 lean 里 */
+    qzAnswer(v) { this.qzPick = v; },
     doQi() {
+      this.qzPick = ''; // 新一课重新自断
+      // 正统：农历月日取今日 + 自选时辰
+      if (this.mode === 'shi') {
+        this.cur = qiKeTodayByShichen(this.hourIdx);
+        return;
+      }
+      // 变通：一数反复
+      if (this.mode === 'one') {
+        this.cur = qiKeByOne(Number(this.n1) || 1);
+        return;
+      }
+      // 变通：报三数
       const a = Number(this.n1) || 1, b = Number(this.n2) || 1, c = Number(this.n3) || 1;
       this.cur = qiKeByNums(a, b, c);
     },
@@ -399,14 +540,38 @@ export default {
 .pdpage { font-size: 20rpx; color: #a5947a; }
 .pdnext { font-size: 22rpx; color: #a4561c; }
 
-/* ① 问的方向选择器（2026-10-02 主人两轮：方块太大 → 只留科名、副标小字不要） */
-.kinds { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
-.kd { width: 31%; margin: 0 3.5% 10rpx 0; padding: 12rpx 6rpx; text-align: center; box-sizing: border-box;
+/* 起法三选 + 时辰选择（2026-10-29） */
+.modes { display: flex; margin-top: 12rpx; }
+.md { flex: 1; margin-right: 10rpx; padding: 14rpx 4rpx; text-align: center; box-sizing: border-box;
   border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 10rpx; background: #fff; }
-.kd:nth-child(3n) { margin-right: 0; }
+.md:last-child { margin-right: 0; }
+.md.on { background: #f6e6c8; border-color: #c8863a; }
+.mdn { font-size: 23rpx; font-weight: 600; color: #8a4a26; }
+.md.on .mdn { color: #a4561c; }
+.mnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; }
+.zhis { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.zh { width: 14.6%; margin: 0 2.1% 10rpx 0; padding: 12rpx 0; text-align: center; box-sizing: border-box;
+  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 10rpx; background: #fff; }
+.zh:nth-child(6n) { margin-right: 0; }
+.zh.on { background: #f6e6c8; border-color: #c8863a; }
+.zhn { font-size: 23rpx; font-weight: 600; color: #8a4a26; }
+.zh.on .zhn { color: #a4561c; }
+
+/* ① 问的方向选择器（2026-10-02 主人两轮：方块太大 → 只留科名、副标小字不要）
+   2026-10-29 扩到十二科：3 列改 4 列，四行排完，不把测算卡拉太长 */
+.kinds { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.kd { position: relative; width: 23.5%; margin: 0 2% 10rpx 0; padding: 12rpx 6rpx; text-align: center; box-sizing: border-box;
+  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 10rpx; background: #fff; }
+.kd:nth-child(4n) { margin-right: 0; }
 .kd.on { background: #f6e6c8; border-color: #c8863a; }
 .kdn { display: block; font-size: 23rpx; font-weight: 600; color: #8a4a26; }
 .kd.on .kdn { color: #a4561c; }
+/* 会员科角标：一个「会」字，不写锁图标，与全站国风一致 */
+.kdl { position: absolute; top: -8rpx; right: -4rpx; min-width: 28rpx; height: 28rpx;
+  padding: 0 4rpx; box-sizing: border-box; border-radius: 14rpx;
+  background: #a4561c; color: #fff8ea; font-size: 17rpx; line-height: 28rpx; text-align: center; }
+.kd.lk .kdn { color: #9a8a68; }
+.vipnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 2rpx; }
 .kback { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 4rpx; }
 
 /* 起课按钮与输入 */
@@ -453,6 +618,30 @@ export default {
 
 /* 再测一桩（原在三步演算卡里，2026-10-02 演算卡删后挪到结果区末尾） */
 .reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin: 10rpx 4rpx; }
+
+/* ④-3 十二科全局（同一课，各方向各一句） */
+.ovrow { display: flex; align-items: baseline; padding: 10rpx 0; border-bottom: 1rpx dashed #e6d9bd; }
+.ovrow:last-child { border-bottom: none; }
+.ovn { flex: 0 0 78rpx; font-size: 22rpx; font-weight: 600; color: #8a4a26; }
+.ovrow.oc .ovn { color: #a4561c; }
+.ovd { flex: 1; font-size: 22rpx; color: #5c4a26; line-height: 1.7; }
+.ovu { margin-top: 14rpx; padding: 16rpx 18rpx; border-radius: 10rpx;
+  background: #f6f1e2; border: 1rpx dashed #c9b48a; }
+.ovu-t { display: block; font-size: 21rpx; color: #8a4a26; line-height: 1.7; }
+.ovu-s { display: block; font-size: 21rpx; color: #a4561c; font-weight: 600; margin-top: 4rpx; }
+
+/* ④-1.8 自断训练（先判进/守，再对照） */
+.qzbtns { display: flex; margin-top: 14rpx; }
+.qz { flex: 1; margin-right: 14rpx; padding: 20rpx 0; text-align: center;
+  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 12rpx; background: #fff; }
+.qz:last-child { margin-right: 0; }
+.qz.on { background: #f6e6c8; border-color: #c8863a; }
+.qzt { font-size: 30rpx; font-weight: 600; color: #8a4a26; letter-spacing: 6rpx; }
+.qz.on .qzt { color: #a4561c; }
+.qzres { margin-top: 14rpx; padding: 14rpx 16rpx; border-radius: 10rpx; background: #f6f1e2; }
+.qzr { display: block; font-size: 23rpx; font-weight: 600; color: #8a6f3c; }
+.qzr.ok { color: #6f6220; }
+.qzw { display: block; font-size: 22rpx; color: #5c4a26; line-height: 1.8; margin-top: 6rpx; }
 
 .disc { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.8; margin: 4rpx 4rpx 10rpx; }
 

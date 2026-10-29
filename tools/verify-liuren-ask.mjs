@@ -1,14 +1,17 @@
 /**
  * 小六壬「问事分科」校验
  *
- * 这一层守的是四件事：
- *   ① 36 格读法齐全（六科 × 六宫），每格四字段都在；
+ * 这一层守的是五件事：
+ *   ① 72 格读法齐全（十二科 × 六宫），每格四字段都在；
  *   ② 分科文案过合规——硬禁（克/冲/凶/散/离/注定/必定/一定/百分百）
  *      与狠词（灾/祸/死/亡/官非/破财/血光/牢狱）零命中；
  *      且只讲行事节奏与宜/不宜，不承诺结果、不判成败；
  *   ③ 逻辑层对得上：按 key 取与按宫索引取必须同一格；未知科、空课都返回 null（页面据此降级）；
- *   ④ 页面接线：六科选择器、方位指引、版本分歧、重新起课都在（掌诀图与三步演算
- *      已按主人 2026-10-02 指示删除，反向断言防复发）。
+ *   ④ 掌诀路线：正统/一数/三数三法起出来的 route 末位必须等于落宫（掌诀图与落宫卡不许打架）；
+ *   ⑤ 页面接线：三起法、十二科选择器、掌诀图、全局对照、会员分级都在。
+ *
+ * 【2026-10-29 口径变更】六科 → 十二科；掌诀图按主人本日指示**重新加回**
+ * （原 2026-10-02「掌诀图没用」的反向断言已翻面，改为正向断言，别再把这条当历史债务删掉）。
  *
  * ⚠️ 断言口径提醒（别照搬题池比对那套）：
  *    这里比的是**常量表与页面文案**，不是随机生成的题面，可以直接逐字对。
@@ -17,7 +20,7 @@
  */
 
 import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../src/data/liuren-ask.js';
-import { askKinds, askKindOf, askRead, keAnswer, qiKeBySolar, qiKeByNums } from '../src/logic/liuren.js';
+import { askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen } from '../src/logic/liuren.js';
 import { LIU_GODS } from '../src/data/liuren-xiao.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
@@ -44,10 +47,10 @@ const HARD = [
 
 const GODS = LIU_GODS.map((g) => g.k);
 
-/* ---------------- 一、数据层：36 格齐全 ---------------- */
-console.log('\n[一] 数据层：六科 × 六宫');
+/* ---------------- 一、数据层：72 格齐全 ---------------- */
+console.log('\n[一] 数据层：十二科 × 六宫');
 
-A((ASK_KINDS || []).length === 6, '六科', (ASK_KINDS || []).map((k) => k.n).join('/'));
+A((ASK_KINDS || []).length === 12, '十二科', (ASK_KINDS || []).map((k) => k.n).join('/'));
 A((ASK_KINDS || []).every((k) => k.k && k.n && k.sub && k.guide), '每科四字段齐全（key/名/副标/起课提示）');
 
 const KEYS = (ASK_KINDS || []).map((k) => k.k);
@@ -71,11 +74,20 @@ KEYS.forEach((k) => {
     if (!c.duan || !c.bai || !c.yi || !c.fang) thin++;
   });
 });
-A(cells === 36, '读法表共 36 格（六科 × 六宫）', String(cells));
+A(cells === 72, '读法表共 72 格（十二科 × 六宫）', String(cells));
 A(missing === 0, '无缺格', '缺 ' + missing);
 A(thin === 0, '每格四字段都在（断语/白话/宜忌/方位）', '残缺 ' + thin);
 
-/* ---------------- 二、合规：36 条逐条扫 ---------------- */
+/* 分级：前六科基础免费、后六科标 vip（2026-10-29 定）。
+ * 断的是「哪些科标了 vip」，不是「标了几条」——两个方向的数字都会漂。 */
+const VIP_KEYS = (ASK_KINDS || []).filter((k) => k.vip).map((k) => k.k);
+A(VIP_KEYS.length === 6, '标 vip 的科恰为六科', VIP_KEYS.join('/'));
+A(['yinyuan', 'qiumou', 'wenshu', 'yitu', 'cisong', 'fangren'].every((k) => VIP_KEYS.indexOf(k) >= 0),
+  'vip 科即是后加的六科（姻缘/求谋/文书/移徙/词讼/访人）');
+A(['xunwu', 'chuxing', 'dengren', 'banshi', 'koushe', 'qiucai'].every((k) => VIP_KEYS.indexOf(k) < 0),
+  '基础六科不标 vip（新用户进得来）');
+
+/* ---------------- 二、合规：72 条逐条扫 ---------------- */
 console.log('\n[二] 合规（A 档全软化）');
 
 let dirty = 0;
@@ -89,7 +101,7 @@ KEYS.forEach((k) => {
     if (hit.length) { dirty++; dirtyLog.push(k + '/' + g + ':' + hit.join('、')); }
   });
 });
-A(dirty === 0, '36 条读法零硬禁零狠词', dirtyLog.slice(0, 3).join(' | '));
+A(dirty === 0, '72 条读法零硬禁零狠词', dirtyLog.slice(0, 3).join(' | '));
 
 // 只讲节奏与建议，不承诺结果。
 // ⚠️ 口径：「找得到 / 找不到」只有在**寻物科**里才是结果承诺，放到别科是条件句
@@ -121,7 +133,7 @@ scan('分科溯源与免责', ASK_SRC + ASK_DISCLAIMER);
 /* ---------------- 三、逻辑层 ---------------- */
 console.log('\n[三] 逻辑层');
 
-A(askKinds().length === 6, 'askKinds 返回六科');
+A(askKinds().length === 12, 'askKinds 返回十二科');
 A(askKindOf('xunwu') && askKindOf('xunwu').n === '寻物', 'askKindOf 按 key 取科');
 A(askKindOf('') === null && askKindOf('buzhidao') === null, '未知科返回 null（页面据此降级）');
 
@@ -144,10 +156,10 @@ A(keAnswer(ke, 'xunwu') && keAnswer(ke, 'xunwu').god === ke.name, 'keAnswer 的�
 A(keAnswer(ke, '') === null, '未挑科时 keAnswer 返回 null（只看本课断辞）');
 A(keAnswer(null, 'xunwu') === null, '空课返回 null');
 
-// 六科对同一课各出一条，且各不相同（同一宫六科读法必须真的不同，否则等于没分科）
-const six = KEYS.map((k) => (keAnswer(ke, k) || {}).duan).filter(Boolean);
-A(six.length === 6, '同一课六科各出一条读法', String(six.length));
-A(new Set(six).size === 6, '六科读法互不相同（分科真的分开了）');
+// 十二科对同一课各出一条，且各不相同（同一宫各科读法必须真的不同，否则等于没分科）
+const twelve = KEYS.map((k) => (keAnswer(ke, k) || {}).duan).filter(Boolean);
+A(twelve.length === 12, '同一课十二科各出一条读法', String(twelve.length));
+A(new Set(twelve).size === 12, '十二科读法互不相同（分科真的分开了）', String(new Set(twelve).size));
 
 // 六宫 × 寻物科各不同
 const sixGods = [];
@@ -167,6 +179,41 @@ const kn = qiKeByNums(3, 8, 2);
 A(Array.isArray(kn.route) && kn.route.length === 4 && kn.route[3] === kn.idx, '变通取数课同样带 route',
   JSON.stringify(kn.route));
 
+/* 2026-10-29 新增两法：一数反复 / 按时辰（正统月日时三盘） */
+const k1 = qiKeByOne(7);
+A(Array.isArray(k1.route) && k1.route.length === 3 && k1.route[2] === k1.idx,
+  '一数法 route 三节（起点 + 两遍）且末位即落宫', JSON.stringify(k1.route));
+A(k1.biantong === true && k1.oneNum === true, '一数法标为变通（页面须如实标注，不当正统课式）');
+
+const ks = qiKeTodayByShichen(6);
+A(Array.isArray(ks.route) && ks.route.length === 4 && ks.route[3] === ks.idx,
+  '按时辰起课走月日时三盘（route 四节，末位即落宫）', JSON.stringify(ks.route));
+A(ks.picked === true && typeof ks.lunarNote === 'string' && ks.lunarNote.length > 0,
+  '按时辰起课带农历月日说明（不让用户以为是自己填的生日）', ks.lunarNote);
+A(ks.biantong === undefined, '按时辰是正统起法，不标变通');
+
+/* 十二科全局：任何一课都能给满十二句 */
+const ov = keOverview(ke);
+A(ov.length === 12, '全局对照给满十二科', String(ov.length));
+A(ov.every((o) => o.k && o.n && o.duan), '全局对照每行都有科名与一句断');
+A(keOverview(null).length === 0, '空课全局对照返回空（页面不渲染）');
+
+/* 自断训练：六宫各有倾向，两向都得有人（全判「守」等于没训练） */
+const leans = LIU_GODS.map((g) => godLean(g));
+A(leans.every((x) => x && (x.lean === 'jin' || x.lean === 'shou') && x.why),
+  '六宫各有进/守倾向，且都带一句理由');
+A(leans.filter((x) => x.lean === 'jin').length === 2 && leans.filter((x) => x.lean === 'shou').length === 4,
+  '六宫里两进四守（不是一边倒）');
+A(godLean(null) === null && godLean({ k: 'buzhidao' }) === null, '未知宫返回 null（页面据 v-if 降级）');
+
+/* 一数法全数域走一遍：末位必须等于落宫 */
+let oneBad = 0;
+for (let i = 1; i <= 36; i++) {
+  const r = qiKeByOne(i);
+  if (!r || r.route[r.route.length - 1] !== r.idx) oneBad++;
+}
+A(oneBad === 0, '一数法 1–36 全数域末位均等于落宫', '不符 ' + oneBad);
+
 // 走一遍：任意月日时组合，route 末位必须等于落宫（掌诀图与落宫卡不能打架）
 let routeBad = 0;
 for (let m = 1; m <= 12; m++) {
@@ -185,16 +232,33 @@ console.log('\n[五] 页面接线');
 const KEX = R('src/pkg-tool/pages/kex/kex.vue');
 A(KEX.indexOf("from '../../../logic/liuren.js'") >= 0 && KEX.indexOf('askKinds') >= 0 && KEX.indexOf('keAnswer') >= 0,
   '起课页引入 askKinds / keAnswer');
-A(KEX.indexOf("import { LIU_GODS }") >= 0, '引入 LIU_GODS（模板够不着 import，须在 computed 里用）');
-A(KEX.indexOf('kinds: askKinds()') >= 0, '六科清单放进 data（模板只能读 data）');
-A(KEX.indexOf('v-for="k in kinds"') >= 0 && KEX.indexOf('pickKind(k.k)') >= 0, '六科选择器渲染并可点选');
+A(KEX.indexOf('import { LIU_GODS') >= 0, '引入 LIU_GODS（模板够不着 import，须在 computed 里用）');
+A(KEX.indexOf('kinds: askKinds()') >= 0, '十二科清单放进 data（模板只能读 data）');
+A(KEX.indexOf('v-for="k in kinds"') >= 0 && KEX.indexOf('pickKind(k.k)') >= 0, '十二科选择器渲染并可点选');
 A(KEX.indexOf('v-if="kind"') >= 0 && KEX.indexOf("pickKind('')") >= 0, '有「不挑了，只看这一课」的退回口');
 A(KEX.indexOf('v-if="ans"') >= 0 && KEX.indexOf('ans.kindName') >= 0, '分科读法卡按需出现（未挑科不出现）');
 A(KEX.indexOf('ans.fang') >= 0, '分科读法带方位指引');
-/* 2026-10-02 主人：「红框的是没啥用的」——掌诀图与三步演算整块删掉，
- * 「再测一桩」挪到结果区末尾。反向断言防它悄悄长回来。 */
-A(KEX.indexOf('掌 诀') < 0 && KEX.indexOf('三 步 演 算') < 0 && KEX.indexOf('v-for="g in palm"') < 0,
-  '掌诀图与三步演算已删（2026-10-02 主人指示），不得长回来');
+/* 2026-10-29 主人点名「重点深化小六壬」，掌诀可视化列进方向——掌诀图**重新加回**。
+ * （原 2026-10-02「掌诀图没用」的反向断言就此翻面；三步演算仍不回来，那三行与三卦速览重复。） */
+A(KEX.indexOf('掌 诀 · 这 一 课 走 的 路') >= 0, '掌诀图已加回（2026-10-29 主人指示）');
+A(KEX.indexOf('<liuren-palm') >= 0 && KEX.indexOf('components: { LiurenPalm }') >= 0,
+  '掌诀图走 liuren-palm 组件（六节方位与顺数方向单独维护）');
+A(KEX.indexOf('三 步 演 算') < 0, '三步演算仍不回来（与三卦速览重复）');
+
+/* 2026-10-29 新增：三起法 + 十二科全局 + 分科分级 */
+A(KEX.indexOf('报三数') >= 0 && KEX.indexOf('报一数') >= 0 && KEX.indexOf('按时辰') >= 0,
+  '三起法都在（报三数 / 报一数 / 按时辰）');
+A(KEX.indexOf('qiKeByOne') >= 0 && KEX.indexOf('qiKeTodayByShichen') >= 0,
+  '三起法接到引擎（一数法 / 按时辰）');
+A(KEX.indexOf('v-for="o in overview"') >= 0, '结果区有十二科全局对照');
+A(KEX.indexOf('先 自 断') >= 0 && KEX.indexOf('qzAnswer') >= 0, '结果区有「先自断、再对课」训练闭环');
+A(KEX.indexOf("from '../../../store/membership.js'") >= 0 && KEX.indexOf('isMember()') >= 0,
+  '起课页读会员态（vip 科分级）');
+A(KEX.indexOf('k.vip && !member') >= 0, 'vip 科带「会」角标（未开通才显示）');
+/* 双端红线复核：小六壬起课页已从页面级会员清单移出，改页内分科分级 */
+const MEMJ = R('src/store/membership.js');
+A(MEMJ.indexOf("'/pkg-tool/pages/kex/kex'") < 0, '小六壬不再整页拦（基础六科免费，改为页内分级）');
+A(MEMJ.indexOf("'/pkg-tool/pages/ke/ke'") >= 0, '大六壬仍在会员清单（整体属进阶）');
 A(KEX.indexOf('@tap="again"') >= 0, '「再测一桩」入口还在（挪到结果区末尾）');
 /* 落宫与分科两卡各讲一遍断语/白话/宜忌，主人嫌重复——融成一张：
  * 挑了科只讲分科（ansbody），没挑科才落回本课断辞；标题随分支切换。 */
