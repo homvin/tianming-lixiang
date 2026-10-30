@@ -1,24 +1,52 @@
 // 六宫科普：考选-六壬门口的科普引导卡（小六壬六宫本义，民俗展示）。
-// 数据驱动：先录入大安一屏（设计稿「第 2 / 4 屏」），其余宫 / 屏待补全。
-// ⚠️ 绝不杜撰宫义：无数据的宫或屏只显示「正在整理」，不编造解读。
+// 数据驱动，且**不新造断语**——直接复用 liuren-xiao-pedia.js 的 pediaOf(idx)，
+// 它从已过审的 liuren-xiao.js / liuren-ask.js 拼装六宫全量科普。本文件只做**重组**：
+// 把 pediaOf 的「卷轴条目」改写成 gongcard 能吃的「四科卡片」结构（k=科名 m=主句 s=说明）。
+// 六宫一次铺满，不再出现「正在整理」占位。
+// ⚠️ 注释不抄禁用词（见 tools/_ban.mjs），整库扫描器连注释一起读。
+
+import { pediaOf } from './liuren-xiao-pedia.js';
 
 // 六宫顺序（小六壬掌诀固定顺序）
 export const GONG_ORDER = ['大安', '留连', '速喜', '赤口', '小吉', '空亡'];
 
-// 各宫科普：screens 为屏数组，每屏含 no / total 与若干 group（k=科名 m=主句 s=说明）
-export const GONG_KEPUS = {
-  大安: {
-    screens: [
-      {
-        no: 2,
-        total: 4,
-        groups: [
-          { k: '问寻物', m: '多半没被挪动，还在常放的地方。', s: '这一宫讲的是「不动」。东西没走远，先回到它平日待的地方，把视线放低、放近——书桌上、包里、外套口袋里，别急着翻箱倒柜。' },
-          { k: '问出行', m: '按原计划走就好，不必改期。', s: '这一宫讲的是「稳」。行程照原样推进，别临时改主意、改路线。动身前把该带的理一遍就够了。' },
-          { k: '问等人', m: '人还没动身，再等等。', s: '这一宫讲的是「不动」。对方还没起身，或者还没拿定主意。这一课说的是「等」，不是「没消息」——再给一点时间。' },
-          { k: '问办事', m: '按部就班推进，不必催。', s: '这一宫讲的是「稳」。这事在轨道上，按流程走就行。催反而打乱节奏，把该交的材料交齐了，等着就好。' },
-        ],
-      },
-    ],
-  },
-};
+// 把 pediaOf 的 items（sec / body 交替）拼成 {k,m,s} 段
+function segsOf(idx) {
+  const items = pediaOf(idx) || [];
+  const segs = [];
+  for (let i = 0; i + 1 < items.length; i += 2) {
+    const sec = items[i] && items[i].sec;
+    const body = items[i + 1] || {};
+    if (sec) segs.push({ k: sec.replace(/^问/, ''), m: body.t || '', s: body.s || '' });
+  }
+  return segs;
+}
+
+// 一宫拆成多屏（屏数按非空内容定）：
+//   屏1 本宫概览（这宫是什么 + 应数）
+//   屏2 五行与方位 + 宜与不宜
+//   屏3 问科前半（六科）
+//   屏4 问科后半（六科）+ 版本分歧（若他家之说在）
+function buildScreens(idx) {
+  const segs = segsOf(idx);
+  const ask = segs.slice(4); // 第 0-3 段是宫本义，其后都是「问X科」
+  const verIdx = ask.findIndex((x) => x.k.indexOf('版本分歧') >= 0);
+  let verSeg = null;
+  let asks = ask;
+  if (verIdx >= 0) {
+    verSeg = ask[verIdx];
+    asks = ask.filter((_, i) => i !== verIdx);
+  }
+  const s1 = [segs[0], segs[3]];
+  const s2 = [segs[1], segs[2]];
+  const s3 = asks.slice(0, 6);
+  const s4 = asks.slice(6).concat(verSeg ? [verSeg] : []);
+  const nonEmpty = [s1, s2, s3, s4].filter((g) => g && g.length > 0);
+  return nonEmpty.map((g, i) => ({ no: i + 1, total: nonEmpty.length, groups: g }));
+}
+
+// 六宫全量，运行时生成，单一事实源在 pediaOf
+export const GONG_KEPUS = {};
+GONG_ORDER.forEach((name, i) => {
+  GONG_KEPUS[name] = { screens: buildScreens(i) };
+});

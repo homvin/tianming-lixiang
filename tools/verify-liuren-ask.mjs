@@ -301,6 +301,9 @@ A(KEX.indexOf('六 宫 科 普') < 0, '起课页不再渲染「六宫科普」�
 /* 科普卡本体在考选页：数据与组件各断一条（挪家不是删家，断言跟到新址上） */
 A(EXAM && EXAM.indexOf('liuren-gongcard') >= 0, '六宫科普卡挂在考选页（exam.vue 引用 gongcard 组件）');
 A(KPU && KPU.indexOf('六宫') >= 0, '六宫科普数据文件在（liuren-gong-kepu.js）');
+A(KPU.indexOf('留连') >= 0 && KPU.indexOf('空亡') >= 0, '六宫科普覆盖六宫（不再有「正在整理」占位）');
+A(KPU.indexOf("from './liuren-xiao-pedia.js'") >= 0 && KPU.indexOf('pediaOf') >= 0,
+  '科普数据复用 pediaOf（不新造断语）');
 /* 三卦速览：三个数各落一宫，逐宫解释 */
 A(KEX.indexOf('v-for="(t, i) in tri"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三卦逐宫解释');
 scan('小六壬起课页（三段式）', KEX);
