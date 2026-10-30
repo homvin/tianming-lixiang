@@ -232,6 +232,7 @@ console.log('\n[五] 页面接线');
 const KEX = R('src/pkg-tool/pages/kex/kex.vue');
 const EXAM = R('src/pkg-school/pages/exam/exam.vue');
 const KPU = R('src/data/liuren-gong-kepu.js');
+const KU = R('src/data/liuren-jue.js');
 A(KEX.indexOf("from '../../../logic/liuren.js'") >= 0 && KEX.indexOf('askKinds') >= 0 && KEX.indexOf('keAnswer') >= 0,
   '起课页引入 askKinds / keAnswer');
 A(KEX.indexOf('import { LIU_GODS') >= 0, '引入 LIU_GODS（模板够不着 import，须在 computed 里用）');
@@ -300,6 +301,10 @@ A(KEX.indexOf('pediaPages') < 0 && KEX.indexOf('pediaSwap') < 0 && KEX.indexOf('
 A(KEX.indexOf('六 宫 科 普') < 0, '起课页不再渲染「六宫科普」卡');
 /* 科普卡本体在考选页：数据与组件各断一条（挪家不是删家，断言跟到新址上） */
 A(EXAM && EXAM.indexOf('liuren-gongcard') >= 0, '六宫科普卡挂在考选页（exam.vue 引用 gongcard 组件）');
+A(EXAM && EXAM.indexOf('liuren-juecard') >= 0, '六宫口诀记忆卡挂在考选-六壬门口（背一背 + 考一考）');
+A(KU && KU.indexOf('大安') >= 0 && KU.indexOf('空亡') >= 0, '六宫口诀数据在（六宫齐全）');
+A(KU && KU.indexOf('凶') < 0 && KU.indexOf('灾殃') < 0 && KU.indexOf('官非') < 0 && KU.indexOf('散') < 0 && KU.indexOf('离') < 0,
+  '六宫口诀中性改写（无禁用字：凶/灾殃/官非/散/离）');
 A(KPU && KPU.indexOf('六宫') >= 0, '六宫科普数据文件在（liuren-gong-kepu.js）');
 A(KPU.indexOf('留连') >= 0 && KPU.indexOf('空亡') >= 0, '六宫科普覆盖六宫（不再有「正在整理」占位）');
 A(KPU.indexOf("from './liuren-xiao-pedia.js'") >= 0 && KPU.indexOf('pediaOf') >= 0,
