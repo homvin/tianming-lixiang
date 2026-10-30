@@ -302,6 +302,8 @@ A(KEX.indexOf('六 宫 科 普') < 0, '起课页不再渲染「六宫科普」�
 /* 科普卡本体在考选页：数据与组件各断一条（挪家不是删家，断言跟到新址上） */
 A(EXAM && EXAM.indexOf('liuren-gongcard') >= 0, '六宫科普卡挂在考选页（exam.vue 引用 gongcard 组件）');
 A(EXAM && EXAM.indexOf('liuren-juecard') >= 0, '六宫口诀记忆卡挂在考选-六壬门口（背一背 + 考一考）');
+A(EXAM.indexOf('cid === C_LIUREN') < 0, '考选模板不得直接用 import 裸常量 C_LIUREN（Options API 模板访问不到，须经 data 暴露为 liurenId）');
+A(EXAM.indexOf('cid === liurenId') >= 0, '考选模板改用 data 暴露的 liurenId 做六壬判断（修复科普卡/口诀卡静默不渲染）');
 A(KU && KU.indexOf('大安') >= 0 && KU.indexOf('空亡') >= 0, '六宫口诀数据在（六宫齐全）');
 A(KU && KU.indexOf('凶') < 0 && KU.indexOf('灾殃') < 0 && KU.indexOf('官非') < 0 && KU.indexOf('散') < 0 && KU.indexOf('离') < 0,
   '六宫口诀中性改写（无禁用字：凶/灾殃/官非/散/离）');

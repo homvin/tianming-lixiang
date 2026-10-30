@@ -15,9 +15,9 @@
       </view>
 
       <!-- 六壬考选门口：六宫科普引导卡（2026-10-29 加） -->
-      <liuren-gongcard v-if="cid === C_LIUREN" />
+      <liuren-gongcard v-if="cid === liurenId" />
       <!-- 六宫口诀记忆卡（2026-10-30 加）：背一背 + 考一考 -->
-      <liuren-juecard v-if="cid === C_LIUREN" />
+      <liuren-juecard v-if="cid === liurenId" />
 
       <view class="ecap">
         <text class="ect">{{ rank.n }} · 官声 {{ credit }}</text>
@@ -124,10 +124,12 @@ import liurenGongcard from '../../../components/liuren-gongcard/liuren-gongcard.
 import liurenJuecard from '../../../components/liuren-juecard/liuren-juecard.vue';
 
 export default {
-  components: { liurenGongcard },
+  components: { liurenGongcard, liurenJuecard },
   data() {
     return {
       cid: DEFAULT_COURSE,
+      liurenId: C_LIUREN, // ⚠️ Options API：模板访问不到 import 的裸常量，必须在 data 暴露
+
       curName: '',
       courses: [],
       mode: 'list', // list | quiz | done
