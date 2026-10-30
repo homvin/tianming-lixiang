@@ -306,6 +306,10 @@ A(KPU.indexOf("from './liuren-xiao-pedia.js'") >= 0 && KPU.indexOf('pediaOf') >=
   '科普数据复用 pediaOf（不新造断语）');
 /* 三卦速览：三个数各落一宫，逐宫解释 */
 A(KEX.indexOf('v-for="(t, i) in tri"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三卦逐宫解释');
+/* 课历与复盘（2026-10-30 主人选）：起过的课留痕、可回看、可删 */
+A(KEX.indexOf('ke-log') >= 0 && KEX.indexOf('saveThis') >= 0, '起课后自动留痕（ke-log.saveKe，计次之后写入）');
+A(KEX.indexOf('openKe') >= 0 && KEX.indexOf('displayKe') >= 0, '课历可回看（点开回灌 cur，不重计次、不重起）');
+A(KEX.indexOf('delThisKe') >= 0, '课历可删除单条');
 scan('小六壬起课页（三段式）', KEX);
 
 console.log('\n----------------------------------------');

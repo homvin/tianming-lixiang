@@ -175,6 +175,20 @@
       <text class="reg" @tap="again">再 测 一 桩</text>
     </block>
 
+    <!-- 课历：起过的课自动留痕，点开回看那一课（不重计次、不重起） -->
+    <view class="card kelog">
+      <text class="ct">近 期 起 过 的 课</text>
+      <view v-if="displayKe.length === 0" class="klempty">还没有起过课，先去上面起一桩</view>
+      <view v-for="(r, i) in displayKe" :key="r.id" class="krow" @tap="openKe(r)">
+        <view class="kr-main">
+          <text class="kr-t">{{ r.ts }}</text>
+          <text class="kr-m">{{ r.cur.name }}{{ r.kindName ? ' · ' + r.kindName : '' }}</text>
+        </view>
+        <text class="kr-del" @tap.stop="delThisKe(r.id)">删</text>
+      </view>
+      <text v-if="!keShowAll && keList.length > 6" class="krmore" @tap="showAllKe">展开全部 {{ keList.length }} 条 →</text>
+    </view>
+
     <view class="btn ghost" @tap="goCourse">去 学 小 六 壬</view>
   </view>
 
@@ -207,6 +221,7 @@ import { godImg } from '../../../data/liuren-gods-img.js';
 const godImg = () => '';
 // #endif
 import { C_LIUREN } from '../../../data/course-ids.js';
+import { saveKe, listKe, delKe, nowStamp } from '../../../store/ke-log.js';
 import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
 import { isMember } from '../../../store/membership.js';
 import { keTake, keStat, creditTotal } from '../../../store/progress.js';
@@ -240,6 +255,9 @@ export default {
       qzPick: '',
       kinds: askKinds(),  // 十二科清单（模板只能读 data，import 的裸函数模板够不着）
       kind: '',   // 当前选的方向；空 = 不挑，只看本课断辞
+      // 课历：起过的课留痕（仅展示用，写入在 qiByNum 成功后）
+      keList: [],
+      keShowAll: false,
       lunarStr: '',
       zhiStr: '子',
       tstStr: '--:--',
@@ -297,6 +315,10 @@ export default {
         return { cn: CN[i] || '三', n: g.n || '', xiang: g.xiang ? '「' + g.xiang + '」' : '', duan: g.duan || '' };
       });
     },
+    /** 课历展示：默认前 6 条，点「展开全部」看更多 */
+    displayKe() {
+      return this.keShowAll ? this.keList : this.keList.slice(0, 6);
+    },
   },
   onLoad() {
     // 起课属课式展示，小程序端不开放。若被路径直达/分享深链带进来，温和退回府邸，
@@ -314,6 +336,7 @@ export default {
   /* 从会员中心返回时重读会员态，开通后锁标立刻消失（免得要退页重进） */
   onShow() {
     if (this.show) this.member = isMember();
+    this.keList = listKe();
   },
   methods: {
     godImg,
@@ -403,7 +426,41 @@ export default {
     qiByNum() {
       if (!this.take()) return;
       this.doQi();
+      this.saveThis();
     },
+    /** 起课成功后留痕（计次已发生，这里只记录） */
+    saveThis() {
+      const cur = this.cur;
+      if (!cur) return;
+      const r = {
+        id: Date.now() + '_' + Math.floor(Math.random() * 1000),
+        ts: nowStamp(),
+        mode: this.mode,
+        nums: this.mode === 'nums'
+          ? [Number(this.n1) || 1, Number(this.n2) || 1, Number(this.n3) || 1]
+          : this.mode === 'one' ? [Number(this.n1) || 1] : null,
+        hourIdx: this.mode === 'shi' ? this.hourIdx : null,
+        lunarNote: cur.lunarNote || null,
+        cur: cur,
+        kind: this.kind || '',
+        kindName: (this.kinds.find((x) => x.k === this.kind) || {}).n || '',
+      };
+      saveKe(r);
+      this.keList = listKe();
+    },
+    /** 回看一条：把存的课灌回结果区（不重计次、不重起） */
+    openKe(rec) {
+      if (!rec || !rec.cur) return;
+      this.cur = rec.cur;
+      this.kind = rec.kind || '';
+      this.qzPick = '';
+      try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级 */ }
+    },
+    delThisKe(id) {
+      delKe(id);
+      this.keList = listKe();
+    },
+    showAllKe() { this.keShowAll = true; },
     /** 切起法：只换取数方式，不动已起的那一课（重起才计次） */
     pickMode(k) {
       if (this.mode === k) return;
@@ -547,6 +604,19 @@ export default {
 
 /* 再测一桩（原在三步演算卡里，2026-10-02 演算卡删后挪到结果区末尾） */
 .reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin: 10rpx 4rpx; }
+
+/* 课历卡（2026-10-30）：起过的课留痕 + 回看 */
+.kelog { background: #fffcf3; }
+.klempty { display: block; font-size: 21rpx; color: #a5947a; line-height: 1.8; padding: 4rpx 0 8rpx; }
+.krow { display: flex; align-items: center; justify-content: space-between; padding: 14rpx 0;
+  border-top: 1rpx dashed rgba(120, 100, 60, 0.2); }
+.krow:first-of-type { border-top: none; }
+.kr-main { display: flex; flex-direction: column; }
+.kr-t { font-size: 19rpx; color: #a5947a; }
+.kr-m { font-size: 24rpx; font-weight: 600; color: #5a3a1c; margin-top: 2rpx; }
+.kr-del { font-size: 20rpx; color: #b06a3a; padding: 6rpx 14rpx; border: 1rpx solid rgba(176, 106, 58, 0.4);
+  border-radius: 8rpx; }
+.krmore { display: block; font-size: 21rpx; color: #a4561c; margin-top: 10rpx; }
 
 /* ④-3 十二科全局（同一课，各方向各一句） */
 .ovrow { display: flex; align-items: baseline; padding: 10rpx 0; border-bottom: 1rpx dashed #e6d9bd; }
