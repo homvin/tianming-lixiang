@@ -32,7 +32,7 @@
         {
           "path": "pages/school/school",
           "style": {
-            "navigationBarTitleText": "学 本 事"
+            "navigationBarTitleText": "入 室 修 习"
           }
         },
         {
@@ -56,13 +56,13 @@
         {
           "path": "pages/exam/exam",
           "style": {
-            "navigationBarTitleText": "考 选"
+            "navigationBarTitleText": "课 考 关 底"
           }
         },
         {
           "path": "pages/duty/duty",
           "style": {
-            "navigationBarTitleText": "值 房 当 班"
+            "navigationBarTitleText": "轮 值 当 差"
           }
         },
         {
@@ -86,7 +86,7 @@
         {
           "path": "pages/shifu/shifu",
           "style": {
-            "navigationBarTitleText": "拜 师"
+            "navigationBarTitleText": "师 承 小 传"
           }
         },
         {
@@ -127,7 +127,7 @@
         {
           "path": "pages/ask/ask",
           "style": {
-            "navigationBarTitleText": "问 师 父"
+            "navigationBarTitleText": "问 业 求 教"
           }
         },
         {
@@ -145,7 +145,7 @@
         {
           "path": "pages/yaoshi/yaoshi",
           "style": {
-            "navigationBarTitleText": "药 石 堂"
+            "navigationBarTitleText": "颐 养 药 石"
           }
         },
         {

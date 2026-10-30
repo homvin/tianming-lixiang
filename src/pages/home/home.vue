@@ -226,7 +226,7 @@
         <view class="card tool" @tap="go('/pkg-school/pages/school/school')">
           <view class="toolic">📖</view>
           <view class="toolbody">
-            <view class="toolt">学本事</view>
+            <view class="toolt">入室修习</view>
             <view class="tools">八字 {{ doneN }}/36 · 六壬 {{ lrN }}/{{ lrTotal }} · 认字→看盘→断盘</view>
           </view>
           <text class="arrow">›</text>
@@ -234,7 +234,7 @@
         <view class="card tool" @tap="go('/pkg-school/pages/exam/exam')">
           <view class="toolic">🎋</view>
           <view class="toolbody">
-            <view class="toolt">考选<text v-if="locked('/pkg-school/pages/exam/exam')" class="lock">🔒 会员</text></view>
+            <view class="toolt">课考关底<text v-if="locked('/pkg-school/pages/exam/exam')" class="lock">🔒 会员</text></view>
             <view class="tools">{{ examLine }}</view>
           </view>
           <text class="arrow">›</text>
@@ -242,7 +242,7 @@
         <view class="card tool" @tap="goDuty">
           <view class="toolic">🏯</view>
           <view class="toolbody">
-            <view class="toolt">值房当班<text v-if="dutyBest" class="toolbadge">最佳 {{ dutyBest }}</text><text v-if="locked('/pkg-school/pages/duty/duty')" class="lock">🔒 会员</text></view>
+            <view class="toolt">轮值当差<text v-if="dutyBest" class="toolbadge">最佳 {{ dutyBest }}</text><text v-if="locked('/pkg-school/pages/duty/duty')" class="lock">🔒 会员</text></view>
             <view class="tools">{{ dutyLine }}</view>
           </view>
           <text class="arrow">›</text>
@@ -250,7 +250,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/yaoshi/yaoshi')">
           <view class="toolic">🌿</view>
           <view class="toolbody">
-            <view class="toolt">药石堂<text v-if="yaoshiDone" class="toolbadge">已读 {{ yaoshiDone }}/5</text><text v-if="locked('/pkg-tool/pages/yaoshi/yaoshi')" class="lock">🔒 会员</text></view>
+            <view class="toolt">颐养药石<text v-if="yaoshiDone" class="toolbadge">已读 {{ yaoshiDone }}/5</text><text v-if="locked('/pkg-tool/pages/yaoshi/yaoshi')" class="lock">🔒 会员</text></view>
             <view class="tools">{{ yaoshiLine }}</view>
           </view>
           <text class="arrow">›</text>
@@ -258,7 +258,7 @@
         <view class="card tool" @tap="go('/pkg-tool/pages/ask/ask')">
           <view class="toolic">🍵</view>
           <view class="toolbody">
-            <view class="toolt">问师父<text v-if="locked('/pkg-tool/pages/ask/ask')" class="lock">🔒 会员</text></view>
+            <view class="toolt">问业求教<text v-if="locked('/pkg-tool/pages/ask/ask')" class="lock">🔒 会员</text></view>
             <view class="tools">挑一位先生，问事业、相处、心性、钱财</view>
           </view>
           <text class="arrow">›</text>
@@ -266,7 +266,7 @@
         <view class="card tool" @tap="go('/pkg-school/pages/shifu/shifu')">
           <view class="toolic">📜</view>
           <view class="toolbody">
-            <view class="toolt">师父简历</view>
+            <view class="toolt">师承小传</view>
             <view class="tools">三位先生是谁，各自说过什么</view>
           </view>
           <text class="arrow">›</text>
@@ -566,14 +566,14 @@ export default {
       const openN = exs.filter((x) => x.open).length;
       const passN = exs.filter((x) => x.passed).length;
       this.examLine = openN
-        ? '三章考选 · 已开 ' + openN + ' 场，已及第 ' + passN + ' 场'
+        ? '三章课考关底 · 已开 ' + openN + ' 场，已及第 ' + passN + ' 场'
         : '每章一个关底 · 二十题混合，答对十六题算过';
       try {
         const d = dutyStat() || {};
         this.dutyBest = d.best || 0;
         this.dutyLine = dutyUnlocked(p6.lesson)
           ? ('今日还可当值 ' + dutyDailyLeft() + '/' + dutyDailyCap() + ' 次')
-          : '出师试过了，值房才准你当班';
+          : '出师试过了，方可轮值当差';
       } catch (e6) {
         this.dutyBest = 0;
         this.dutyLine = '出师试过了，值房才准你当班';
@@ -995,7 +995,7 @@ export default {
       }
       if (r.word) uni.showToast({ title: r.word, icon: 'none' });
       else if (r.full) uni.showToast({ title: '今日香火已上满，明日再来', icon: 'none' });
-      else if (r.lack > 0) uni.showToast({ title: '官声还差 ' + r.lack + '，去学本事、考选、值房当班挣了再来', icon: 'none' });
+      else if (r.lack > 0) uni.showToast({ title: '官声还差 ' + r.lack + '，去入室修习、课考关底、轮值当差挣了再来', icon: 'none' });
     },
     /** 存档阁加一格：官声换格位，先问后付；买满自动收口 */
     buySlot() {
@@ -1141,7 +1141,7 @@ export default {
     goHelp() {
       uni.showModal({
         title: '使用帮助',
-        content: '① 入监录入生辰，直接看你的命籍；点「存盘」收进存档阁（共五格）；\n② 命籍页看存档阁，点档案进个人命籍，长按卷宗可销去重录；\n③ 书院学本事：八字三十六课、六壬十二课，从认字到断盘；\n④ 学满可下山，领一纸《下山文牒》；\n'
+        content: '① 入监录入生辰，直接看你的命籍；点「存盘」收进存档阁（共五格）；\n② 命籍页看存档阁，点档案进个人命籍，长按卷宗可销去重录；\n③ 书院入室修习：八字三十六课、六壬十二课，从认字到断盘；\n④ 学满可下山，领一纸《下山文牒》；\n'
           + HELP_GUANXIANG_LINE
           + '\n\n注意：档案只存在本机——删除小程序、清理缓存会把档案一并清空，需重新录入。\n\n命理为传统文化研习，所有结果仅供参考，不能替代现实判断。',
         showCancel: false,

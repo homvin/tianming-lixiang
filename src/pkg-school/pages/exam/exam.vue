@@ -21,7 +21,7 @@
 
       <view class="ecap">
         <text class="ect">{{ rank.n }} · 官声 {{ credit }}</text>
-        <text class="ecs">考选是章节的关底：整章混合二十题，答对十六题就算过。考不过可重考，不耽误下一章。</text>
+        <text class="ecs">课考关底：整章混合二十题，答对十六题就算过。考不过可重考，不耽误下一章。</text>
       </view>
 
       <view
@@ -34,7 +34,7 @@
         <view class="hhead">
           <text class="hno">{{ '一二三四五六'[e.hall] }}</text>
           <view class="hmeta">
-            <text class="hname">{{ e.n }} · 考选</text>
+            <text class="hname">{{ e.n }} · 课考关底</text>
             <text class="hsub">{{ e.desc }}</text>
           </view>
           <text v-if="!e.open" class="hcnt lockt">未开</text>
@@ -44,7 +44,7 @@
         <view class="hbar">
           <view class="hfill" :style="{ width: Math.round((e.done / Math.max(1, e.total)) * 100) + '%' }"></view>
         </view>
-        <text v-if="!e.open" class="h-lock">先生说：这一章 {{ e.total }} 课还有 {{ e.total - e.done }} 课没走完，先去「学本事」。</text>
+        <text v-if="!e.open" class="h-lock">先生说：这一章 {{ e.total }} 课还有 {{ e.total - e.done }} 课没走完，先去「入室修习」。</text>
         <text v-else class="h-open">
           今日可考 ·{{ e.passed ? ' 最佳 ' + e.best + ' / 20 · 已考 ' + e.tries + ' 次' : ' 尚未及第' }}
         </text>
@@ -56,7 +56,7 @@
     <!-- ② 卷中：二十题 -->
     <block v-else-if="mode === 'quiz'">
       <view class="qtop">
-        <text class="qt-l">{{ curName }} · {{ hallName }} · 考选</text>
+        <text class="qt-l">{{ curName }} · {{ hallName }} · 课考关底</text>
         <text class="qt-r">第 {{ si + 1 }} / {{ total }} 题</text>
       </view>
       <view class="qbar"><view class="qfill" :style="{ width: Math.round(((si + (showExplain ? 1 : 0)) / total) * 100) + '%' }"></view></view>
