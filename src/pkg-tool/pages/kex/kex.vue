@@ -40,7 +40,7 @@
     <!-- ② 测算卡：起法（报三数/报一数/按时辰）+ 挑方向 + 起一课（次数用完且官声不够时，换成说明卡） -->
     <view v-if="!blocked" class="card">
       <text class="ct">测 一 桩</text>
-      <text class="csub">心里想着要问的那件事，再起一课——同一宫，问的事不同，读法也不同。</text>
+      <text class="csub">先点下面「问的方向」选好要问哪类事，再起一课——结果直接给你这一科的读法，一步到位。</text>
 
       <text class="ct ct2">起 法</text>
       <view class="modes">
@@ -66,7 +66,7 @@
         </view>
       </view>
 
-      <text class="ct ct2">问 的 方 向</text>
+      <text class="ct ct2">先 选 · 问 的 方 向</text>
       <view class="kinds">
         <view
           v-for="k in kinds" :key="k.k"
@@ -78,6 +78,7 @@
         </view>
       </view>
       <text v-if="!member" class="vipnote">带「会」的六科（姻缘 · 求谋 · 文书 · 移徙 · 词讼 · 访人）是会员研习内容，基础六科不限。</text>
+      <text v-if="!kind" class="kpre">没选方向也没关系，先看这一课；想看某科读法，先点上面「问的方向」再起课。</text>
       <text v-if="kind" class="kback" @tap="pickKind('')">不挑了，只看这一课</text>
       <view class="go" @tap="qiByNum">起 一 课</view>
       <text class="btnote">{{ keNumNote }}</text>
@@ -152,13 +153,14 @@
           <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
           <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
           <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
+          <text v-if="!kind" class="gtip">想看具体某科的读法？下次先点「问的方向」选好再起课，结果直接给你那科的读法。</text>
         </block>
       </view>
 
       <!-- ④-3 十二科全局：同一课，各方向各一句（只作对照看全局，深读仍是一课一科） -->
       <view class="card ovcard">
         <text class="ct">{{ member ? '十 二 科 · 这 一 课 的 全 局' : '基 础 六 科 · 这 一 课 的 全 局' }}</text>
-        <text class="csub">同一宫，问的事不同，看法也不同。下面每科各一句，供对照着看；要深读某一科，回到上面挑该科、重测一桩。</text>
+        <text class="csub">同一宫，问的事不同，看法也不同。下面每科各一句，供对照着看；想深读另一科，可重测一桩，各看各的读法。</text>
         <view v-for="o in overview" :key="o.k" class="ovrow" :class="{ oc: o.k === kind }">
           <text class="ovn">{{ o.n }}</text>
           <text class="ovd">{{ o.duan }}</text>
@@ -559,6 +561,7 @@ export default {
 .kd.lk .kdn { color: #9a8a68; }
 .vipnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 2rpx; }
 .kback { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 4rpx; }
+.kpre { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 6rpx; }
 
 /* 起课按钮与输入 */
 .inputs { display: flex; align-items: center; margin-top: 14rpx; }
@@ -590,6 +593,8 @@ export default {
 .gnum { display: block; font-size: 20rpx; color: #a08a5c; margin-top: 10rpx; }
 .galt { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.7; margin-top: 10rpx;
   background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 10rpx 12rpx; text-align: left; }
+.gtip { display: block; font-size: 20rpx; color: #a4561c; line-height: 1.7; margin-top: 12rpx;
+  background: #f6f1e2; border-radius: 10rpx; padding: 10rpx 14rpx; text-align: left; }
 
 /* 分科读法（融在落宫卡里，左对齐一块） */
 .ansbody { text-align: left; }
