@@ -20,7 +20,7 @@
  */
 
 import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../src/data/liuren-ask.js';
-import { askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen } from '../src/logic/liuren.js';
+import { askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen, keTriAnswer } from '../src/logic/liuren.js';
 import { LIU_GODS } from '../src/data/liuren-xiao.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
@@ -317,6 +317,17 @@ A(KEX.indexOf('v-for="(t, i) in tri"') >= 0 && KEX.indexOf('t.duan') >= 0, '结�
 A(KEX.indexOf('ke-log') >= 0 && KEX.indexOf('saveThis') >= 0, '起课后自动留痕（ke-log.saveKe，计次之后写入）');
 A(KEX.indexOf('openKe') >= 0 && KEX.indexOf('displayKe') >= 0, '课历可回看（点开回灌 cur，不重计次、不重起）');
 A(KEX.indexOf('delThisKe') >= 0, '课历可删除单条');
+/* 2026-10-31 严谨化：三宫同参——初/中/末三宫通读，不单看末宫 */
+const ke3 = qiKeByNums(3, 7, 2);
+const triX = keTriAnswer(ke3, 'xunwu');
+const triN = keTriAnswer(ke3, '');
+A(triX.list && triX.list.length === 3, '三宫同参返回三宫（初/中/末）');
+A(triX.list.every((t) => t.n && t.duan && t.role), '三宫各有宫名与本义');
+A(triX.list.every((t) => t.ans && t.ans.duan), '选科时三宫各有该科读法');
+A(/三宫各讲一段/.test(triX.summary), '三宫同参给中性综合句', triX.summary.slice(0, 24));
+A(triN.list.every((t) => !t.ans) && triN.list.every((t) => t.n && t.duan), '不选科时只给三宫本义、无科读法');
+A(KEX.indexOf('三 宫 同 参') >= 0 && KEX.indexOf('triRead.list') >= 0, '起课页有三宫同参板块');
+A(KEX.indexOf('t.role') >= 0 && KEX.indexOf('t.ans.duan') >= 0 && KEX.indexOf('triRead.summary') >= 0, '三宫同参板块逐宫渲染（角色/读法/综合）');
 scan('小六壬起课页（三段式）', KEX);
 
 console.log('\n----------------------------------------');

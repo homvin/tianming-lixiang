@@ -94,7 +94,7 @@
       <!-- ④-1 三卦速览：三个数一路落来，末宫为断 -->
       <view class="card">
         <text class="ct">三 卦 · 一 路 落 来</text>
-        <text class="csub">自大安起，你报的三个数各落一宫，末一宫为断。</text>
+        <text class="csub">自大安起，你报的三个数各落一宫，初宫起、中宫承、末宫收——三宫同参，下面逐宫读来。</text>
         <view v-for="(t, i) in tri" :key="i" class="tri" :class="{ trilast: i === 2 }">
           <view class="trihd">
             <text class="tri-n">第{{ t.cn }}数 · {{ t.n }}</text>
@@ -102,6 +102,24 @@
           </view>
           <text class="tri-d">{{ t.duan }}</text>
         </view>
+      </view>
+
+      <!-- ④-1.2 三宫同参：初/中/末三宫各读一段，不单看末宫（2026-10-31 严谨化） -->
+      <view class="card">
+        <text class="ct">三 宫 同 参</text>
+        <text class="csub">三个数各落一宫：初宫看起因、中宫看过程、末宫看结果，三处合起来看，不单看最后一宫。</text>
+        <view v-for="(t, i) in triRead.list" :key="i" class="trp">
+          <view class="trp-hd">
+            <text class="trp-role">{{ t.role }}</text>
+            <text class="trp-god">{{ t.n }} · {{ t.xiang }}</text>
+          </view>
+          <text class="trp-duan">{{ t.duan }}</text>
+          <block v-if="t.ans">
+            <text class="trp-ak">{{ t.ans.duan }}</text>
+            <text class="trp-ay">{{ t.ans.yi }}</text>
+          </block>
+        </view>
+        <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
       </view>
 
       <!-- ④-1.5 掌诀图：这一课在掌上是怎么走的（2026-10-29 重加） -->
@@ -209,7 +227,7 @@
 </template>
 
 <script>
-import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean } from '../../../logic/liuren.js';
+import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean, keTriAnswer } from '../../../logic/liuren.js';
 import { LIU_GODS, SHI_CHEN } from '../../../data/liuren-xiao.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
@@ -307,6 +325,10 @@ export default {
     /** 分科读法：选了方向且这一格有料才出；否则结果区只显示本课断辞 */
     ans() {
       return keAnswer(this.cur, this.kind);
+    },
+    /** 三宫同参：初/中/末三宫各读一段（2026-10-31 严谨化：三宫通读，不单看末宫） */
+    triRead() {
+      return keTriAnswer(this.cur, this.kind);
     },
     /** 三卦速览：route 的后三节 = 三个数各落的宫 */
     tri() {
@@ -579,6 +601,19 @@ export default {
 .tri-n { font-size: 26rpx; font-weight: 600; color: #6b5630; }
 .tri-x { font-size: 21rpx; color: #a08a5c; margin-left: 12rpx; }
 .tri-d { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; margin-top: 4rpx; }
+
+/* ④-1.2 三宫同参（2026-10-31 严谨化：初/中/末三宫各读一段） */
+.trp { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
+.trp:first-of-type { border-top: none; }
+.trp-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
+.trp-role { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #c8863a; border-radius: 6rpx; padding: 2rpx 10rpx; margin-right: 12rpx; }
+.trp-god { font-size: 25rpx; font-weight: 600; color: #6b5630; }
+.trp-duan { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; }
+.trp-ak { display: block; font-size: 23rpx; color: #a4561c; font-weight: 600; line-height: 1.8; margin-top: 6rpx; }
+.trp-ay { display: block; font-size: 21rpx; color: #8a744a; line-height: 1.8; margin-top: 4rpx;
+  background: #f6f1e2; border-radius: 8rpx; padding: 8rpx 12rpx; }
+.trp-sum { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.9; margin-top: 14rpx;
+  background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
 
 /* ④-2 落宫 + 分科融合卡 */
 .godcard { text-align: center; }

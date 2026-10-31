@@ -285,8 +285,44 @@ export function keAnswer(ke, kind) {
   };
 }
 
+/**
+ * 三宫同参：报三数 / 月日时三盘，本就落出三宫（初、中、末）。
+ * 民间正统断法要求「三宫通读、不可只看末宫」：初宫看起因、中宫看过程、末宫看结果。
+ * 本函数把三宫各自展开，选了科再叠加该科逐宫读法，最后给一句中性串联（不判吉凶、不踩禁用词）。
+ * @param {object} ke   qiKeByNums / qiKeBySolar 等返回的课体（含 route:[0,p1,p2,p3]）
+ * @param {string} kind 选的方向 key；空则只看三宫本义
+ */
+export function keTriAnswer(ke, kind) {
+  if (!ke || !ke.route || ke.route.length < 4) return { list: [], summary: '' };
+  const idxs = ke.route.slice(1); // [p1, p2, p3] = 初 / 中 / 末
+  const roles = ['起因', '过程', '结果'];
+  const k = askKindOf(kind);
+  const list = idxs.map((gi, i) => {
+    const g = LIU_GODS[((gi % N) + N) % N] || {};
+    const ans = (k && g.k) ? askRead(k.k, g.k) : null;
+    return {
+      role: roles[i] || ('第' + (i + 1) + '宫'),
+      n: g.n || '',
+      xiang: g.xiang || '',
+      wx: g.wx || '',
+      pos: g.pos || '',
+      jiang: g.jiang || '',
+      duan: g.duan || '',
+      yi: g.yi || '',
+      bai: g.bai || '',
+      ans: ans ? { duan: ans.duan || '', bai: ans.bai || '', yi: ans.yi || '', fang: ans.fang || '' } : null,
+    };
+  });
+  const xs = list.map((t) => t.xiang).filter(Boolean);
+  const summary = xs.length === 3
+    ? '三宫各讲一段——起因是「' + xs[0] + '」、过程是「' + xs[1] + '」、结果是「' + xs[2]
+      + '」。顺着这三段合起来看，便是这一桩的来龙去脉；不单看最后一宫。'
+    : '';
+  return { list, summary };
+}
+
 export default {
   qiKeByLunar, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen, lunarNumToday,
   godAt, zhiOf, LIU_GODS, QIKE_STEPS,
-  askKinds, askKindOf, askRead, keAnswer, keOverview, godLean,
+  askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, keTriAnswer,
 };
