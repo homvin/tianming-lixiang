@@ -311,8 +311,8 @@ A(KPU && KPU.indexOf('六宫') >= 0, '六宫科普数据文件在（liuren-gong-
 A(KPU.indexOf('留连') >= 0 && KPU.indexOf('空亡') >= 0, '六宫科普覆盖六宫（不再有「正在整理」占位）');
 A(KPU.indexOf("from './liuren-xiao-pedia.js'") >= 0 && KPU.indexOf('pediaOf') >= 0,
   '科普数据复用 pediaOf（不新造断语）');
-/* 三卦速览：三个数各落一宫，逐宫解释 */
-A(KEX.indexOf('v-for="(t, i) in tri"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三卦逐宫解释');
+/* 三宫同参：三个数各落一宫，逐宫解释（2026-10-31 合并原三卦速览，统一走 triRead.list） */
+A(KEX.indexOf('v-for="(t, i) in triRead.list"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三宫逐宫解释（合并自原三卦速览）');
 /* 课历与复盘（2026-10-30 主人选）：起过的课留痕、可回看、可删 */
 A(KEX.indexOf('ke-log') >= 0 && KEX.indexOf('saveThis') >= 0, '起课后自动留痕（ke-log.saveKe，计次之后写入）');
 A(KEX.indexOf('openKe') >= 0 && KEX.indexOf('displayKe') >= 0, '课历可回看（点开回灌 cur，不重计次、不重起）');
@@ -325,10 +325,13 @@ A(triX.list && triX.list.length === 3, '三宫同参返回三宫（初/中/末�
 A(triX.list.every((t) => t.n && t.duan && t.role), '三宫各有宫名与本义');
 A(triX.list.every((t) => t.ans && t.ans.duan), '选科时三宫各有该科读法（描述性 duan）');
 A(triX.list.every((t) => !(t.ans && 'yi' in t.ans)), '三宫只在宜忌描述、不在此下硬指令（避免与落宫定论打架）');
-A(/一路落来/.test(triX.summary) && /不把三宫当成三道先后命令/.test(triX.summary), '三宫同参综合句：串成走势图、不判吉凶不矛盾', triX.summary.slice(0, 30));
+const sSum = triX.summary;
+A(/三宫一路落来/.test(sSum) && /初宫/.test(sSum) && /中宫/.test(sSum) && /末宫/.test(sSum), '三宫综合句：串起初/中/末三宫意象（结合前两宫与末宫一并分析）', sSum.slice(0, 36));
+A(/宜/.test(sSum) && /不宜/.test(sSum), '三宫综合句给中性节奏（宜/不宜），不判吉凶', sSum.slice(-24));
 A(triN.list.every((t) => !t.ans) && triN.list.every((t) => t.n && t.duan), '不选科时只给三宫本义、无科读法');
 A(triX.list.every((t) => t.role === '初宫' || t.role === '中宫' || t.role === '末宫'), '三宫角色为初/中/末（落点推移，非起因/过程/结果因果时序）');
 A(KEX.indexOf('三 宫 同 参') >= 0 && KEX.indexOf('triRead.list') >= 0, '起课页有三宫同参板块');
+A(KEX.indexOf('三 卦') < 0, '重复的三卦速览卡已与三宫同参合并（不再单独列三宫）');
 A(KEX.indexOf('t.role') >= 0 && KEX.indexOf('t.ans.duan') >= 0 && KEX.indexOf('triRead.summary') >= 0, '三宫同参板块逐宫渲染（角色/读法/综合）');
 A(KEX.indexOf('t.ans.yi') < 0, '三宫同参板块不再渲染宜忌硬指令（t.ans.yi 已移除）');
 scan('小六壬起课页（三段式）', KEX);

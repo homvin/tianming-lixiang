@@ -290,8 +290,9 @@ export function keAnswer(ke, kind) {
  * 民间正统讲法里三宫是「三传」——初传起、中传承、末传收，表示同一课在
  * 起手、中间、收尾三处的气象推移。本函数逐宫展开气象本义，选了科再叠加
  * 该科逐宫「主什么」（描述性 duan，不在此下宜忌指令），最后给一句中性串联，
- * 把三宫讲成「一幅走势图」而非「三道先后命令」——避免一急一缓自相矛盾。
- * （宜/不宜的硬指令只在④-2 落宫定论给一次，三宫只讲气象，不抢定论。）
+ * 把初/中/末三宫的意象串成一条走势（趋势由三宫进/守分布驱动），真正"结合前两宫
+ * 与末宫一并分析"，而非各讲各的、也非只取末宫。（宜/不宜的硬指令只在④-2
+ * 落宫定论给一次，三宫只讲气象，不抢定论。）
  * @param {object} ke   qiKeByNums / qiKeBySolar 等返回的课体（含 route:[0,p1,p2,p3]）
  * @param {string} kind 选的方向 key；空则只看三宫本义
  */
@@ -308,16 +309,28 @@ export function keTriAnswer(ke, kind) {
       n: g.n || '',
       xiang: g.xiang || '',
       duan: g.duan || '',
+      key: g.k || '',
       // 只取科读法里「主什么」的描述（duan），不在此下宜忌指令，
       // 否则三宫各下一道「宜X不宜Y」，会与④-2 落宫定论打架、也自相矛盾。
       ans: ans ? { duan: ans.duan || '' } : null,
     };
   });
   const seg = list.map((t) => (t.n && t.xiang) ? (t.n + '·' + t.xiang) : (t.n || t.xiang || ''));
-  const summary = seg.length === 3
-    ? '三宫一路落来：初宫「' + seg[0] + '」、中宫「' + seg[1] + '」、末宫「' + seg[2]
-      + '」。三处合起来看这一课的走势——不单看末宫，也不把三宫当成三道先后命令。'
-    : '';
+  let summary = '';
+  if (seg.length === 3) {
+    // 真正三宫合参：把初/中/末三宫的意象串成一条走势，而非各讲各的、也非只取末宫。
+    // 走势由三宫「进/守」分布数据驱动，不写死、不判吉凶。
+    const leans = list.map((t) => godLean(t.key));
+    const jin = leans.filter((l) => l && l.lean === 'jin').length;
+    let trend;
+    if (jin >= 3) trend = '一路上扬，宜乘势而动、不宜拖';
+    else if (jin === 2) trend = '势头渐起、末段稍收，宜进中带稳、不宜冒进';
+    else if (jin === 1) trend = '起手有势、中途转淡，宜先易后稳、不宜催';
+    else trend = '全程偏守，宜从容图之、不宜催';
+    summary = '三宫一路落来：初宫「' + seg[0] + '」、中宫「' + seg[1] + '」、末宫「' + seg[2]
+      + '」。起手' + list[0].xiang + '、中途' + list[1].xiang + '、收尾' + list[2].xiang
+      + '——' + trend + '。';
+  }
   return { list, summary };
 }
 

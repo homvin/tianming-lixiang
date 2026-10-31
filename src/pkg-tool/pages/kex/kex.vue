@@ -4,8 +4,9 @@
          ① 当下时辰卡（原样不动）；
          ② 六宫科普卷轴——与学本事的知识卡同一路数，随机一宫、各角度解释、分屏翻看；
          ③ 测算卡——随手报三个数 + 挑问的方向（寻物/出行/…），点「起一课」；
-         ④ 结果区——三卦逐宫解释 + 落宫与分科读法融合卡（2026-10-02 主人：
-            掌诀图与三步演算没用，删；落宫与分科两卡各讲一遍套话，融成一张）。
+         ④ 结果区——三宫同参（初/中/末三宫逐宫解释，已合并原「三卦」速览去重）
+            + 落宫与分科读法融合卡（2026-10-02 主人：掌诀图与三步演算没用，删；
+            落宫与分科两卡各讲一遍套话，融成一张）。
        【2026-10-29 主人：六宫科普卡挪去 书院—考选—六壬 门口，起课页不再放】
          起课页从四段收成三段：时辰卡 → 测算卡 → 结果区；
          科普卡本体见 components/liuren-gongcard（挂在 pkg-school/pages/exam 的六壬 tab）。
@@ -91,23 +92,10 @@
 
     <!-- ④ 结果区：起了课才出现 -->
     <block v-if="cur">
-      <!-- ④-1 三卦速览：三个数一路落来，末宫为断 -->
-      <view class="card">
-        <text class="ct">三 卦 · 一 路 落 来</text>
-        <text class="csub">自大安起，你报的三个数各落一宫：初宫、中宫、末宫，是这一课一路走来的三处气象——三宫同参，下面逐宫读来。</text>
-        <view v-for="(t, i) in tri" :key="i" class="tri" :class="{ trilast: i === 2 }">
-          <view class="trihd">
-            <text class="tri-n">第{{ t.cn }}数 · {{ t.n }}</text>
-            <text class="tri-x">{{ t.xiang }}</text>
-          </view>
-          <text class="tri-d">{{ t.duan }}</text>
-        </view>
-      </view>
-
-      <!-- ④-1.2 三宫同参：初/中/末三宫各读一段，不单看末宫（2026-10-31 严谨化） -->
+      <!-- ④-1 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原「三卦」速览去重；三处合起来看） -->
       <view class="card">
         <text class="ct">三 宫 同 参</text>
-        <text class="csub">三个数各落一宫：初宫、中宫、末宫，是这一课一路走来的三处气象。合起来看这一课的走势，不单看末宫。</text>
+        <text class="csub">三个数各落一宫：初宫起、中宫承、末宫收，是这一课一路走来的三处气象。逐宫读来——</text>
         <view v-for="(t, i) in triRead.list" :key="i" class="trp">
           <view class="trp-hd">
             <text class="trp-role">{{ t.role }}</text>
@@ -118,7 +106,6 @@
             <text class="trp-ak">{{ t.ans.duan }}</text>
           </block>
         </view>
-        <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
       </view>
 
       <!-- ④-1.5 掌诀图：这一课在掌上是怎么走的（2026-10-29 重加） -->
@@ -149,6 +136,8 @@
            重复——融合后挑了科只讲分科读法，头部留宫名神像与五行方位；没挑科才落回本课断辞） -->
       <view class="card godcard">
         <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 课 怎 么 读') : '落 宫 · 这 一 课' }}</text>
+        <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
+        <text class="csub">三宫合参后，这一课落定在「{{ cur.name }}」，下面看这一宫的详读。</text>
         <view class="grow">
           <image v-if="godImg(cur.name)" class="gimg" :src="godImg(cur.name)" mode="aspectFit" />
           <text class="gname">{{ cur.name }}</text>
@@ -325,18 +314,9 @@ export default {
     ans() {
       return keAnswer(this.cur, this.kind);
     },
-    /** 三宫同参：初/中/末三宫各读一段（2026-10-31 严谨化：三宫通读，不单看末宫） */
+    /** 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原三卦速览，去重；三处合起来看） */
     triRead() {
       return keTriAnswer(this.cur, this.kind);
-    },
-    /** 三卦速览：route 的后三节 = 三个数各落的宫 */
-    tri() {
-      const r = (this.cur && this.cur.route) || [];
-      const CN = ['一', '二', '三'];
-      return r.slice(1).map((gi, i) => {
-        const g = LIU_GODS[gi] || {};
-        return { cn: CN[i] || '三', n: g.n || '', xiang: g.xiang ? '「' + g.xiang + '」' : '', duan: g.duan || '' };
-      });
     },
     /** 课历展示：默认前 6 条，点「展开全部」看更多 */
     displayKe() {
@@ -592,16 +572,7 @@ export default {
   font-size: 28rpx; letter-spacing: 8rpx; text-align: center; }
 .btnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 12rpx; }
 
-/* ④-1 三卦速览 */
-.tri { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
-.tri:first-of-type { border-top: none; }
-.trilast .tri-n { color: #a4561c; }
-.trihd { display: flex; align-items: baseline; }
-.tri-n { font-size: 26rpx; font-weight: 600; color: #6b5630; }
-.tri-x { font-size: 21rpx; color: #a08a5c; margin-left: 12rpx; }
-.tri-d { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; margin-top: 4rpx; }
-
-/* ④-1.2 三宫同参（2026-10-31 严谨化：初/中/末三宫各读一段） */
+/* ④-1 三宫同参（2026-10-31 合并原三卦速览去重；初/中/末三宫各读一段） */
 .trp { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
 .trp:first-of-type { border-top: none; }
 .trp-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
