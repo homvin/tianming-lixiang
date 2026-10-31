@@ -3,6 +3,7 @@
 // 日后若要恢复，把 tdca_member 的读写、isVip()、VIP_N 三处从 git 历史取回即可。
 import { load, save, prog, saveProg, repTotal, addCredit } from './progress.js';
 import { SLOT_PRICE, SLOT_BASE_N, SLOT_MAX_N, REP_COPY } from '../data/rep-price.js';
+import { TEST_OPEN } from '../logic/test-open.js';
 
 const KEY = 'tdca_archives';
 /** 基础格数：人人都有 5 格；再往上要拿官声买（2026-10-03 新开的消耗点） */
@@ -49,11 +50,11 @@ export function buySlot(pay) {
   const no = nextSlotNo();
   if (!pay) return { ok: false, paid: 0, lack: 0, price, no, need: true, done: false, word: '' };
   const rep = repTotal();
-  if (rep < price) {
+  if (!TEST_OPEN && rep < price) {
     const lack = price - rep;
     return { ok: false, paid: 0, lack, price, no, need: true, done: false, word: REP_COPY.lack(lack) };
   }
-  addCredit(-price);
+  if (!TEST_OPEN) addCredit(-price);
   const p = prog();
   p.slots = slotExtra() + 1;
   saveProg();

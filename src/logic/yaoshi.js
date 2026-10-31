@@ -8,6 +8,7 @@
 
 import { load, save, addCredit, repTotal } from '../store/progress.js';
 import { MA_COST, MA_BUY_MAX, MA_BUY_WORDS, REP_COPY } from '../data/rep-price.js';
+import { TEST_OPEN } from './test-open.js';
 import { wxDist } from './chart-view.js';
 import { WX_HEALTH, SEA_WUXING, ZHI_WUXING, wxHealthOf } from '../data/wuxing-health.js';
 import { HERBS, HERB_WXS, deriveWxs, breakdown, mainOf } from '../data/yaoshi-herbs.js';
@@ -438,11 +439,11 @@ export function maExtraTake(pay, d) {
     return { ok: false, paid: 0, lack: 0, need: true, done: false, cost: MA_COST, word: '', stat: s0 };
   }
   const rep = repTotal();
-  if (rep < MA_COST) {
+  if (!TEST_OPEN && rep < MA_COST) {
     const lack = MA_COST - rep;
     return { ok: false, paid: 0, lack, need: true, done: false, cost: MA_COST, word: REP_COPY.lack(lack), stat: s0 };
   }
-  addCredit(-MA_COST);
+  if (!TEST_OPEN) addCredit(-MA_COST);
   const log = load(MA_X_KEY, null) || {};
   const td = todayStr(d);
   save(MA_X_KEY, { date: td, n: s0.n + 1, picks: log.date === td ? (log.picks || {}) : {} });

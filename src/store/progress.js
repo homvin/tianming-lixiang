@@ -245,11 +245,11 @@ export function incenseTake(pay) {
 
   // ④ 真付账：官声不够就一分不动
   const rep = repTotal();
-  if (rep < INCENSE_COST) {
+  if (!TEST_OPEN && rep < INCENSE_COST) {
     const lack = INCENSE_COST - rep;
     return { ok: false, lit: false, paid: 0, lack, need: true, cost: INCENSE_COST, full: false, word: REP_COPY.lack(lack), stat: incenseStat(d) };
   }
-  addCredit(-INCENSE_COST);
+  if (!TEST_OPEN) addCredit(-INCENSE_COST);
   save('incense', nx.state);
   return { ok: true, lit: true, paid: INCENSE_COST, lack: 0, need: false, cost: INCENSE_COST, full: false, word: nx.word, stat: incenseStat(d) };
 }
@@ -289,11 +289,11 @@ export function askBuyTake(pay) {
     return { ok: false, paid: 0, lack: 0, need: true, done: false, cost: ASK_COST, word: '', stat: s0 };
   }
   const rep = repTotal();
-  if (rep < ASK_COST) {
+  if (!TEST_OPEN && rep < ASK_COST) {
     const lack = ASK_COST - rep;
     return { ok: false, paid: 0, lack, need: true, done: false, cost: ASK_COST, word: REP_COPY.lack(lack), stat: s0 };
   }
-  addCredit(-ASK_COST);
+  if (!TEST_OPEN) addCredit(-ASK_COST);
   const raw = load('ask', null);
   const old = raw && typeof raw === 'object' ? raw : null;
   // ⚠️ 写回时必须保住免费计数 n：ask.vue 存的是 askConsume 产出的 {date,n}，
