@@ -94,7 +94,7 @@
       <!-- ④-1 三卦速览：三个数一路落来，末宫为断 -->
       <view class="card">
         <text class="ct">三 卦 · 一 路 落 来</text>
-        <text class="csub">自大安起，你报的三个数各落一宫，初宫起、中宫承、末宫收——三宫同参，下面逐宫读来。</text>
+        <text class="csub">自大安起，你报的三个数各落一宫：初宫、中宫、末宫，是这一课一路走来的三处气象——三宫同参，下面逐宫读来。</text>
         <view v-for="(t, i) in tri" :key="i" class="tri" :class="{ trilast: i === 2 }">
           <view class="trihd">
             <text class="tri-n">第{{ t.cn }}数 · {{ t.n }}</text>
@@ -107,7 +107,7 @@
       <!-- ④-1.2 三宫同参：初/中/末三宫各读一段，不单看末宫（2026-10-31 严谨化） -->
       <view class="card">
         <text class="ct">三 宫 同 参</text>
-        <text class="csub">三个数各落一宫：初宫看起因、中宫看过程、末宫看结果，三处合起来看，不单看最后一宫。</text>
+        <text class="csub">三个数各落一宫：初宫、中宫、末宫，是这一课一路走来的三处气象。合起来看这一课的走势，不单看末宫。</text>
         <view v-for="(t, i) in triRead.list" :key="i" class="trp">
           <view class="trp-hd">
             <text class="trp-role">{{ t.role }}</text>
@@ -116,7 +116,6 @@
           <text class="trp-duan">{{ t.duan }}</text>
           <block v-if="t.ans">
             <text class="trp-ak">{{ t.ans.duan }}</text>
-            <text class="trp-ay">{{ t.ans.yi }}</text>
           </block>
         </view>
         <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
@@ -610,8 +609,6 @@ export default {
 .trp-god { font-size: 25rpx; font-weight: 600; color: #6b5630; }
 .trp-duan { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; }
 .trp-ak { display: block; font-size: 23rpx; color: #a4561c; font-weight: 600; line-height: 1.8; margin-top: 6rpx; }
-.trp-ay { display: block; font-size: 21rpx; color: #8a744a; line-height: 1.8; margin-top: 4rpx;
-  background: #f6f1e2; border-radius: 8rpx; padding: 8rpx 12rpx; }
 .trp-sum { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.9; margin-top: 14rpx;
   background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
 

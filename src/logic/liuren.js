@@ -287,15 +287,18 @@ export function keAnswer(ke, kind) {
 
 /**
  * 三宫同参：报三数 / 月日时三盘，本就落出三宫（初、中、末）。
- * 民间正统断法要求「三宫通读、不可只看末宫」：初宫看起因、中宫看过程、末宫看结果。
- * 本函数把三宫各自展开，选了科再叠加该科逐宫读法，最后给一句中性串联（不判吉凶、不踩禁用词）。
+ * 民间正统讲法里三宫是「三传」——初传起、中传承、末传收，表示同一课在
+ * 起手、中间、收尾三处的气象推移。本函数逐宫展开气象本义，选了科再叠加
+ * 该科逐宫「主什么」（描述性 duan，不在此下宜忌指令），最后给一句中性串联，
+ * 把三宫讲成「一幅走势图」而非「三道先后命令」——避免一急一缓自相矛盾。
+ * （宜/不宜的硬指令只在④-2 落宫定论给一次，三宫只讲气象，不抢定论。）
  * @param {object} ke   qiKeByNums / qiKeBySolar 等返回的课体（含 route:[0,p1,p2,p3]）
  * @param {string} kind 选的方向 key；空则只看三宫本义
  */
 export function keTriAnswer(ke, kind) {
   if (!ke || !ke.route || ke.route.length < 4) return { list: [], summary: '' };
   const idxs = ke.route.slice(1); // [p1, p2, p3] = 初 / 中 / 末
-  const roles = ['起因', '过程', '结果'];
+  const roles = ['初宫', '中宫', '末宫'];
   const k = askKindOf(kind);
   const list = idxs.map((gi, i) => {
     const g = LIU_GODS[((gi % N) + N) % N] || {};
@@ -304,19 +307,16 @@ export function keTriAnswer(ke, kind) {
       role: roles[i] || ('第' + (i + 1) + '宫'),
       n: g.n || '',
       xiang: g.xiang || '',
-      wx: g.wx || '',
-      pos: g.pos || '',
-      jiang: g.jiang || '',
       duan: g.duan || '',
-      yi: g.yi || '',
-      bai: g.bai || '',
-      ans: ans ? { duan: ans.duan || '', bai: ans.bai || '', yi: ans.yi || '', fang: ans.fang || '' } : null,
+      // 只取科读法里「主什么」的描述（duan），不在此下宜忌指令，
+      // 否则三宫各下一道「宜X不宜Y」，会与④-2 落宫定论打架、也自相矛盾。
+      ans: ans ? { duan: ans.duan || '' } : null,
     };
   });
-  const xs = list.map((t) => t.xiang).filter(Boolean);
-  const summary = xs.length === 3
-    ? '三宫各讲一段——起因是「' + xs[0] + '」、过程是「' + xs[1] + '」、结果是「' + xs[2]
-      + '」。顺着这三段合起来看，便是这一桩的来龙去脉；不单看最后一宫。'
+  const seg = list.map((t) => (t.n && t.xiang) ? (t.n + '·' + t.xiang) : (t.n || t.xiang || ''));
+  const summary = seg.length === 3
+    ? '三宫一路落来：初宫「' + seg[0] + '」、中宫「' + seg[1] + '」、末宫「' + seg[2]
+      + '」。三处合起来看这一课的走势——不单看末宫，也不把三宫当成三道先后命令。'
     : '';
   return { list, summary };
 }

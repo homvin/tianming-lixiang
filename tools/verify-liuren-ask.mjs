@@ -323,11 +323,14 @@ const triX = keTriAnswer(ke3, 'xunwu');
 const triN = keTriAnswer(ke3, '');
 A(triX.list && triX.list.length === 3, '三宫同参返回三宫（初/中/末）');
 A(triX.list.every((t) => t.n && t.duan && t.role), '三宫各有宫名与本义');
-A(triX.list.every((t) => t.ans && t.ans.duan), '选科时三宫各有该科读法');
-A(/三宫各讲一段/.test(triX.summary), '三宫同参给中性综合句', triX.summary.slice(0, 24));
+A(triX.list.every((t) => t.ans && t.ans.duan), '选科时三宫各有该科读法（描述性 duan）');
+A(triX.list.every((t) => !(t.ans && 'yi' in t.ans)), '三宫只在宜忌描述、不在此下硬指令（避免与落宫定论打架）');
+A(/一路落来/.test(triX.summary) && /不把三宫当成三道先后命令/.test(triX.summary), '三宫同参综合句：串成走势图、不判吉凶不矛盾', triX.summary.slice(0, 30));
 A(triN.list.every((t) => !t.ans) && triN.list.every((t) => t.n && t.duan), '不选科时只给三宫本义、无科读法');
+A(triX.list.every((t) => t.role === '初宫' || t.role === '中宫' || t.role === '末宫'), '三宫角色为初/中/末（落点推移，非起因/过程/结果因果时序）');
 A(KEX.indexOf('三 宫 同 参') >= 0 && KEX.indexOf('triRead.list') >= 0, '起课页有三宫同参板块');
 A(KEX.indexOf('t.role') >= 0 && KEX.indexOf('t.ans.duan') >= 0 && KEX.indexOf('triRead.summary') >= 0, '三宫同参板块逐宫渲染（角色/读法/综合）');
+A(KEX.indexOf('t.ans.yi') < 0, '三宫同参板块不再渲染宜忌硬指令（t.ans.yi 已移除）');
 scan('小六壬起课页（三段式）', KEX);
 
 console.log('\n----------------------------------------');
