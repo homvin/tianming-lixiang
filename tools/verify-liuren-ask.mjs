@@ -265,8 +265,23 @@ A(MEMJ.indexOf("'/pkg-tool/pages/ke/ke'") >= 0, '大六壬仍在会员清单（�
 A(KEX.indexOf('@tap="again"') >= 0, '「再测一桩」入口还在（挪到结果区末尾）');
 /* 落宫与分科两卡各讲一遍断语/白话/宜忌，主人嫌重复——融成一张：
  * 挑了科只讲分科（ansbody），没挑科才落回本课断辞；标题随分支切换。 */
-A(KEX.indexOf('ans.kindName + \' · 这 一 课 怎 么 读\'') >= 0 && KEX.indexOf('落 宫 · 这 一 课') >= 0,
+A(KEX.indexOf("ans.kindName + ' · 这 一 课'") >= 0 && KEX.indexOf('这 一 课 · 落 在 ') >= 0,
   '落宫与分科融合成一张卡（标题随挑科切换）');
+/* 2026-10-31 主人：对照外部那份答案后重排——答案要抬头见，读法要分段，依据要收着。
+ * 三条铁律在此钉死，防改回「一堆卡平铺、答案埋在第四张」。 */
+A(KEX.indexOf('怎么落的') >= 0 && KEX.indexOf('v-for="(s, i) in derive"') >= 0,
+  '答案卡带「怎么落的」推算来路（steps 转月/日/时 或 一数/二数/三数）');
+A(KEX.indexOf('这一句') >= 0 && KEX.indexOf('展开说') >= 0 && KEX.indexOf('怎么做') >= 0
+  && KEX.indexOf('留意方位') >= 0 && KEX.indexOf('class="arl"') >= 0,
+  '读法按「这一句/展开说/怎么做/留意方位」分段带标签');
+{
+  const pAns = KEX.indexOf('class="card godcard"');
+  const pMore = KEX.indexOf('展 开 · 深 读');
+  const pTri = KEX.indexOf('三 宫 同 参');
+  A(pAns >= 0 && pMore >= 0 && pTri >= 0 && pAns < pMore && pMore < pTri,
+    '答案卡排在深读折叠区之前（先看答案、再看依据）');
+}
+A(KEX.indexOf('deep: false') >= 0 && KEX.indexOf('v-if="deep"') >= 0, '深读区默认收起');
 A(KEX.indexOf('class="ansbody"') >= 0, '融合卡里分科读法左对齐成块');
 /* 2026-10-02 主人：「免责说明也太多了，留一个就好」——原先卡内两段（ans.src/ans.disclaimer）
  * 加末尾两段（cur.src/cur.disclaimer）共四段，说的都是同一件事。

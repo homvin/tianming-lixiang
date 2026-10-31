@@ -92,6 +92,56 @@
 
     <!-- ④ 结果区：起了课才出现 -->
     <block v-if="cur">
+      <!-- ④-A 答案卡：只讲这一问这件事（提到第一屏——2026-10-31 主人对照外部答案后重排：
+           原先答案埋在第 4 张卡后面，前头还隔着三宫同参/掌诀图/自断三张，读不出重点） -->
+      <view class="card godcard">
+        <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 课') : ('这 一 课 · 落 在 ' + cur.name) }}</text>
+
+        <!-- 推算来路：一步一格，看得懂这一宫是怎么数出来的 -->
+        <view v-if="derive.length" class="dv">
+          <text class="dv-l">怎么落的</text>
+          <view class="dv-r">
+            <text class="dv-from">自大安起</text>
+            <text v-for="(s, i) in derive" :key="i" class="dv-s">{{ s.tag }} → {{ s.v }}</text>
+          </view>
+        </view>
+
+        <view class="grow">
+          <image v-if="godImg(cur.name)" class="gimg" :src="godImg(cur.name)" mode="aspectFit" />
+          <text class="gname">{{ cur.name }}</text>
+        </view>
+        <text class="gmeta">{{ cur.god.wx }}行 · {{ cur.god.pos }} · {{ cur.god.jiang }} · 意象「{{ cur.god.xiang }}」</text>
+        <view v-if="triRead.brief" class="arow abriefrow">
+          <text class="arl">三宫走势</text>
+          <text class="arv">{{ triRead.brief }}</text>
+        </view>
+
+        <view v-if="ans" class="ansbody">
+          <view class="arow"><text class="arl">这一句</text><text class="arv">{{ ans.duan }}</text></view>
+          <view class="arow"><text class="arl">展开说</text><text class="arv">{{ ans.bai }}</text></view>
+          <view class="arow ado"><text class="arl">怎么做</text>
+            <view class="arv-col"><text v-for="(s, i) in doSteps" :key="i" class="arv">{{ s }}</text></view>
+          </view>
+          <view class="arow"><text class="arl">留意方位</text><text class="arv">{{ ans.fang }}</text></view>
+        </view>
+        <block v-else>
+          <view class="arow"><text class="arl">这一句</text><text class="arv">{{ cur.god.duan }}</text></view>
+          <view class="arow"><text class="arl">展开说</text><text class="arv">{{ cur.god.bai }}</text></view>
+          <view class="arow ado"><text class="arl">怎么做</text>
+            <view class="arv-col"><text v-for="(s, i) in doSteps" :key="i" class="arv">{{ s }}</text></view>
+          </view>
+          <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
+          <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
+          <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
+          <text v-if="!kind" class="gtip">想看具体某科的读法？下次先点「问的方向」选好再起课，结果直接给你那科的读法。</text>
+        </block>
+      </view>
+
+      <!-- 深读：三宫逐宫 / 掌上走的路线 / 自断对照 / 十二科全局，默认收着 -->
+      <view class="more" @tap="deep = !deep">
+        <text class="more-t">{{ deep ? '收 起 · 深 读' : '展 开 · 深 读（三宫逐宫 · 掌诀 · 自断 · 各科全局）' }}</text>
+      </view>
+      <block v-if="deep">
       <!-- ④-1 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原「三卦」速览去重；三处合起来看） -->
       <view class="card">
         <text class="ct">三 宫 同 参</text>
@@ -106,6 +156,7 @@
             <text class="trp-ak">{{ t.ans.duan }}</text>
           </block>
         </view>
+        <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
       </view>
 
       <!-- ④-1.5 掌诀图：这一课在掌上是怎么走的（2026-10-29 重加） -->
@@ -132,37 +183,6 @@
         </view>
       </view>
 
-      <!-- ④-2 落宫 + 分科读法，融成一张（2026-10-02 主人：两卡各讲一遍断语/白话/宜忌，
-           重复——融合后挑了科只讲分科读法，头部留宫名神像与五行方位；没挑科才落回本课断辞） -->
-      <view class="card godcard">
-        <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 课 怎 么 读') : '落 宫 · 这 一 课' }}</text>
-        <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
-        <text class="csub">三宫合参后，这一课落定在「{{ cur.name }}」，下面看这一宫的详读。</text>
-        <view class="grow">
-          <image v-if="godImg(cur.name)" class="gimg" :src="godImg(cur.name)" mode="aspectFit" />
-          <text class="gname">{{ cur.name }}</text>
-        </view>
-        <text class="gmeta">{{ cur.god.wx }}行 · {{ cur.god.pos }} · {{ cur.god.jiang }} · 意象「{{ cur.god.xiang }}」</text>
-        <view v-if="ans" class="ansbody">
-          <text class="aduan">{{ ans.duan }}</text>
-          <text class="abai">{{ ans.bai }}</text>
-          <text class="ayi">{{ ans.yi }}</text>
-          <view class="afang">
-            <text class="afl">方位</text>
-            <text class="afv">{{ ans.fang }}</text>
-          </view>
-        </view>
-        <block v-else>
-          <text class="gduan">{{ cur.god.duan }}</text>
-          <text class="gbai">{{ cur.god.bai }}</text>
-          <text class="gyi">{{ cur.god.yi }}</text>
-          <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
-          <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
-          <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
-          <text v-if="!kind" class="gtip">想看具体某科的读法？下次先点「问的方向」选好再起课，结果直接给你那科的读法。</text>
-        </block>
-      </view>
-
       <!-- ④-3 十二科全局：同一课，各方向各一句（只作对照看全局，深读仍是一课一科） -->
       <view class="card ovcard">
         <text class="ct">{{ member ? '十 二 科 · 这 一 课 的 全 局' : '基 础 六 科 · 这 一 课 的 全 局' }}</text>
@@ -176,6 +196,7 @@
           <text class="ovu-s">去 了 解 研 习 通 行 证 →</text>
         </view>
       </view>
+      </block><!-- /深读折叠区 -->
 
       <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好；
            原先卡内两段 + 末尾两段共四段，说的都是同一件事） -->
@@ -284,9 +305,38 @@ export default {
       quotaWord: '',
       stopWord: '',
       payBtn: KE_COPY.payBtn(KE_COST),
+      // 深读区（三宫逐宫 / 掌诀 / 自断 / 各科全局）默认收着：先看答案，再看依据
+      deep: false,
     };
   },
   computed: {
+    /**
+     * 推算来路：把 steps 转成「月 / 日 / 时」或「一数 / 二数 / 三数」这样的一步一格，
+     * 让人看得懂这一宫是怎么数出来的（外部那份答案之所以清楚，第一步就是推算过程可查）。
+     */
+    derive() {
+      const ke = this.cur || {};
+      const st = ke.steps || [];
+      let tags = [];
+      if (ke.mode === 'lunar') {
+        // 正统月日时三盘：把「几月 / 几日 / 什么时辰」摆出来，人才知道这一宫是怎么落出来的
+        tags = [Number(ke.month) + '月', Number(ke.day) + '日', (ke.zhi || '') + '时'];
+      } else if (ke.oneNum) {
+        tags = ['第 1 遍 ' + ke.nums[0], '第 2 遍 ' + ke.nums[0]];
+      } else {
+        tags = (ke.nums || []).map((n, i) => ('第 ' + (i + 1) + ' 数 ' + n));
+      }
+      return st.map((s, i) => ({ tag: tags[i] || ('第 ' + (i + 1) + ' 步'), v: s.to }));
+    },
+    /**
+     * 「怎么做」拆成一条条可照做的条目（按分号断句）。
+     * 外部那份答案清楚的重要原因之一：收口给的是几条行动，不是一串含糊的话。
+     */
+    doSteps() {
+      const src = this.ans ? this.ans.yi : ((this.cur && this.cur.god) ? this.cur.god.yi : '');
+      const parts = String(src || '').split(/[；;]/).map((s) => s.trim()).filter(Boolean);
+      return parts.length ? parts : (src ? [String(src).trim()] : []);
+    },
     /** 起法说明：三法各一句话，说清「正统」与「变通」，不含糊 */
     modeNote() {
       if (this.mode === 'one') {
@@ -495,6 +545,8 @@ export default {
     again() {
       this.n1 = ''; this.n2 = ''; this.n3 = '';
       this.kind = '';
+      this.deep = false;
+      this.qzPick = '';   // 自断也一并复位，省得上一课的判定挂在新课上
       this.guide = KE_GUIDE_XIAO;
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级：停原地 */ }
     },
@@ -589,6 +641,13 @@ export default {
 .gimg { width: 108rpx; height: 108rpx; margin-right: 20rpx; flex-shrink: 0; }
 .gname { font-size: 56rpx; font-weight: 600; color: #a4561c; }
 .gmeta { display: block; font-size: 21rpx; color: #8a6f3c; margin-top: 8rpx; }
+/* 推算来路：一步一格，看得懂这一宫是怎么数出来的 */
+.dv { display: flex; align-items: flex-start; margin-top: 12rpx; padding: 12rpx 16rpx;
+  background: #faf5ea; border-radius: 12rpx; text-align: left; }
+.dv-l { flex: 0 0 auto; font-size: 21rpx; color: #a08a5c; margin-right: 16rpx; padding-top: 2rpx; }
+.dv-r { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; }
+.dv-from { font-size: 22rpx; color: #8a744a; margin-right: 10rpx; }
+.dv-s { font-size: 24rpx; color: #6b5630; font-weight: 600; margin-right: 14rpx; }
 .gduan { display: block; font-size: 26rpx; color: #3d2f14; margin-top: 12rpx; }
 .gbai { display: block; font-size: 24rpx; color: #6b5630; line-height: 1.8; margin-top: 8rpx; }
 .gyi { display: block; font-size: 22rpx; color: #8a744a; line-height: 1.8; margin-top: 10rpx;
@@ -599,16 +658,24 @@ export default {
 .gtip { display: block; font-size: 20rpx; color: #a4561c; line-height: 1.7; margin-top: 12rpx;
   background: #f6f1e2; border-radius: 10rpx; padding: 10rpx 14rpx; text-align: left; }
 
-/* 分科读法（融在落宫卡里，左对齐一块） */
+/* 答案区：标签化的分段读法（这一句 / 展开说 / 怎么做 / 留意方位），一段一望而知 */
 .ansbody { text-align: left; }
-.aduan { display: block; font-size: 28rpx; font-weight: 600; color: #a4561c; line-height: 1.8; margin-top: 14rpx; }
-.abai { display: block; font-size: 24rpx; color: #5c4a26; line-height: 1.9; margin-top: 10rpx; }
-.ayi { display: block; font-size: 22rpx; color: #8a744a; line-height: 1.8; margin-top: 10rpx;
-  background: #f6f1e2; border-radius: 10rpx; padding: 12rpx 14rpx; }
-.afang { display: flex; align-items: center; margin-top: 12rpx; padding: 10rpx 14rpx;
-  background: #fff; border: 1rpx dashed #c9b48a; border-radius: 10rpx; }
-.afl { flex: 0 0 auto; font-size: 20rpx; color: #a08a5c; margin-right: 14rpx; }
-.afv { flex: 1; font-size: 24rpx; font-weight: 600; color: #8a4a26; }
+.arow { display: flex; align-items: flex-start; margin-top: 14rpx; text-align: left; }
+.arl { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #c58f4e; border-radius: 6rpx;
+  padding: 3rpx 10rpx; margin-right: 14rpx; line-height: 1.5; }
+.arv { flex: 1; font-size: 24rpx; color: #5c4a26; line-height: 1.85; }
+.arv-col { flex: 1; }
+.arv-col .arv { display: block; margin-top: 6rpx; }
+.arv-col .arv:first-child { margin-top: 0; }
+/* 「怎么做」拆成条目：逐条独立成行，一眼照着做 */
+.ado { padding: 12rpx 14rpx; background: #f6f1e2; border-radius: 10rpx; }
+.abriefrow .arl { background: #9a8a68; }
+.abriefrow { margin-top: 18rpx; padding-top: 14rpx; border-top: 1rpx dashed #e0d0ad; }
+
+/* 深读折叠入口：默认收着，先看答案再看依据 */
+.more { margin: 16rpx 0 4rpx; padding: 18rpx 16rpx; text-align: center;
+  background: #f3ead6; border: 1rpx dashed #c9b48a; border-radius: 12rpx; }
+.more-t { font-size: 23rpx; color: #a4561c; font-weight: 600; }
 
 /* 再测一桩（原在三步演算卡里，2026-10-02 演算卡删后挪到结果区末尾） */
 .reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin: 10rpx 4rpx; }

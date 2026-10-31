@@ -317,21 +317,23 @@ export function keTriAnswer(ke, kind) {
   });
   const seg = list.map((t) => (t.n && t.xiang) ? (t.n + '·' + t.xiang) : (t.n || t.xiang || ''));
   let summary = '';
+  let brief = '';
   if (seg.length === 3) {
     // 真正三宫合参：把初/中/末三宫的意象串成一条走势，而非各讲各的、也非只取末宫。
     // 走势由三宫「进/守」分布数据驱动，不写死、不判吉凶。
     const leans = list.map((t) => godLean(t.key));
     const jin = leans.filter((l) => l && l.lean === 'jin').length;
-    let trend;
-    if (jin >= 3) trend = '一路上扬，宜乘势而动、不宜拖';
-    else if (jin === 2) trend = '势头渐起、末段稍收，宜进中带稳、不宜冒进';
-    else if (jin === 1) trend = '起手有势、中途转淡，宜先易后稳、不宜催';
-    else trend = '全程偏守，宜从容图之、不宜催';
+    // 节奏与建议分开存：brief（答案卡一行）只带节奏，summary（深读）才带宜/不宜。
+    const RHYTHM = ['全程偏守', '起手有势、中途转淡', '势头渐起、末段稍收', '一路上扬'];
+    const ADVICE = ['宜从容图之、不宜催', '宜先易后稳、不宜催', '宜进中带稳、不宜冒进', '宜乘势而动、不宜拖'];
+    const rhythm = RHYTHM[jin] || RHYTHM[0];
+    const trend = rhythm + '，' + (ADVICE[jin] || ADVICE[0]);
+    brief = '初宫' + list[0].n + ' · 中宫' + list[1].n + ' · 末宫' + list[2].n + '——' + rhythm;
     summary = '三宫一路落来：初宫「' + seg[0] + '」、中宫「' + seg[1] + '」、末宫「' + seg[2]
       + '」。起手' + list[0].xiang + '、中途' + list[1].xiang + '、收尾' + list[2].xiang
       + '——' + trend + '。';
   }
-  return { list, summary };
+  return { list, summary, brief };
 }
 
 export default {
