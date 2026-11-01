@@ -185,6 +185,16 @@
           <text class="arrow">›</text>
         </view>
         <!-- #endif -->
+        <!-- #ifdef H5 -->
+        <view class="card tool" @tap="go('/pkg-lite/pages/lite/lite')">
+          <view class="toolic">☯</view>
+          <view class="toolbody">
+            <view class="toolt">轻趣 · 小观的日常参考</view>
+            <view class="tools">命理知识 + AI 陪伴，照着你的盘唠日常</view>
+          </view>
+          <text class="arrow">›</text>
+        </view>
+        <!-- #endif -->
         <view class="card tool" @tap="go('/pkg-tool/pages/hepan/hepan')">
           <view class="toolic">💞</view>
           <view class="toolbody">

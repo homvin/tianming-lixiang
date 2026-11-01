@@ -59,6 +59,7 @@
                 <view><text class="yunch" :style="{ color: d.gc }">{{ d.g }}</text><text class="yunss">{{ d.gss }}</text></view>
                 <view><text class="yunch" :style="{ color: d.zc }">{{ d.z }}</text><text class="yunss">{{ d.zss }}</text></view>
               </view>
+              <view v-if="d.tone" class="yuntone" :class="toneCls(d.tone)">{{ d.tone }}</view>
             </view>
           </scroll-view>
         </view>
@@ -74,6 +75,7 @@
               </view>
             </view>
           </scroll-view>
+          <view v-if="dyQixiang" class="yunread">{{ dyQixiang }}</view>
         </view>
         <view v-if="yun.liunian.length" class="yunbox">
           <view class="yunttl">流 年<text class="yuntip">点一年，带出流月</text></view>
@@ -84,6 +86,7 @@
                 <view><text class="yunch" :style="{ color: x.gc }">{{ x.g }}</text><text class="yunss">{{ x.gss }}</text></view>
                 <view><text class="yunch" :style="{ color: x.zc }">{{ x.z }}</text><text class="yunss">{{ x.zss }}</text></view>
               </view>
+              <view v-if="x.tone" class="yuntone" :class="toneCls(x.tone)">{{ x.tone }}</view>
             </view>
           </scroll-view>
         </view>
@@ -99,6 +102,10 @@
               </view>
             </view>
           </scroll-view>
+          <view v-if="lnJudge" class="yunread">
+            <text v-for="(g, i) in lnJudge.good" :key="'g' + i" class="lnln good">＋{{ g }}</text>
+            <text v-for="(b, i) in lnJudge.bad" :key="'b' + i" class="lnln bad">－{{ b }}</text>
+          </view>
         </view>
         <text class="tip">星运＝日主落在此支的状态（十二长生）；自坐＝本柱天干坐本柱地支。<text v-if="yun.note">{{ yun.note }}。</text>左右可滑。</text>
       </view>
@@ -281,6 +288,50 @@
         <text v-else class="mini">职业报告这次没算出来（{{ career.error || '数据未就绪' }}），退出重进一页再试试。</text>
       </view>
 
+      <!-- 感情 · 婚姻 -->
+      <view class="card">
+        <view class="sec">感 情 · 婚 姻</view>
+        <block v-if="love.ready">
+          <view v-if="love.oneLine" class="bai" style="margin-bottom:10rpx;">{{ love.oneLine }}</view>
+          <view v-for="(p, i) in love.points" :key="'lv' + i" class="carerow">
+            <text class="carelab">{{ p.label }}</text>
+            <view class="caremain"><text class="caredesc">{{ p.text }}</text></view>
+          </view>
+          <text v-if="love.tip" class="mini">{{ love.tip }}</text>
+        </block>
+        <text v-else class="mini">感情解读这次没算出来，退出重进一页再试试。</text>
+      </view>
+
+      <!-- 健康趋势 -->
+      <view class="card">
+        <view class="sec">健 康 趋 势</view>
+        <block v-if="health.ready">
+          <view v-if="health.oneLine" class="bai" style="margin-bottom:10rpx;">{{ health.oneLine }}</view>
+          <view v-for="(p, i) in health.points" :key="'hp' + i" class="carerow">
+            <text class="carelab">{{ p.label }}</text>
+            <view class="caremain"><text class="caredesc">{{ p.text }}</text></view>
+          </view>
+          <text v-if="health.tip" class="mini">{{ health.tip }}</text>
+        </block>
+        <text v-else class="mini">健康趋势这次没算出来，退出重进一页再试试。</text>
+      </view>
+
+      <!-- 盘面关系 -->
+      <view class="card">
+        <view class="sec">盘 面 关 系</view>
+        <block v-if="rel.length">
+          <view v-for="(r, i) in rel" :key="'rl' + i" class="relitem">
+            <view class="relhead">
+              <text class="relbadge" :style="{ background: r.color }">{{ r.type }}</text>
+              <text class="relname">{{ r.name }}</text>
+              <text class="relparts">{{ r.parts }}</text>
+            </view>
+            <view v-if="r.note" class="relnote">{{ r.note }}</view>
+          </view>
+        </block>
+        <text v-else class="mini">盘面暂无明显刑冲合害关系。</text>
+      </view>
+
       <!-- 本命神已迁观象页（home.vue 观象区首卡，含神像位与每日三炷香） -->
 
       <!-- 神煞释义 -->
@@ -342,7 +393,7 @@
 <script>
 import { getChart, getProfile, setProfile } from '../../store/session.js';
 import { slotCount, loadSlots, saveTo, removeAt, profileKey } from '../../store/archives.js';
-import { proTable, proRows, yunStrip, dayunYears, liuyue, chartMeta, shaGroups, careerReport, personalityReport } from '../../logic/chart-view.js';
+import { proTable, proRows, yunStrip, dayunYears, liuyue, chartMeta, shaGroups, careerReport, personalityReport, relationReport, healthReport, loveReport } from '../../logic/chart-view.js';
 // careerReport 已并入 chart-view（mp 端独立模块 report.js 引用偶发丢失之鉴），
 // report.js 只剩薄转发给命令行验证脚本用，页面不再引它。
 // personalityReport 同理，一并内联在 chart-view，避免新模块绑定丢失。
@@ -372,6 +423,11 @@ export default {
       shas: [],
       career: {},
       persona: {},
+      rel: [],
+      health: { ready: false },
+      love: { ready: false },
+      dyQixiang: '',
+      lnJudge: null,
       lateNote: '',
       pillars: '',
       dyInto: '',
@@ -431,10 +487,9 @@ export default {
       this.cols = proTable(chart).cols;
       this.rows = proRows(chart);
       this.yun = yunStrip(chart, new Date().getFullYear());
-      // 神煞释义：主人暂定全藏（四柱/大运/流年三组都先不看）。
-      // 古人语料也自认「神煞是点缀，格局和用神才是主干」（corpus 319/459）。
-      // 想恢复时改回：this.shas = shaGroups(chart, new Date().getFullYear());
-      this.shas = [];
+      // 神煞释义：2026-11-01 主人指示点亮（四柱/大运/流年三组，原书释义 + 白话）。
+      // 古人语料自认「神煞是点缀，格局和用神才是主干」（corpus 319/459），故只展示、不喧宾夺主。
+      this.shas = shaGroups(chart, new Date().getFullYear());
       this.lateNote = chart.lateZiNote || '';
       // 性格分析（纯函数，命令行可断言）。同职业报告，套安全壳：
       // 性格块单独降级为空，绝不连累整页渲染（refresh 半路断的教训）。
@@ -458,6 +513,11 @@ export default {
         };
       }
 
+      // 盘面关系 / 健康趋势 / 感情婚姻：纯函数报告，套安全壳，单块降级不连累整页
+      try { this.rel = relationReport(chart); } catch (e) { console.error('relationReport 失败：', e); this.rel = []; }
+      try { this.health = Object.assign(healthReport(chart), { ready: true }); } catch (e) { console.error('healthReport 失败：', e); this.health = { ready: false }; }
+      try { this.love = Object.assign(loveReport(chart), { ready: true }); } catch (e) { console.error('loveReport 失败：', e); this.love = { ready: false }; }
+
       // 条带滚到当前位；放在下一个 tick，等 DOM 有宽度
       const di = this.yun.dayun.findIndex((d) => d.cur);
       const li = this.yun.liunian.findIndex((x) => x.cur);
@@ -476,6 +536,7 @@ export default {
       if (this.selDy === i) {
         this.selDy = -1;
         this.dyYears = [];
+        this.dyQixiang = '';
         return;
       }
       const chart = getChart();
@@ -487,12 +548,14 @@ export default {
       this.dyYears = dayunYears(chart, d);
       const gz = typeof d.gz === 'string' ? d.gz : d.gz.join('');
       this.dyTitle = gz + ' 运 · ' + d.startYear + '–' + (d.startYear + 9);
+      this.dyQixiang = (this.yun.dayun[i] && this.yun.dayun[i].qxText) || '';
     },
     applyYear(x) {
       if (this.selYear === x.year) {
         this.selYear = 0;
         this.selYearGz = '';
         this.months = [];
+        this.lnJudge = null;
         return;
       }
       const chart = getChart();
@@ -503,6 +566,7 @@ export default {
       this.selYear = year;
       this.selYearGz = (x.gz || (x.g || '') + (x.z || '') || '');
       this.months = [];
+      this.lnJudge = (x && ((x.good && x.good.length) || (x.bad && x.bad.length))) ? { good: x.good || [], bad: x.bad || [] } : null;
       this.$nextTick(() => {
         try {
           this.months = liuyue(chart, year, gan);
@@ -511,6 +575,10 @@ export default {
           uni.showToast({ title: '流月算不出来：' + (e && e.message || e), icon: 'none', duration: 2600 });
         }
       });
+    },
+
+    toneCls(tone) {
+      return tone === '顺' ? 'tone-shun' : tone === '压' ? 'tone-ya' : 'tone-ping';
     },
 
     /* ---- 存档 ---- */
@@ -689,6 +757,25 @@ export default {
 .yuncol.sm.cur { background: #8a4a26; border-color: #8a4a26; border-style: solid; }
 .smch { font-size: 26rpx; }
 .tip { display: block; font-size: 19rpx; color: #a5947a; margin-top: 12rpx; line-height: 1.6; }
+
+/* 大运/流年条带上的运势小标签 */
+.yuntone { display: inline-block; margin-top: 6rpx; font-size: 16rpx; color: #fff6e2; border-radius: 14rpx; padding: 1rpx 12rpx; line-height: 1.5; }
+.yuntone.tone-shun { background: #3d7a4f; }
+.yuntone.tone-ping { background: #a5947a; }
+.yuntone.tone-ya { background: #b3432b; }
+.yunread { font-size: 20rpx; color: #6b5f4a; line-height: 1.7; margin-top: 10rpx; padding: 10rpx 14rpx; background: #fbf5e7; border-radius: 10rpx; text-align: justify; }
+.lnln { display: block; font-size: 20rpx; line-height: 1.7; }
+.lnln.good { color: #3d7a4f; }
+.lnln.bad { color: #b3432b; }
+
+/* 盘面关系卡 */
+.relitem { padding: 10rpx 0; border-bottom: 1rpx dashed #e6dcc4; }
+.relitem:last-child { border-bottom: none; }
+.relhead { display: flex; align-items: center; flex-wrap: wrap; }
+.relbadge { flex-shrink: 0; font-size: 19rpx; color: #fff6e2; border-radius: 8rpx; padding: 3rpx 12rpx; margin-right: 12rpx; }
+.relname { font-size: 23rpx; font-weight: 600; color: #4a3c28; }
+.relparts { font-size: 19rpx; color: #a5947a; margin-left: 12rpx; }
+.relnote { font-size: 20rpx; color: #6b5f4a; line-height: 1.7; margin-top: 4rpx; text-align: justify; }
 
 /* ---- 旺衰 / 喜用忌 ---- */
 .sechead { display: flex; align-items: center; justify-content: space-between; }

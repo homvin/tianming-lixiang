@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时辰课 · 第 1 天（原型）</title>
+<style>
+  :root{
+    --bg:#F7F4EE; --card:#FFFFFF; --ink:#2C2C2A; --sub:#5F5E5A; --faint:#888780;
+    --zhu:#95230b; --gold:#BA7517; --goldbg:#FAEEDA; --ok:#0F6E56; --okbg:#E1F5EE;
+    --gray:#F1EFE8; --line:#E3DFD6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+       padding:24px 16px 40px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:520px;margin:0 auto}
+
+  .head{margin-bottom:18px}
+  .day{font-size:13px;color:var(--sub);letter-spacing:.08em}
+  .title{font-size:22px;font-weight:500;margin:4px 0 2px}
+  .sub{font-size:13px;color:var(--sub)}
+  .master{margin-top:12px;background:var(--goldbg);border-radius:12px;padding:12px 14px;font-size:13px;color:#633806}
+  .master b{font-weight:500}
+
+  .bar{display:flex;gap:10px;margin:16px 0}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+  .stat .n{font-size:20px;font-weight:500}
+  .stat .l{font-size:11px;color:var(--sub);margin-top:2px}
+
+  .demo{background:var(--gray);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+  .demo .t{font-size:11px;color:var(--sub);margin-bottom:6px}
+  .demo .btns{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--sub);cursor:pointer}
+  .chip.on{background:var(--zhu);color:#fff;border-color:var(--zhu)}
+
+  .list{display:flex;flex-direction:column;gap:10px}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:opacity .2s}
+  .row.past{opacity:.5}
+  .row.now{border-color:var(--zhu);box-shadow:inset 3px 0 0 var(--zhu)}
+  .row.main{background:var(--goldbg);border-color:#F0DCC0}
+  .row.done{background:var(--okbg);border-color:#C6E5D8}
+  .top{display:flex;align-items:center;gap:12px;padding:12px 14px}
+  .zhi{width:34px;text-align:center;flex:none}
+  .zhi .z{font-size:18px;font-weight:500;line-height:1.2}
+  .zhi .h{font-size:10px;color:var(--faint)}
+  .mid{flex:1;min-width:0}
+  .act{font-size:14px}
+  .meta{font-size:11px;color:var(--sub);margin-top:2px}
+  .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:1px}
+  .tag.main{background:var(--gold);color:#fff}
+  .tag.now{background:var(--zhu);color:#fff}
+  .btn{border:none;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;background:var(--zhu);color:#fff;flex:none}
+  .btn.ghost{background:transparent;color:var(--faint);border:1px solid var(--line)}
+  .btn.gold{background:var(--gold)}
+  .btn:active{transform:scale(.96)}
+  .talk{padding:0 14px 10px;font-size:12px;color:var(--sub);display:none}
+  .talk.show{display:block}
+
+  .panel{padding:12px 14px;border-top:1px dashed var(--line);display:none;text-align:center}
+  .panel.show{display:block}
+  .knob{width:96px;height:96px;border-radius:50%;border:2px solid var(--zhu);background:#fff;color:var(--zhu);
+        font-size:22px;font-weight:500;cursor:pointer;margin:0 auto;display:flex;align-items:center;justify-content:center;flex-direction:column}
+  .knob small{font-size:11px;font-weight:400;color:var(--sub)}
+  .knob:active{background:var(--goldbg)}
+  .hint{font-size:11px;color:var(--sub);margin-top:8px}
+  .skip{font-size:11px;color:var(--faint);text-decoration:underline;cursor:pointer;margin-top:6px;display:inline-block}
+  .clock{font-size:26px;font-weight:500;color:var(--zhu);letter-spacing:.04em;margin:6px 0}
+  .prog{height:6px;background:#fff;border-radius:999px;overflow:hidden;margin:8px 0 0}
+  .prog i{display:block;height:100%;background:var(--zhu);width:0;transition:width .3s}
+
+  .foot{margin-top:20px;font-size:11px;color:var(--faint);text-align:center;line-height:1.8}
+  .live{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+        font-size:13px;color:var(--ink);min-height:44px}
+  .live .who{font-size:11px;color:var(--sub);display:block;margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="day">二十一日 · 第 1 天</div>
+    <div class="title">清 · 断掉晚睡与晚吃</div>
+    <div class="sub">八个时辰，八扇窗。走到哪一扇开着，就做哪一件。</div>
+    <div class="master" id="m0"></div>
+  </div>
+
+  <div class="bar">
+    <div class="stat"><div class="n" id="s1">0/2</div><div class="l">今日要紧</div></div>
+    <div class="stat"><div class="n" id="s2">0/6</div><div class="l">其余随缘</div></div>
+    <div class="stat"><div class="n" id="s3">—</div><div class="l">此刻</div></div>
+  </div>
+
+  <div class="demo">
+    <div class="t">演示时钟 · 切到别的时辰，看哪扇窗开着</div>
+    <div class="btns" id="clocks"></div>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <div class="live"><span class="who">李淳风</span><span id="talk">功课已留在案上。今日只一件要紧：晚饭七分饱，23:30 前躺下。其余做到算赚，做不到无妨。</span></div>
+
+  <div class="foot">
+    原型示意，非最终视觉 · 内容为传统生活常识整理，不构成健康建议<br>
+    时辰课 · 第 1 天 · 2026-10-10
+  </div>
+</div>
+
+<script>
+var SLOTS = [
+  {z:'卯',h:'6:30–7:00',s:390,e:420,act:'起床后喝 300ml 温水。有便意就去，没有不强求',type:'once',
+   done:'记下了。早上这一杯，是一天里最不费力的功课。'},
+  {z:'辰',h:'7:00–8:00',s:420,e:480,act:'早餐：小米粥一碗 + 水煮蛋一个 + 三颗核桃。路上不急不跑',type:'once',
+   done:'吃过了就好。慢一点出门，比多睡十分钟值。'},
+  {z:'巳',h:'9:00–11:00',s:540,e:660,act:'工作间隙，双手握空拳，敲打大腿外侧，左右各 30 下',type:'count',n:60,unit:'下',
+   done:'六十下，一下不少。手底下有数，身上就有数。'},
+  {z:'午',h:'12:00–13:00',s:720,e:780,act:'午餐七分饱。饭后闭眼静坐或趴一会儿，约 15 分钟，不刷手机',type:'time',min:15,
+   done:'这十五分钟是你自己的。手机放远一点，它不会跑。'},
+  {z:'申',h:'15:00–17:00',s:900,e:1020,act:'喝够水，可泡枸杞十颗 + 生姜两片',type:'once',
+   done:'记下了。下午这一杯，撑到晚饭不慌。'},
+  {z:'酉',h:'17:00–19:00',s:1020,e:1140,act:'晚餐：尽量 19 点前吃完，七分饱，清淡为主',type:'once',main:true,
+   done:'要紧的那件做成了 —— 今天就不算白过。'},
+  {z:'戌',h:'19:00–21:00',s:1140,e:1260,act:'饭后歇半小时，缓步走约 10 分钟。之后手机不进卧室',type:'time',min:10,
+   done:'走了就走了。手机留在客厅，卧室只用来睡觉。'},
+  {z:'亥',h:'21:00–23:00',s:1260,e:1380,act:'睡前顺时针揉腹 50 圈。23:30 前躺下，关灯',type:'count',n:50,unit:'圈',main:true,
+   done:'灯灭了，这一天就结了。剩下的明天再说。'}
+];
+
+var state = {done:{}, cnt:{}, left:{}, timer:null, demo:null, open:-1};
+
+function nowMin(){
+  if (state.demo !== null) return state.demo;
+  var d = new Date();
+  return d.getHours()*60 + d.getMinutes();
+}
+function phase(s){
+  var m = nowMin();
+  if (state.done[s.z]) return 'done';
+  if (m >= s.s && m < s.e) return 'now';
+  if (m >= s.e) return 'past';
+  return 'wait';
+}
+function fmt(min){
+  return Math.floor(min/60) + ':' + String(min%60).padStart(2,'0');
+}
+
+function render(){
+  var list = document.getElementById('list');
+  list.innerHTML = '';
+  SLOTS.forEach(function(s, i){
+    var p = phase(s);
+    var row = document.createElement('div');
+    row.className = 'row ' + p + (s.main ? ' main' : '');
+
+    var html = '<div class="top">'
+      + '<div class="zhi"><div class="z">' + s.z + '</div><div class="h">' + s.h + '</div></div>'
+      + '<div class="mid"><div class="act">' + s.act
+      + (s.main ? '<span class="tag main">要紧</span>' : '')
+      + (p === 'now' ? '<span class="tag now">此刻</span>' : '')
+      + '</div><div class="meta">' + kindWord(s) + '</div></div>';
+
+    if (p === 'done') html += '<div class="btn ghost">已做</div>';
+    else if (p === 'wait') html += '<div class="btn ghost">未到</div>';
+    else if (p === 'past') html += '<div class="btn ghost" onclick="mark(\'' + s.z + '\')">补记</div>';
+    else html += '<div class="btn ' + (s.main ? 'gold' : '') + '" onclick="openPanel(' + i + ')">' + openWord(s) + '</div>';
+
+    html += '</div>';
+
+    if (state.done[s.z]) html += '<div class="talk show">' + s.done + '</div>';
+
+    if (s.type === 'count') {
+      var c = state.cnt[s.z] || 0;
+      html += '<div class="panel' + (state.open === i ? ' show' : '') + '">'
+        + '<div class="knob" onclick="tap(\'' + s.z + '\',' + i + ')">' + c + '<small>/ ' + s.n + ' ' + s.unit + '</small></div>'
+        + '<div class="hint">一下一下来，不必赶</div>'
+        + '<span class="skip" onclick="fill(\'' + s.z + '\',' + i + ')">演示：填满</span></div>';
+    } else if (s.type === 'time') {
+      var left = state.left[s.z] != null ? state.left[s.z] : s.min * 60;
+      var pct = Math.round((1 - left / (s.min * 60)) * 100);
+      html += '<div class="panel' + (state.open === i ? ' show' : '') + '">'
+        + '<div class="clock" id="ck-' + s.z + '">' + fmt(left) + '</div>'
+        + '<div class="prog"><i id="pg-' + s.z + '" style="width:' + pct + '%"></i></div>'
+        + '<div class="hint" style="margin-top:10px">'
+        + '<span style="cursor:pointer;color:var(--zhu)" onclick="startTimer(\'' + s.z + '\',' + s.min + ',' + i + ')">开始</span>'
+        + ' · <span class="skip" style="margin-top:0" onclick="mark(\'' + s.z + '\')">演示：跳到结束</span></div></div>';
+    }
+
+    row.innerHTML = html;
+    list.appendChild(row);
+  });
+
+  var d1 = SLOTS.filter(function(s){return s.main && state.done[s.z]}).length;
+  var d2 = SLOTS.filter(function(s){return !s.main && state.done[s.z]}).length;
+  document.getElementById('s1').textContent = d1 + '/2';
+  document.getElementById('s2').textContent = d2 + '/6';
+  var cur = SLOTS.filter(function(s){return phase(s) === 'now'})[0];
+  document.getElementById('s3').textContent = cur ? cur.z + '时' : '—';
+
+  var m0 = document.getElementById('m0');
+  if (d1 === 2) m0.innerHTML = '<b>李淳风：</b>要紧的两件都做成了。今日功课，结了。';
+  else if (d1 === 1) m0.innerHTML = '<b>李淳风：</b>要紧的做成一件了。剩下那一件，看时辰。';
+  else m0.innerHTML = '<b>李淳风：</b>今日只两件要紧：晚饭七分饱，23:30 前躺下。其余做到算赚，做不到无妨。';
+}
+
+function kindWord(s){
+  if (s.type === 'count') return '计数 · ' + s.n + ' ' + s.unit;
+  if (s.type === 'time') return '计时 · 约 ' + s.min + ' 分钟';
+  return '记一下';
+}
+function openWord(s){ return s.type === 'count' ? '敲' : (s.type === 'time' ? '开始' : '记下'); }
+
+function say(t){ document.getElementById('talk').textContent = t; }
+
+function mark(z){
+  state.done[z] = true;
+  var s = SLOTS.filter(function(x){return x.z === z})[0];
+  say(s.done);
+  render();
+}
+function openPanel(i){ state.open = (state.open === i ? -1 : i); render(); }
+
+function tap(z, i){
+  var s = SLOTS.filter(function(x){return x.z === z})[0];
+  state.cnt[z] = (state.cnt[z] || 0) + 1;
+  if (state.cnt[z] >= s.n) { state.open = -1; mark(z); return; }
+  if (state.cnt[z] === Math.round(s.n/2)) say('过半了。手底下不必快，匀着来。');
+  render();
+}
+function fill(z, i){
+  var s = SLOTS.filter(function(x){return x.z === z})[0];
+  state.cnt[z] = s.n; state.open = -1; mark(z);
+}
+
+function startTimer(z, min, i){
+  if (state.timer) clearInterval(state.timer);
+  state.left[z] = min * 60;
+  state.timer = setInterval(function(){
+    state.left[z] = Math.max(state.left[z] - 1, 0);
+    var ck = document.getElementById('ck-' + z);
+    var pg = document.getElementById('pg-' + z);
+    if (!ck) { clearInterval(state.timer); return; }
+    ck.textContent = fmt(state.left[z]);
+    if (pg) pg.style.width = Math.round((1 - state.left[z] / (min * 60)) * 100) + '%';
+    if (state.left[z] <= 0) { clearInterval(state.timer); state.open = -1; mark(z); }
+  }, 1000);
+}
+
+var CLOCKS = [['真实',null],['6:45',405],['7:30',450],['10:00',600],['12:30',750],['16:00',960],['18:00',1080],['20:00',1200],['22:00',1320],['23:40',1420]];
+var cb = document.getElementById('clocks');
+CLOCKS.forEach(function(c){
+  var b = document.createElement('span');
+  b.className = 'chip' + (c[1] === null ? ' on' : '');
+  b.textContent = c[0];
+  b.onclick = function(){
+    state.demo = c[1];
+    [].forEach.call(cb.children, function(x){ x.className = 'chip'; });
+    b.className = 'chip on';
+    render();
+  };
+  cb.appendChild(b);
+});
+
+setInterval(render, 30000);
+render();
+</script>
+</body>
+</html>

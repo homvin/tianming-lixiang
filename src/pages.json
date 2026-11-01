@@ -167,6 +167,17 @@
           }
         }
       ]
+    },
+    {
+      "root": "pkg-lite",
+      "pages": [
+        {
+          "path": "pages/lite/lite",
+          "style": {
+            "navigationBarTitleText": "轻 趣"
+          }
+        }
+      ]
     }
   ],
   "preloadRule": {

@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>司天监 · 第一日（对话原型 v6 · 古风司天监版）</title>
+<style>
+  :root{
+    --bg:#F5F1E8; --card:#FFFFFF; --ink:#2C2C2A; --sub:#5F5E5A; --faint:#9A968C;
+    --zhu:#95230b; --gold:#BA7517; --goldbg:#FAEEDA; --ok:#0F6E56;
+    --gray:#EDE9DF; --line:#E0DACC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+       font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+       padding:18px 14px 26px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:540px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .who{display:flex;align-items:center;gap:9px}
+  .av{width:36px;height:36px;border-radius:9px;background:var(--zhu);color:#fff;
+      display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;flex:none}
+  .who .n{font-size:15px;font-weight:500}
+  .who .t{font-size:11px;color:var(--faint)}
+  .mood{flex:none;text-align:center;background:var(--card);border:1px solid var(--line);
+        border-radius:11px;padding:6px 12px;min-width:72px}
+  .mood .w{font-size:10px;color:var(--faint)}
+  .mood .v{font-size:15px;font-weight:500;margin-top:1px}
+  /* 十二时辰进度条 */
+  .bar{display:flex;gap:3px;margin-bottom:8px}
+  .bar i{flex:1;text-align:center;font-size:10.5px;padding:4px 0;border-radius:5px;
+         background:#fff;border:1px solid var(--line);color:var(--faint);font-style:normal}
+  .bar i.on{background:var(--zhu);color:#fff;border-color:var(--zhu)}
+  .bar i.ok{background:var(--goldbg);color:var(--gold);border-color:var(--gold)}
+  .bar i.bad{background:var(--gray);color:var(--faint);text-decoration:line-through}
+  .hud{display:flex;gap:12px;font-size:11px;color:var(--sub);margin-bottom:10px}
+  .hud b{font-weight:500;color:var(--zhu);font-size:13px}
+  .flow{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        height:430px;overflow-y:auto;padding:14px 14px 18px}
+  .p{animation:in .3s ease}
+  @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .div{text-align:center;font-size:11px;color:var(--faint);letter-spacing:.2em;margin:16px 0 12px}
+  .div b{color:var(--gold);font-weight:500;letter-spacing:0}
+  .msg{display:flex;gap:8px;align-items:flex-start;margin-bottom:9px}
+  .msg.right{flex-direction:row-reverse}
+  .av.s{width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;
+        justify-content:center;color:#fff;font-size:13px;font-weight:500;background:var(--zhu)}
+  .av.e{width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;
+        justify-content:center;color:#fff;font-size:13px;font-weight:500;background:#A8A093}
+  .col{min-width:0}
+  .nm{font-size:11px;color:var(--faint);margin-bottom:3px}
+  .msg.right .nm{display:none}
+  .bub{background:#FBF9F4;border:1px solid var(--line);border-radius:3px 12px 12px 12px;
+       padding:8px 12px;font-size:14.5px;max-width:300px}
+  .msg.right .bub{background:var(--gray);border-color:#DFD9CB;border-radius:12px 3px 12px 12px}
+  .narr{text-align:center;font-size:12.5px;color:var(--faint);padding:2px 8% 8px}
+  .act{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .act .q{font-size:12.5px;color:var(--sub);margin-bottom:10px}
+  .knob{width:100px;height:100px;border-radius:50%;border:2px solid var(--zhu);background:#fff;color:var(--zhu);
+        font-size:24px;font-weight:500;cursor:pointer;margin:0 auto;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;line-height:1.2}
+  .knob small{font-size:11px;font-weight:400;color:var(--sub)}
+  .knob:active{background:#FBF2EC}
+  .clk{font-size:30px;font-weight:500;color:var(--zhu);letter-spacing:.05em}
+  .opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .opt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;
+       font-size:14.5px;cursor:pointer;text-align:left}
+  .opt:active{background:var(--gray)}
+  .idle{margin-top:12px;text-align:center;font-size:12.5px;color:var(--faint);padding:14px 0}
+  .skip{font-size:11px;color:var(--faint);text-decoration:underline;cursor:pointer;margin-top:8px;display:inline-block}
+  .demo{background:var(--gray);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .demo .t{font-size:11px;color:var(--sub);margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--sub);cursor:pointer}
+  .chip.on{background:var(--zhu);color:#fff;border-color:var(--zhu)}
+  /* 点卯录 / 新手功课：纸卡，与古风一致（v5 的冷色 HUD 已废弃） */
+  .rec{background:var(--gray);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+       font-size:12.5px;line-height:1.9;margin:8px 0 12px}
+  .rec .k{font-size:11px;letter-spacing:.2em;color:var(--sub);margin-bottom:6px}
+  .rec .row{display:flex;gap:8px}
+  .rec .row b{font-weight:500;color:var(--sub);min-width:64px;flex:none}
+  .foot{margin-top:14px;font-size:11px;color:var(--faint);text-align:center;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="who">
+      <div class="av">李</div>
+      <div><div class="n">李淳风</div><div class="t">司天监司正 · 第一日 · 清</div></div>
+    </div>
+    <div class="mood"><div class="w">神色</div><div class="v" id="mv">淡淡</div></div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="hud">
+    <span>锚点 <b id="ha">0</b>/4</span>
+    <span>官声 <b id="hr">0</b></span>
+    <span>灵泉 <b id="hq">0</b></span>
+  </div>
+  <div class="demo">
+    <div class="t">演示更漏 · 切到某个时辰，司正就来问你；跳过去，他就等不到人</div>
+    <div class="chips" id="clocks"></div>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div id="stage"></div>
+  <div class="foot">对话原型 v6 · 古风司天监版 · 内容为传统生活常识整理，不构成健康建议</div>
+</div>
+
+<script>
+var ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+
+// 开场：司天监 · 东廊值房
+// ⚠️ 合规口径见「司天监稿-阿辰审读意见.md」第二节（删证候诊断、删功效宣称、改夸大用字）。
+//    注：不要在注释里复述禁用词原文，全库扫描器会把注释当正文命中。
+var INTRO = [
+  {t:'narr', s:'天还没亮。你抱着一摞刚领的《时辰盘经》站在东廊下。昨夜抄录星图到丑时，眼下青黑未消。司正李淳风推门而入，手中提着一盏青铜漏刻。'},
+  {t:'m', s:'新来的？我看看你的时辰盘。'},
+  {t:'narr', s:'他伸手在你腕上一搭，眉头微皱。'},
+  {t:'m', s:'气浮于上，眼下青黑——你入司天监之前，是做什么的？'},
+  {t:'e', s:'回司正，弟子此前在城中做事，常加班到深夜，靠浓茶提神，靠甜饮回魂。'},
+  {t:'m', s:'难怪。人身上这部时辰盘，十二时辰各主一条经脉——顺着走是养，逆着走是耗。你如今不是在做事，是拿精神换银钱。'},
+  {t:'e', s:'弟子知错。可入了司天监，功课繁重，昨夜抄星图到丑时……'},
+  {t:'m', s:'所以今日先不教你观星，先教你顺时。你随我走完今日十二时辰，先做到四件事：卯时饮水、辰时进食、午时闭目、亥时收心。其余的，慢慢来。'},
+  {t:'rec', k:'新手功课 · 已发布', rows:[['四锚点','卯时饮水 · 辰时进食 · 午时闭目 · 亥时收心'],['奖励','官声 · 灵泉（并入司天监值房录）'],['做不成','无惩罚。但你会继续困。']]}
+];
+
+var EVENTS = [
+{z:'卯',s:390,e:420,jing:'大肠经当令',anchor:true,nodes:[
+  {say:'天光初开，卯时已至。此刻天地之气升发，人亦当排浊。你昨夜几时睡的？',
+   opts:[{t:'抄到丑时',reply:'回司正，抄到丑时，约莫两更天才躺下。',to:1},
+         {t:'亥时就躺了',reply:'亥时末便躺下了。',to:1},
+         {t:'一夜没合眼',reply:'……一夜没合眼。',to:2}]},
+  {say:'能起来，已是造化。先饮温水三百毫升。水入腹中，如春雨润土。有便意便排，没有便起身。',
+   opts:[{t:'饮尽一杯',reply:'（饮尽一杯温水）',to:3},
+         {t:'晨起喝不下',reply:'司正，弟子晨起喝不下。',to:4},
+         {t:'还没喝',reply:'还没。',to:5}]},
+  {say:'一夜没合眼？今日功课，我给你减半。先把这杯水喝了。',
+   opts:[{t:'喝了',reply:'（饮尽一杯温水）',to:3},{t:'不喝',reply:'喝不下。',to:4}]},
+  {narr:'师傅看了看你手里那只空杯。',say:'嗯。卯时这一杯，是你今日第一道「引气入体」。喝完，去值房点卯。',end:2},
+  {say:'喝不下也得喝。三百毫升，站着，慢慢饮。',
+   opts:[{t:'站着饮尽',reply:'（站着饮尽了一杯）',to:6},{t:'不喝',reply:'真喝不下。',to:7}]},
+  {say:'去。站着饮完，再来同我说话。',
+   opts:[{t:'饮尽',reply:'（饮尽）',to:6},{t:'抿了两口',reply:'（抿了两口）',to:8}]},
+  {say:'嗯。记着，一日从这杯水起。',end:1},
+  {say:'行。你自己的身子。',end:-1},
+  {say:'两口也叫饮？我说的是一杯。',end:0}
+],miss:{narr:'卯时过了。东廊下无人。师傅把手里的漏刻看了看，没说什么。',say:'明日卯时，我再来问你。',mood:-1}},
+
+{z:'辰',s:420,e:480,jing:'胃经当令',anchor:true,nodes:[
+  {say:'辰时进食，如将柴火投入灶膛——一天的元气，全靠这一顿。你平日早餐吃什么？',
+   opts:[{t:'路上买个炊饼',reply:'常常来不及，路上买个炊饼。',to:1},
+         {t:'不吃，灌浓茶',reply:'干脆不吃，到值房灌一壶浓茶。',to:2},
+         {t:'吃了粥和蛋',reply:'吃了粥和蛋。',to:3}]},
+  {say:'一口炊饼，撑不到午时。今日这顿：小米粥一碗、水煮蛋一枚、核桃三颗。',
+   opts:[{t:'这就去吃',reply:'（去吃了）',to:4},
+         {t:'哪有时间煮粥',reply:'司正，辰时就要点卯，哪有时间煮粥？',to:5}]},
+  {say:'自断粮草。空腹灌浓茶，如火煎空锅。今日这顿：小米粥一碗、水煮蛋一枚、核桃三颗。',
+   opts:[{t:'这就去吃',reply:'（去吃了）',to:4},
+         {t:'来不及',reply:'来不及，弟子上值房了。',to:6}]},
+  {say:'吃的什么？蛋呢？核桃呢？一样一样说。',
+   opts:[{t:'都吃了',reply:'都吃了。',to:7},{t:'蛋没吃',reply:'蛋没吃。',to:8}]},
+  {say:'嗯。胃里有东西，一上午的心才定。',end:2},
+  {say:'粥可前夜预约灶上，蛋可提前煮好。你夜里抄星图的时间，够煮一锅粥。',
+   opts:[{t:'那去吃',reply:'……那弟子去吃。',to:4},{t:'真来不及',reply:'真来不及。',to:6}]},
+  {say:'行。饿了别来找我。',end:-1},
+  {say:'嗯。主食养胃，蛋与核桃固本。',end:2},
+  {say:'蛋呢？那三颗核桃，是给你脑子用的。',
+   opts:[{t:'补上了',reply:'（把蛋和核桃补上）',to:9},{t:'算了',reply:'来不及了。',to:10}]},
+  {say:'嗯。',end:1},
+  {say:'也行。总归是吃了。',end:0}
+],miss:{narr:'辰时过了。膳堂的粥凉在锅里。师傅自己盛了一碗，坐着吃，没叫你。',say:'',mood:-1}},
+
+{z:'巳',s:540,e:660,jing:'脾经当令',nodes:[
+  {say:'巳时主运化。你此刻在做什么？',
+   opts:[{t:'抄星图',reply:'回司正，在抄录昨夜星图，头有点昏。',to:1},
+         {t:'在值房当值',reply:'在值房当值。',to:1}]},
+  {say:'抄录间隙，双手握空拳，敲大腿外侧裤缝线，左右各三十下。久坐，气动不起来，敲一敲就走。',
+   opts:[{t:'敲',reply:'（握拳敲了起来）',act:{type:'count',n:60,unit:'下'},to:2},
+         {t:'在值房里敲？同僚会不会觉得奇怪？',reply:'在值房里敲？同僚会不会觉得奇怪？',to:3},
+         {t:'不敲',reply:'忙着呢。',to:4}]},
+  {say:'六十下，一下不少。这便是你今日的小周天。',end:1},
+  {say:'你熬夜抄星图时不怕奇怪，敲三十下倒怕了？去院中接水的路上敲，无人管你。',
+   opts:[{t:'去敲',reply:'（去敲了）',act:{type:'count',n:60,unit:'下'},to:2},
+         {t:'实在不便',reply:'实在不便。',to:5}]},
+  {say:'不敲？',
+   opts:[{t:'敲',reply:'（敲）',act:{type:'count',n:60,unit:'下'},to:2},{t:'不敲',reply:'不敲。',to:6}]},
+  {say:'行。腿是你自己的。',end:0},
+  {say:'行。腿是你自己的。',end:-1}
+],miss:{narr:'巳时过了。那六十下，师傅没等到，此后也没再提。',say:'',mood:-1}},
+
+{z:'午',s:720,e:780,jing:'心经当令',anchor:true,nodes:[
+  {say:'午时阳气至盛而转阴。此刻最忌两件：一是吃撑，二是翻看闲书。',
+   opts:[{t:'午膳吃过了',reply:'弟子在膳堂吃过了。',to:1},{t:'还没吃',reply:'还没吃。',to:2}]},
+  {say:'吃，但只吃七分。剩下了没有？',
+   opts:[{t:'剩了，七分',reply:'剩了，七分。',to:3},{t:'没忍住，吃撑了',reply:'没忍住，吃撑了。',to:4}]},
+  {say:'午时了，还没吃？人该跟着日头走，日头都偏了。',
+   opts:[{t:'这就吃',reply:'这就去吃。',to:1},{t:'不吃了',reply:'不吃了。',to:5}]},
+  {say:'好。饭后闭眼静坐，或趴睡一刻钟。睡不着无妨——闭目即算数。闲书，放下。',
+   opts:[{t:'闭目坐下',reply:'（闭目坐下）',act:{type:'time',min:15},to:6},
+         {t:'趴一会儿',reply:'（趴着眯了一会儿）',to:7},
+         {t:'翻两页闲书',reply:'睡不着，翻两页。',to:8}]},
+  {say:'撑进去的那口，晚上得从别处还。知道就好。',
+   opts:[{t:'下回七分',reply:'下回七分。',to:9},{t:'当时忍不住',reply:'当时忍不住。',to:9}]},
+  {say:'行。',end:-1},
+  {say:'这一刻钟是你自己的。起来吧。',end:2},
+  {say:'也行。能阖眼，就算数。',end:1},
+  {narr:'师傅伸手，把你手里的闲书合上了。',say:'那就不算数。',end:-1},
+  {say:'记住就行。',end:0}
+],miss:{narr:'午时过了。师傅自己坐了一刻钟。走的时候，替你把窗关了半扇。',say:'',mood:-1}},
+
+{z:'申',s:900,e:1020,jing:'膀胱经当令',nodes:[
+  {say:'申时是全天补水的关键时辰。你下午是不是常头昏犯困，想喝甜饮？',
+   opts:[{t:'常买甜汤',reply:'回司正，一到申时就撑不住，常去街角买碗甜汤。',to:1},
+         {t:'还好',reply:'还好。',to:1}]},
+  {say:'甜饮越喝越困。今日改泡枸杞十颗、生姜两片，沸水焖泡。白水也要多喝。',
+   opts:[{t:'泡上了',reply:'泡上了。',to:2},
+         {t:'值房里没有枸杞',reply:'值房里没有枸杞。',to:3}]},
+  {say:'嗯。撑到晚饭，人不慌。',end:1},
+  {say:'那就白水。申时水足，酉时方能清——这一步，是替你晚上减负。',
+   opts:[{t:'去倒白水',reply:'（去倒了白水）',to:4},{t:'不喝',reply:'不渴。',to:5}]},
+  {say:'嗯。水总归是喝了。',end:1},
+  {say:'行。渴了别来找我。',end:-1}
+],miss:{narr:'申时过了。你那只茶盏，到掌灯时分还是空的。',say:'',mood:-1}},
+
+{z:'酉',s:1020,e:1140,jing:'肾经当令',main:true,nodes:[
+  {say:'酉时，该吃晚饭了。你平时几时吃？',
+   opts:[{t:'常常八九点',reply:'常常八九点，散值后才吃。',to:1},
+         {t:'还没吃',reply:'还没吃。',to:2}]},
+  {say:'那是让胃陪你加班。今日尽量十九点前吃完，七分饱，清淡。杂粮饭半碗、清炒蔬菜、少量瘦肉或豆腐。',
+   opts:[{t:'照司正说的吃',reply:'（照司正说的吃了）',to:3},
+         {t:'酉时还没散值',reply:'可弟子酉时还没散值。',to:4}]},
+  {say:'酉时了，还没吃？要紧的事拖到日头落，那不叫忙，叫惰。',
+   opts:[{t:'这就吃',reply:'这就去吃。',to:1},{t:'不吃了',reply:'不吃了。',to:5}]},
+  {say:'嗯。晚餐早吃、少吃，是你今晚能否安睡的关隘。',end:2},
+  {say:'那就散值路上买个饭团、一份素菜，也比深夜的重油饭食强。你若非要值夜，至少别让胃也陪你熬。',
+   opts:[{t:'买了饭团',reply:'（买了个饭团）',to:6},{t:'算了',reply:'算了，等散值再说。',to:5}]},
+  {say:'行。',end:-1},
+  {say:'嗯。记着，夜里那口气沉不沉得下去，全看这一顿。',end:1}
+],miss:{narr:'酉时过了。师傅在院里站了很久。晚饭的事，一个字没提。',say:'',mood:-2}},
+
+{z:'戌',s:1140,e:1260,jing:'心包经当令',nodes:[
+  {say:'宜静不宜动。此刻在做什么？',
+   opts:[{t:'瘫着翻闲书',reply:'刚回舍房，瘫在床上翻闲书。',to:1},
+         {t:'在院里走动',reply:'在院里走动。',to:1}]},
+  {say:'饭后歇半个时辰，院中缓行十到十五分钟，室内走动也算。之后，闲书不进卧房。',
+   opts:[{t:'出去缓行',reply:'（出门缓步走）',act:{type:'time',min:10},to:2},
+         {t:'睡前不翻两页睡不着',reply:'司正，这有点难……弟子睡前不翻两页睡不着。',to:3},
+         {t:'不走',reply:'懒得动。',to:4}]},
+  {say:'走了就好。闲书呢？搁在外间没有？',
+   opts:[{t:'搁在外间',reply:'搁在外间了。',to:5},{t:'带进卧房',reply:'带着呢。',to:6}]},
+  {say:'难，才叫修行。你不必一步到位——先把闲书放在外间，人进卧房。戌时收心，亥时才收得住。',
+   opts:[{t:'那去走走',reply:'……那去走走。',act:{type:'time',min:10},to:2},
+         {t:'实在走不动',reply:'实在走不动。',to:4}]},
+  {say:'行。',end:0},
+  {say:'嗯。卧房只留给睡觉。别处的事，别带进去。',end:1},
+  {say:'搁下。',end:0}
+],miss:{narr:'戌时过了。师傅自己走了一圈回来，鞋底沾着院里的落叶。',say:'',mood:-1}},
+
+{z:'亥',s:1260,e:1380,jing:'三焦经当令',main:true,anchor:true,nodes:[
+  {say:'亥时百脉俱通，宜收心入睡。睡前顺时针揉腹五十圈。亥时躺下，关灯。',
+   opts:[{t:'揉五十圈',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1},
+         {t:'星图还没抄完，明日要交',reply:'司正，星图还没抄完，明日要交。',to:2},
+         {t:'不揉',reply:'困了，不揉。',to:3}]},
+  {say:'五十圈，够数。躺下，灯灭。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:4},{t:'再看会儿',reply:'再看会儿。',to:5}]},
+  {say:'你今晚抄到两更天，明日点卯能听进去多少？今日只求你躺下，不求你睡着。抄不完的，明早卯时起来抄，比熬夜强。',
+   opts:[{t:'真的吗？',reply:'真的吗？',to:6},
+         {t:'那先揉腹',reply:'（揉腹五十圈）',act:{type:'count',n:50,unit:'圈'},to:1}]},
+  {say:'不揉？',
+   opts:[{t:'揉',reply:'（揉）',act:{type:'count',n:50,unit:'圈'},to:1},{t:'不揉',reply:'困了，不揉。',to:7}]},
+  {narr:'师傅替你掖了掖被角。',say:'灯灭了，这一日就结了。剩下的，明日再说。',end:2},
+  {narr:'师傅把灯吹熄了，屋里黑下来。他没有说话。',say:'',end:-1},
+  {say:'你试试。明日我再传你呼吸法。今晚，先躺下。',
+   opts:[{t:'躺下',reply:'（躺下了）',to:4},{t:'再看会儿',reply:'再看会儿。',to:5}]},
+  {say:'行。你自己的身子。',end:-1}
+],miss:{narr:'亥时过了。灯还亮着。师傅从窗下走过，脚步没有停。',say:'',mood:-2}},
+
+{z:'子',s:1380,e:1500,jing:'胆经当令',nodes:[
+  {say:'子时一阳初生。此刻若还醒着，等于把初生的阳气掐灭。你今日若能在亥时躺下，便算过了第一关。',
+   opts:[{t:'弟子尽力',reply:'弟子尽力。',to:1},{t:'已经躺下了',reply:'（已经躺下了）',to:1}]},
+  {say:'不是尽力，是去做。今日你只需记住五件事：卯时一杯水，辰时一顿饭，午时一闭眼，酉时一顿早晚餐，亥时一躺下。其余做不到，无妨。明日卯时，我在此等你。',end:1}
+],miss:{narr:'子时过了。漏刻滴到最后一格。',say:'',mood:0}}
+];
+
+// 结算五项（锚点四件 + 酉时主线）
+var SETTLE_KEYS = ['卯','辰','午','酉','亥'];
+var SETTLE_NAME = {卯:'卯时饮水',辰:'辰时进食',午:'午时闭目',酉:'酉时晚餐',亥:'亥时躺下'};
+var VERDICT = [
+  '一日过去，一件未成。明日卯时，我在此等你。',
+  '一件。有，总比没有强。',
+  '两件。你还能再挪一步。',
+  '三件。够本。',
+  '四件。差不多了。',
+  '五件俱全。你今日没有辜负这一日。'
+];
+
+var st = {mood:0, wait:-1, node:0, act:null, demo:380, left:{}, timer:null, intro:0, rep:0, quan:0, settled:0};
+
+// 初始化：九件事全部置为「等师傅来问」，否则 tick() 永远不触发
+EVENTS.forEach(function(ev){ ev.st = 'wait'; });
+
+function nowMin(){ return st.demo; }
+function push(h){
+  var f = document.getElementById('flow');
+  var d = document.createElement('div'); d.className = 'p'; d.innerHTML = h;
+  f.appendChild(d); f.scrollTop = f.scrollHeight;
+}
+function div(ev){
+  push('<div class="div">' + ev.z + ' 时 · ' + (ev.jing || '') + (ev.anchor ? ' <b>· 锚点 ·</b>' : '') + '</div>');
+}
+function sayM(t){ push('<div class="msg"><div class="av s">李</div><div class="col"><div class="nm">李淳风</div>'
+  + '<div class="bub">' + t + '</div></div></div>'); }
+function sayE(t){ push('<div class="msg right"><div class="av e">徒</div><div class="col"><div class="nm">弟子</div>'
+  + '<div class="bub">' + t + '</div></div></div>'); }
+function narr(t){ if (t) push('<div class="narr">' + t + '</div>'); }
+function rec(k, rows){
+  var h = '<div class="rec"><div class="k">' + k + '</div>';
+  rows.forEach(function(r){ h += '<div class="row"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; });
+  push(h + '</div>');
+}
+function fmt(t){ return Math.floor(t/60) + ':' + String(t%60).padStart(2,'0'); }
+
+function moodWord(m){
+  if (m >= 3) return ['欢喜','var(--ok)'];
+  if (m >= 1) return ['平和','var(--ok)'];
+  if (m >= 0) return ['淡淡','var(--sub)'];
+  if (m >= -2) return ['不悦','var(--gold)'];
+  return ['生气','var(--zhu)'];
+}
+function renderMood(){
+  var w = moodWord(st.mood), el = document.getElementById('mv');
+  el.textContent = w[0]; el.style.color = w[1];
+}
+function zhiNow(m){
+  var h = Math.floor(m / 60);
+  return ZHI[Math.floor(((h + 1) % 24) / 2)];
+}
+function renderBar(){
+  var cur = zhiNow(nowMin());
+  var b = document.getElementById('bar'), h = '';
+  ZHI.forEach(function(z){
+    var ev = EVENTS.filter(function(e){ return e.z === z; })[0];
+    var cls = '';
+    if (ev && ev.st === 'done') cls = ev.res > 0 ? 'ok' : 'bad';
+    else if (ev && ev.st === 'missed') cls = 'bad';
+    if (z === cur && !cls) cls = 'on';
+    h += '<i class="' + cls + '">' + z + '</i>';
+  });
+  b.innerHTML = h;
+  var done = EVENTS.filter(function(e){ return e.anchor && e.st === 'done' && e.res > 0; }).length;
+  document.getElementById('ha').textContent = done;
+  document.getElementById('hr').textContent = st.rep;
+  document.getElementById('hq').textContent = st.quan;
+}
+
+function ask(i){
+  var ev = EVENTS[i];
+  ev.st = 'asked'; st.wait = i; st.node = 0;
+  div(ev); goto(i, 0);
+}
+function goto(i, n){
+  var ev = EVENTS[i], node = ev.nodes[n];
+  st.node = n;
+  narr(node.narr);
+  if (node.say) sayM(node.say);
+  if (node.end !== undefined) {
+    st.mood += node.end; renderMood();
+    ev.st = 'done'; ev.res = node.end; st.wait = -1;
+    if (ev.z === '子') settle();
+  }
+  render();
+}
+function missEv(i){
+  var ev = EVENTS[i], was = ev.st;
+  ev.st = 'missed'; ev.res = -1;
+  if (st.wait === i) st.wait = -1;
+  div(ev);
+  if (was === 'asked') narr('你没应声。');
+  narr(ev.miss.narr);
+  if (ev.miss.say) sayM(ev.miss.say);
+  st.mood += ev.miss.mood; renderMood();
+  // 子时错过也要出点卯录：整日没打开 App 的人，第二天进来要能看见昨日的账
+  if (ev.z === '子') settle();
+  render();
+}
+function tick(){
+  var m = nowMin();
+  EVENTS.forEach(function(ev,i){
+    if (ev.st === 'wait' && m >= ev.s && m < ev.e) ask(i);
+    else if ((ev.st === 'wait' || ev.st === 'asked') && m >= ev.e) missEv(i);
+  });
+  render();
+}
+
+function choose(j){
+  var i = st.wait, ev = EVENTS[i], node = ev.nodes[st.node], o = node.opts[j];
+  sayE(o.reply);
+  st.mood += (o.mood || 0); renderMood();
+  if (o.act) {
+    st.act = {i:i, o:o};
+    st.left[ev.z] = o.act.type === 'count' ? 0 : o.act.min * 60;
+    render(); return;
+  }
+  goto(i, o.to);
+}
+function afterAct(){ var a = st.act; st.act = null; goto(a.i, a.o.to); }
+
+function tapCount(){
+  var a = st.act, ev = EVENTS[a.i], n = a.o.act.n;
+  st.left[ev.z] = (st.left[ev.z] || 0) + 1;
+  if (st.left[ev.z] >= n) { afterAct(); return; }
+  if (st.left[ev.z] === Math.round(n/2)) narr('过半了。手底下不必快，匀着来。');
+  render();
+}
+function fillCount(){ var a = st.act; st.left[EVENTS[a.i].z] = a.o.act.n; afterAct(); }
+function startTime(){
+  var a = st.act, ev = EVENTS[a.i], min = a.o.act.min;
+  if (st.timer) clearInterval(st.timer);
+  st.left[ev.z] = min * 60;
+  st.timer = setInterval(function(){
+    st.left[ev.z] = Math.max(st.left[ev.z] - 1, 0);
+    var c = document.getElementById('clk');
+    if (!c) { clearInterval(st.timer); return; }
+    c.textContent = fmt(st.left[ev.z]);
+    if (st.left[ev.z] <= 0) { clearInterval(st.timer); afterAct(); }
+  }, 1000);
+  render();
+}
+
+function settle(){
+  if (st.settled) return;
+  st.settled = 1;
+  var n = 0, rows = [];
+  SETTLE_KEYS.forEach(function(z){
+    var ev = EVENTS.filter(function(e){ return e.z === z; })[0];
+    var ok = ev && ev.st === 'done' && ev.res > 0;
+    if (ok) n++;
+    rows.push([SETTLE_NAME[z], ok ? '已做' : '未成']);
+  });
+  rows.push(['师傅', VERDICT[n]]);
+  // 奖励并入现有体系：官声（通关一课 6 为满值尺度）+ 灵泉（一件 +1）
+  var rep = [0,1,2,3,5,6][n], quan = n;
+  st.rep += rep; st.quan += quan;
+  rows.push(['入录', '官声 +' + rep + ' · 灵泉 +' + quan]);
+  rec('今日点卯录', rows);
+  narr('李淳风提灯离去，东廊漏刻滴答。你看了眼窗外，星斗未散。放下手中的星图，熄了灯。');
+  narr('案上留下一行小字：第一日 · 清。');
+}
+
+function render(){
+  var s = document.getElementById('stage');
+  renderBar();
+  if (st.intro < INTRO.length) {
+    s.innerHTML = '<div class="opts"><div class="opt" onclick="nextIntro()">'
+      + (st.intro === 0 ? '（东廊的门开了）· 继续 ▽' : '· 继续 ▽') + '</div></div>';
+    return;
+  }
+  if (st.act) {
+    var a = st.act, ev = EVENTS[a.i], ac = a.o.act;
+    if (ac.type === 'count') {
+      var c = st.left[ev.z] || 0;
+      s.innerHTML = '<div class="act"><div class="q">' + ev.z + '时 · ' + a.o.t + '</div>'
+        + '<div class="knob" onclick="tapCount()">' + c + '<small>/ ' + ac.n + ' ' + ac.unit + '</small></div>'
+        + '<div style="font-size:11px;color:var(--faint);margin-top:8px">一下一下来，不必赶</div>'
+        + '<span class="skip" onclick="fillCount()">演示：填满</span></div>';
+    } else {
+      var left = st.left[ev.z] != null ? st.left[ev.z] : ac.min * 60;
+      s.innerHTML = '<div class="act"><div class="q">' + ev.z + '时 · ' + a.o.t + '</div>'
+        + '<div class="clk" id="clk">' + fmt(left) + '</div>'
+        + '<div style="font-size:11px;color:var(--faint);margin-top:8px">'
+        + '<span style="cursor:pointer;color:var(--zhu)" onclick="startTime()">开始</span>'
+        + ' · <span class="skip" style="margin-top:0" onclick="fillCount()">演示：跳到结束</span></div></div>';
+    }
+    return;
+  }
+  if (st.wait >= 0) {
+    var ev = EVENTS[st.wait], node = ev.nodes[st.node], h = '<div class="opts">';
+    if (node.opts) node.opts.forEach(function(o, j){
+      h += '<div class="opt" onclick="choose(' + j + ')">' + o.t + '</div>';
+    });
+    s.innerHTML = h + '</div>'; return;
+  }
+  var m = nowMin(), nx = null, na = null;
+  for (var i = 0; i < EVENTS.length; i++) {
+    var e = EVENTS[i];
+    if (e.st !== 'wait') continue;
+    if (!nx && e.s > m) nx = e;
+    if (!na && e.anchor && e.s > m) na = e;
+  }
+  s.innerHTML = '<div class="idle">' + (nx ? '此刻无话。下一个时辰：' + nx.z + '时（' + fmt(nx.s) + '）'
+    + (na ? '<br><span style="color:var(--gold)">下一个锚点：' + na.z + '时（' + fmt(na.s) + '）</span>' : '')
+    : '今日功课已尽。明日卯时，他在此等你。') + '</div>';
+}
+
+function nextIntro(){
+  var it = INTRO[st.intro]; st.intro++;
+  if (it.t === 'narr') narr(it.s);
+  else if (it.t === 'm') sayM(it.s);
+  else if (it.t === 'e') sayE(it.s);
+  else if (it.t === 'rec') rec(it.k, it.rows);
+  render();
+}
+
+var CLOCKS = [['6:20',380],['6:45',405],['7:30',450],['10:00',600],['12:30',750],['16:00',960],['18:00',1080],['20:00',1200],['22:00',1320],['23:40',1420],['次日1:30',1530],['睡到天亮',300]];
+function resetDay(){
+  st.mood = 0; st.wait = -1; st.node = 0; st.act = null; st.demo = 380; st.left = {};
+  st.rep = 0; st.quan = 0; st.settled = 0;
+  if (st.timer) clearInterval(st.timer);
+  EVENTS.forEach(function(ev){ ev.st = 'wait'; delete ev.res; });
+  var f = document.getElementById('flow'); f.innerHTML = '';
+  renderMood(); render();
+}
+var cb = document.getElementById('clocks');
+CLOCKS.forEach(function(c){
+  var b = document.createElement('span');
+  b.className = 'chip' + (c[1] === 380 ? ' on' : '');
+  b.textContent = c[0];
+  b.onclick = function(){
+    st.demo = c[1];
+    [].forEach.call(cb.children, function(x){ x.className = 'chip'; });
+    b.className = 'chip on';
+    st.act = null; tick();
+  };
+  cb.appendChild(b);
+});
+var rb = document.createElement('span');
+rb.className = 'chip'; rb.textContent = '· 重来一日 ·';
+rb.onclick = function(){
+  [].forEach.call(cb.children, function(x){ x.className = 'chip'; });
+  rb.className = 'chip on';
+  resetDay();
+};
+cb.appendChild(rb);
+
+renderMood(); tick();
+</script>
+</body>
+</html>

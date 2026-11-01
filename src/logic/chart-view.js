@@ -1,7 +1,7 @@
 // 命籍细盘的「视图模型」层：把 bazi 算出来的盘，排成页面上能直接铺的格子
 // 主人注意：这里依旧零 UI、零 uni API —— 命令行 node 就能断言，不必开模拟器
 
-import { GAN5, ZHI5, diShi as engDiShi, nayinOf as engNayinOf, computeChart } from '../engine/esm/bazi.js';
+import { GAN5, ZHI5, diShi as engDiShi, nayinOf as engNayinOf, computeChart, deepFields } from '../engine/esm/bazi.js';
 import { Lunar } from '../engine/esm/lunar.js';
 import CORPUS from '../data/corpus.js';
 import { W5_TRADE, SS_FAMILY, FAMILY_TALENT, LEVEL_STYLE, W5_ENV, LEVEL_RHYTHM, W5_AVOID, CAREER_DAYUN } from '../data/career.js';
@@ -225,9 +225,12 @@ export function proRows(chart) {
  */
 export function yunStrip(chart, curYear) {
   const y = curYear || new Date().getFullYear();
+  const qxArr = chart.dayunQixiang || [];
+  const lnArr = chart.liunianNotes || [];
   const dayun = [];
   (chart.dayun || []).forEach((d, i) => {
     if (!d.gz || d.pre) return; // 起运前的空步不画
+    const qx = qxArr[i] || null; // 与 chart.dayun 同序：dayunQixiangOf 按原数组顺序映射
     dayun.push({
       year: d.startYear,
       age: d.startAge + '–' + d.endAge + '岁',
@@ -237,17 +240,26 @@ export function yunStrip(chart, curYear) {
       zss: SS_AB[d.ssZhi] || d.ssZhi || '',
       gc: c5(d.gz[0]), zc: c5(d.gz[1]),
       cur: i === chart.currentIdx,
+      tone: qx ? qx.tone : '',
+      qxText: qx ? qx.text : '',
     });
   });
-  const liunian = (chart.liunian || []).map((x) => ({
-    year: x.year,
-    gz: gzStr(x.gz),
-    g: x.gz[0], z: x.gz[1],
-    gss: SS_AB[x.ssGan] || x.ssGan || '',
-    zss: SS_AB[x.ssZhi] || x.ssZhi || '',
-    gc: c5(x.gz[0]), zc: c5(x.gz[1]),
-    cur: x.year === y,
-  }));
+  const liunian = (chart.liunian || []).map((x, idx) => {
+    const ln = lnArr[idx] || null; // 与 chart.liunian 同序：liunianJudge 按原数组顺序映射
+    return {
+      year: x.year,
+      gz: gzStr(x.gz),
+      g: x.gz[0], z: x.gz[1],
+      gss: SS_AB[x.ssGan] || x.ssGan || '',
+      zss: SS_AB[x.ssZhi] || x.ssZhi || '',
+      gc: c5(x.gz[0]), zc: c5(x.gz[1]),
+      cur: x.year === y,
+      tone: ln ? ln.tone : '',
+      good: ln ? ln.good : [],
+      bad: ln ? ln.bad : [],
+      rel: ln ? ln.rel : [],
+    };
+  });
   const dy = (chart.dayun || [])[chart.currentIdx];
   const note = dy && !dy.pre
     ? '当前行 ' + dy.startAge + '–' + dy.endAge + ' 岁大运（' + gzStr(dy.gz) + '）'
@@ -415,6 +427,7 @@ export function wxDist(chart) {
  * @returns {Array<{grp:string, color:string, items:Array}>}
  */
 export function shaGroups(chart, curYear) {
+  if (!chart || !Array.isArray(chart.pillars)) return [];
   const S = CORPUS.shashen || {};
   const y = curYear || new Date().getFullYear();
   const out = [];
@@ -747,6 +760,65 @@ export function careerReport(chart) {
     dayun,
     summary,
     disclaimer: '本结果基于传统命理算法模拟，仅供文化学习与自我观察，不构成任何职业、教育或人生建议。',
+  };
+}
+
+/* ================= 盘面关系 / 分领域解读（健康·感情） =================
+ * 纯函数、命令行可断言。关系来自 chart.relations（computeChart 已算好并挂上），
+ * 健康/感情直接复用引擎 deepFields()，避免再算一遍、口径与引擎单一事实源一致。
+ * 合规：deepFields 内部文案已含「不构成医疗建议 / 非诊断」中性声明，此处原样透出。 */
+
+// 关系类型 → 配色（合/生为进，冲/克为克，刑/害/破为磨合别扭）
+const REL_STYLE = {
+  合: '#3d7a4f', 生: '#4a7c3f', 冲: '#b3432b', 克: '#b3432b',
+  刑: '#a2701f', 害: '#8c8c94', 破: '#8c8c94',
+};
+
+/** 盘面关系卡：四柱之间的合/冲/刑/害/破/生/克 */
+export function relationReport(chart) {
+  const arr = (chart && chart.relations) || [];
+  return arr.map((x) => ({
+    type: x.type || '',
+    name: x.name || '',
+    parts: x.parts || '',
+    note: x.note || '',
+    color: REL_STYLE[x.type] || '#8a7a5c',
+  }));
+}
+
+/** 健康趋势卡：复用引擎 deepFields().health（传统五行养生文化参考，非诊断） */
+export function healthReport(chart) {
+  const c = chart || {};
+  // 安全壳：生产路径传入的是 computeChart 完整结果；脏数据/未立籍时不调引擎、直接降级为空分项
+  if (!c.shishen || !c.yong || !c.strength || !Array.isArray(c.pillars) || c.pillars.length < 3) {
+    return { title: '健康', oneLine: '', points: [], tip: '' };
+  }
+  const f = deepFields(c);
+  const h = (f && f.health) || null;
+  if (!h) return { title: '健康', oneLine: '', points: [], tip: '' };
+  return {
+    title: h.title,
+    oneLine: h.oneLine || '',
+    points: Array.isArray(h.points) ? h.points.map((p) => ({ label: p.label || '', text: p.text || '' })) : [],
+    tip: h.tip || '',
+  };
+}
+
+/** 感情·婚姻卡：复用引擎 deepFields().love */
+export function loveReport(chart) {
+  const c = chart || {};
+  // 安全壳：同上，脏数据/未立籍时降级为空分项，不连累整页渲染
+  if (!c.shishen || !c.yong || !c.strength || !Array.isArray(c.pillars) || c.pillars.length < 3) {
+    return { title: '感情', oneLine: '', points: [], tip: '' };
+  }
+  const f = deepFields(c);
+  const lv = (f && f.love) || null;
+  if (!lv) return { title: '感情', oneLine: '', points: [], tip: '' };
+  return {
+    title: lv.title,
+    oneLine: lv.oneLine || '',
+    points: Array.isArray(lv.points) ? lv.points.map((p) => ({ label: p.label || '', text: p.text || '' })) : [],
+    tip: lv.tip || '',
   };
 }
 
