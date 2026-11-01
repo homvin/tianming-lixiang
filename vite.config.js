@@ -146,5 +146,53 @@ function pwaAssets() {
 }
 
 export default defineConfig({
-  plugins: [uni(), godsAssets(), pwaAssets()],
+  plugins: [uni(), godsAssets(), pwaAssets(), sanitizeChunkSpecifier()],
+  build: {
+    rollupOptions: {
+      output: {
+        // 给 SDK 一个稳定的 chunk 名，便于识别（真正的修复在下面的 sanitizeChunkSpecifier 插件）
+        manualChunks(id) {
+          if (id.includes('@tencent-ai/workbuddy-cloud-sdk')) {
+            return 'cloud-sdk';
+          }
+        },
+      },
+    },
+  },
 });
+
+/**
+ * 修复「连接服务器超时」整页白屏的根因。
+ *
+ * 现场：@tencent-ai/workbuddy-cloud-sdk 被 npm 提升（hoist）后，项目本地 node_modules 里的是
+ * 指向「上级 node_modules」的软链。Rollup 按真实路径取 facadeModuleId，其 dirname 相对项目根
+ * 成为「../node_modules/@tencent-ai/...」。uni-app 的 chunkFileNames 把这个相对路径里的「/」全
+ * 换成「-」，于是共享 chunk 文件名形如「..-node_modules-@tencent-ai-...」。
+ * 该文件名本身能落盘，但跨 chunk 引用时 Rollup 不会给它补「./」前缀（因为它以「..」开头，
+ * 被当成已经相对的路径），最终产物里出现裸标识符「import "..-node_modules-..."」，浏览器直接报
+ * “Failed to resolve module specifier”。首页/登录页（经由 store/cloud 静态引入 SDK）整段模块图
+ * 解析失败 → uni 的异步加载超时遮罩「连接服务器超时，点击屏幕重试」。轻趣页只在发消息时才
+ * 动态 import SDK，所以当时没立刻炸，但一样带病。
+ *
+ * 修法：在 configResolved 里把 uni 的 chunkFileNames 函数包一层，对返回的产出路径做一次安全化
+ * —— 把毒前缀「..-」替换成「ext-」（以字母开头）。这样既保住 uni 原本的命名/workers/hash 逻辑，
+ * 产出文件名又以字母开头，跨 chunk 引用会被 Rollup 正常补成「./ext-node_modules-...js」，彻底消除
+ * 裸标识符。轻量、对其它 chunk 零影响。
+ */
+function sanitizeChunkSpecifier() {
+  return {
+    name: 'sanitize-chunk-specifier',
+    configResolved(config) {
+      const out = config.build?.rollupOptions?.output;
+      if (!out) return;
+      const orig = out.chunkFileNames;
+      if (typeof orig !== 'function') return;
+      out.chunkFileNames = (chunkInfo) => {
+        const name = orig(chunkInfo);
+        if (typeof name !== 'string') return name;
+        // 只动毒前缀「..-」（不会出现在正常 chunk 名里），其余原样
+        return name.replace(/\.\.\-/g, 'ext-');
+      };
+    },
+  };
+}
