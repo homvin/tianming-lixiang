@@ -42,7 +42,8 @@
     "prebuild:h5": "node tools/build-engine.mjs",
     "predev:h5": "node tools/build-engine.mjs",
     "verify:sentinel": "node tools/verify-sentinel.mjs",
-    "verify:compliance": "node tools/verify-compliance.mjs"
+    "verify:compliance": "node tools/verify-compliance.mjs",
+    "smoke:h5": "node tools/smoke-h5.mjs"
   },
   "dependencies": {
     "@esbuild/win32-x64": "^0.20.2",

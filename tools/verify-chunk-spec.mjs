@@ -9,7 +9,8 @@
 //   已相对的路径），产物里出现裸标识符「import "..-node_modules-..."」，浏览器直接报
 //   “Failed to resolve module specifier”。首页 / 登录页经过 store/cloud 静态引入 SDK，
 //   整段模块图解析失败 → uni 异步加载超时遮罩「连接服务器超时，点击屏幕重试」整页白屏。
-//   轻趣页只在发消息时才动态 import SDK，所以当时没立刻炸，但一样带病。
+//   另外当时还有一个「用时才动态 import SDK」的页面（现已下线），所以线上最初表现为
+//   「有的页正常、有的页挂」，更容易被误判成网络抖动。
 //
 // 修法：vite.config.js 里的 sanitizeChunkSpecifier 插件，在 configResolved 中把 uni 的
 //   chunkFileNames 包一层，把毒前缀「..-」换成「ext-」（字母开头），引用即变成正确的
@@ -58,7 +59,9 @@ if (!dir) {
   A(poisonSpec.length === 0, '没有「..-」开头的裸模块标识符' + (poisonSpec.length ? ' —— 发现于：' + poisonSpec.join(', ') : ''));
 
   // SDK chunk 必须存在且以字母开头
-  const sdk = files.find((f) => f.includes('workbuddy-cloud-sdk'));
+  // 轻趣专区下线后，SDK 只剩 store/cloud 一个引用方，chunk 名直接是 cloud-sdk.*
+  // （不再拼 ../node_modules 前缀）；早期则是 ext-node_modules-...-cloud-sdk.*。两种都认。
+  const sdk = files.find((f) => f.includes('cloud-sdk'));
   A(!!sdk, '产物里有 SDK chunk（' + (sdk || '未找到') + '）');
   if (sdk) {
     A(/^[A-Za-z]/.test(sdk), 'SDK chunk 名以字母开头（不会触发 Rollup 漏补 ./ 的 bug）');
