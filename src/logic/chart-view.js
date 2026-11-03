@@ -389,8 +389,7 @@ export function chartMeta(chart) {
     jiBai: ji.length ? '克泄「' + yongWx + '」、把盘面拉偏的五行——环境里少靠近。' : '',
     shengxiao: r.shengxiao || '',
     yearGZ: gzStr(r.yearGZ),
-    baihua: '日主属' + wx5(gz) + '，以出生时节与同党多寡合参，判为「' + st.level + '」。若求平衡，盘中以「' + yongWx +
-      '」为留意之行——它是古人说的平衡点，不是要你买什么去补。纳音「' + ((dayP && dayP.nayin) || '') + '」，是给这一柱起的意象名。',
+    baihua: '你这人，内核偏「' + wx5(gz) + '」这一类（古人把人的质地分木火土金水五种，你偏' + wx5(gz) + '）；结合出生时节和身边同类的多少，整体算「' + st.level + '」。最该多靠近的是「' + yongWx + '」这类东西——这是你的「充电项」，不是要买什么去补，是多在养你的环境里待着。',
   };
 }
 
@@ -726,19 +725,18 @@ export function careerReport(chart) {
   // 用神验根提示（方向对但力量弱时给一句）
   const rootNote = (yong.root && yong.root.note) || '';
 
-  // 白话总结：用神行业 + 喜神加成 + 最亮天赋 + 风格 + 调候
+  // 白话总结：用现成白话字段拼装，不堆术语（日主/用神/喜神进折叠标签，主述零术语）
   const yongTradesTip = yongTrades.slice(0, 3).join('、');
-  let summary = '你是「' + style.tag + '」（日主 ' + dg + dayWx + '）。';
-  if (yongWx) {
-    summary += '用神落在「' + yongWx + '」，最先往 ' + (yongTradesTip || '对应行业') + ' 这类方向靠最对味；';
-    if (xi.length) summary += '喜神「' + xi.join('、') + '」能再给你加成，路会更顺。';
+  let summary = '你这人，行事偏「' + style.tag + '」——' + style.desc;
+  if (env.text) summary += '平时最养你的，是「' + env.tag + '」这类环境：' + env.text;
+  if (xi.length && xiTradesUniq.length) {
+    summary += '再顺一点的话，' + xiTradesUniq.slice(0, 3).join('、') + ' 这类方向也能给你加成。';
   }
   if (families.length) {
-    summary += '盘里「' + families[0].tag + '」的天赋最亮——' + families[0].desc;
+    summary += '你盘里最亮的一块天赋是「' + families[0].tag + '」——' + families[0].desc;
   }
-  if (th && th.need) summary += th.txt ? th.txt : '';
-  if (rootNote) summary += '另外：' + rootNote;
-  summary += '这些都是古人看盘的思路，给你一个观察自己的角度，真要选方向，还得结合你的兴趣、能力与环境一起看。';
+  if (avoids.length) summary += avoids[0].text;
+  summary += '这些只是古人看盘的一个角度，给你观察自己用；真要选方向，得结合你的兴趣、能力、眼前环境一起看。';
 
   return {
     ready: true,

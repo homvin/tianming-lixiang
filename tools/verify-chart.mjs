@@ -1,7 +1,7 @@
 // 命籍细盘新增报告验收：yunStrip 气象挂接 + 关系/健康/感情纯函数
 // 跑法：node tools/verify-chart.mjs
 import { chartFromLunar } from '../src/logic/chart-from-lunar.js';
-import { yunStrip, relationReport, healthReport, loveReport, shaGroups } from '../src/logic/chart-view.js';
+import { yunStrip, relationReport, healthReport, loveReport, shaGroups, chartMeta, careerReport } from '../src/logic/chart-view.js';
 import { CITY_LIST } from '../src/data/constants.js';
 
 let n = 0, bad = 0;
@@ -63,6 +63,17 @@ ok(lvSafe && Array.isArray(lvSafe.points) && lvSafe.points.length === 0, 'loveRe
 const yunSafe = yunStrip({}, 2026);
 ok(yunSafe.dayun.length === 0 && yunSafe.liunian.length === 0, 'yunStrip 空盘降级不乱画');
 ok(Array.isArray(shaGroups(null, 2026)) && shaGroups(null, 2026).length === 0, 'shaGroups(null) 安全降级为空');
+
+// 命籍页主述白话化（防术语回潮：2026-11-03 主人点名"00后看不懂"）
+head('命籍页主述白话化（防术语回潮）');
+const meta2 = chartMeta(chart);
+const career2 = careerReport(chart);
+ok(meta2 && typeof meta2.baihua === 'string' && meta2.baihua.length > 0, 'chartMeta 产出 baihua');
+ok(/你这人/.test(meta2.baihua), 'baihua 以口语开场', (meta2.baihua || '').slice(0, 12));
+ok(!/纳音|平衡点|日主属/.test(meta2.baihua || ''), 'baihua 不含「纳音/平衡点/日主属」术语', meta2.baihua);
+ok(career2 && typeof career2.summary === 'string' && career2.summary.length > 0, 'careerReport 产出 summary');
+ok(/你这人/.test(career2.summary || ''), 'career.summary 以口语开场', (career2.summary || '').slice(0, 12));
+ok(!/(日主|用神|喜神)\s*[（([「]/.test(career2.summary || ''), 'career.summary 主述不出现「日主/用神/喜神」带（或「括号术语', career2.summary);
 
 console.log('\n===== 结果 =====');
 console.log((bad === 0 ? '全部通过 ✓' : '有 ' + bad + ' 项未过 ✗') + '（共 ' + n + ' 项）');
