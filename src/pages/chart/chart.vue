@@ -529,6 +529,11 @@ export default {
         this.dyInto = di >= 0 ? 'dy' + di : '';
         this.lnInto = li >= 0 ? 'ln' + li : '';
       });
+      // 2026-11-06：默认展开当前年份的流月，一进命籍页就能看见十二长生，不用先点流年格子。
+      // 复用 applyYear 的「先定年、下一拍填流月」两段 setData 时序（mp 端新增动态块丢过数据），
+      // 不另起一套数据流；上面已把 selYear 重置为 0，故不会落进「再点同一年收起」分支。
+      const ci = li >= 0 ? li : 0;
+      if (this.yun.liunian.length) this.applyYear(this.yun.liunian[ci]);
     },
     reBirth() {
       uni.reLaunch({ url: '/pages/title/title' });
