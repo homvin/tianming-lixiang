@@ -321,10 +321,14 @@ export function dayunYears(chart, d) {
 
 /**
  * 某年的流月：立春…大雪 十一节，月支从寅顺数，月干按五虎遁起。
+ * 十二长生两行与 proTable 的四柱/大运/流年列同口径：
+ *   xingYun（星运）＝日主落在本月地支的状态；ziZuo（自坐）＝本月天干坐本月地支的状态。
+ * 两者都要走 safeDiShi 安全壳：mp 端引擎顶层导出偶发拿不到时该格降级为「—」，不崩整页。
+ * 口径由 verify-step3 逐月与引擎 diShi 对表锁死。
  * @param {object} chart 排盘结果
  * @param {number} year 公历年
  * @param {string} yearGan 该年年干（用于五虎遁）
- * @returns {Array<{jie, md, g, z, gc, zc, gss, zss}>}
+ * @returns {Array<{jie, md, g, z, gc, zc, gss, zss, xingYun, ziZuo}>}
  */
 export function liuyue(chart, year, yearGan) {
   const dg = chart.dayGan;
@@ -344,6 +348,8 @@ export function liuyue(chart, year, yearGan) {
       md: solar ? solar.getMonth() + '/' + solar.getDay() : '',
       g, z, gc: c5(g), zc: c5(z),
       gss: ss.gss, zss: ss.zss,
+      xingYun: safeDiShi(dg, z) || '—',
+      ziZuo: safeDiShi(g, z) || '—',
     });
   }
   return out;

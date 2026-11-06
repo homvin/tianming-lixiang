@@ -5,7 +5,7 @@ import {
   proTable, proRows, PRO_ROWS, yunStrip, dayunYears, liuyue, tenGodGan, tenGodZhi, xunKong,
   chartMeta, shaGroups, allShaNames, godOf, c5, W5, SS_AB,
 } from '../src/logic/chart-view.js';
-import { ganShiShen, zhiShiShen } from '../src/engine/esm/bazi.js';
+import { ganShiShen, zhiShiShen, diShi, STAGE12 } from '../src/engine/esm/bazi.js';
 import { Lunar } from '../src/engine/esm/lunar.js';
 import { TREASURY, TRE_ITEMS, TRE_TOTAL } from '../src/data/treasury.js';
 import { CITY_LIST } from '../src/data/constants.js';
@@ -256,6 +256,35 @@ ok(ms.map((x) => x.z).join('') === '寅卯辰巳午未申酉戌亥子', '月支�
 // 五虎遁：丙辛之岁寻庚土 → 2026 丙午年正月起庚寅
 ok(GZ2026[0] !== '丙' || ms[0].g === '庚', '五虎遁校验：丙年起庚寅', GZ2026 + ' → ' + ms[0].g + ms[0].z);
 ok(ms.every((x) => x.md), '每节都带得出公历日期', ms.slice(0, 3).map((x) => x.md).join(','));
+
+/* 流月十二长生（2026-11-06 主人要求）：与 proTable 的星运/自坐同口径。
+ * 逐月拿引擎 diShi 独立对表，防止把「日主对月支」误写成「月干对月支」。 */
+{
+  const dg = C.dayGan;
+  ok(STAGE12.length === 12, '十二长生共 12 位', STAGE12.length + ' 位');
+  ok(ms.every((x) => x.xingYun && STAGE12.indexOf(x.xingYun) >= 0), '十一节流月星运都落在十二长生里', ms.map((x) => x.xingYun).join('/'));
+  ok(ms.every((x) => x.ziZuo && STAGE12.indexOf(x.ziZuo) >= 0), '十一节流月自坐都落在十二长生里', ms.map((x) => x.ziZuo).join('/'));
+  let xyBad = 0;
+  let zzBad = 0;
+  ms.forEach((x) => {
+    if (x.xingYun !== diShi(dg, x.z)) xyBad++;
+    if (x.ziZuo !== diShi(x.g, x.z)) zzBad++;
+  });
+  ok(xyBad === 0, '流月星运＝日主对月支，逐月与引擎 diShi 对表（11 节）', xyBad + ' 处不符');
+  ok(zzBad === 0, '流月自坐＝月干对月支，逐月与引擎 diShi 对表（11 节）', zzBad + ' 处不符');
+  ok(ms.some((x) => x.xingYun !== x.ziZuo), '星运与自坐是两个不同口径，没有混用');
+  ok(new Set(ms.map((x) => x.xingYun)).size >= 6, '十一节流月星运覆盖多个长生位（不是恒定值）', new Set(ms.map((x) => x.xingYun)).size + ' 种');
+  // 换一年干：五虎遁与长生都要跟着重算，不能把首月结果写死
+  const ms2 = liuyue(C, 2027, '丁');
+  ok(ms2.length === 11 && ms2[0].g === '壬', '丁年起壬寅（五虎遁换年重算）', ms2[0] ? ms2[0].g + ms2[0].z : '空');
+  ok(ms2.every((x) => STAGE12.indexOf(x.xingYun) >= 0 && STAGE12.indexOf(x.ziZuo) >= 0), '跨年流月两个长生字段仍合法');
+  // 全量：10 天干 × 12 地支都能算出合法长生，且日主不同结果确实不同
+  const GANS = '甲乙丙丁戊己庚辛壬癸'.split('');
+  const ZHIS = '子丑寅卯辰巳午未申酉戌亥'.split('');
+  let stBad = 0;
+  GANS.forEach((g) => ZHIS.forEach((z) => { if (STAGE12.indexOf(diShi(g, z)) < 0) stBad++; }));
+  ok(stBad === 0, '引擎 diShi 覆盖 10 干 × 12 支 = 120 组，无空值', stBad + ' 处空');
+}
 
 /* ---------- 旧档自动升级（手机端旺衰三问空白之案的防回归） ---------- */
 head('旧档自动升级：旧盘读出来要自动重排补齐新字段');

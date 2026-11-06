@@ -100,12 +100,16 @@
                 <view><text class="yunch smch" :style="{ color: mm.gc }">{{ mm.g }}</text><text class="yunss">{{ mm.gss }}</text></view>
                 <view><text class="yunch smch" :style="{ color: mm.zc }">{{ mm.z }}</text><text class="yunss">{{ mm.zss }}</text></view>
               </view>
+              <!-- 十二长生：星运(日主对本月支) / 自坐(本月干坐本月支)，口径同上方排盘表 -->
+              <view class="yunstage"><text class="stglab">星</text>{{ mm.xingYun }}</view>
+              <view class="yunstage sub"><text class="stglab">坐</text>{{ mm.ziZuo }}</view>
             </view>
           </scroll-view>
           <view v-if="lnJudge" class="yunread">
             <text v-for="(g, i) in lnJudge.good" :key="'g' + i" class="lnln good">＋{{ g }}</text>
             <text v-for="(b, i) in lnJudge.bad" :key="'b' + i" class="lnln bad">－{{ b }}</text>
           </view>
+          <text class="tip">每格下面两行说的是这个月的节奏：「星」＝你这个人在这个月的劲头走到哪一步，「坐」＝这个月自己的两个字搭在一起是什么状态。只是节奏，不说好坏，也不预告结果。</text>
         </view>
         <text class="tip">星运＝日主落在此支的状态（十二长生）；自坐＝本柱天干坐本柱地支。<text v-if="yun.note">{{ yun.note }}。</text>左右可滑。</text>
       </view>
@@ -756,6 +760,11 @@ export default {
 .yuncol.sel { background: #f0e0c4; border-color: #b4552d; border-style: solid; }
 .yuncol.sm.cur { background: #8a4a26; border-color: #8a4a26; border-style: solid; }
 .smch { font-size: 26rpx; }
+/* 流月格：十二长生两行（星运 / 自坐） */
+.yunstage { font-size: 16rpx; color: #8a4a26; line-height: 1.5; margin-top: 4rpx; white-space: nowrap; }
+.yunstage.sub { color: #7c7059; margin-top: 2rpx; }
+.yunstage .stglab { display: inline-block; font-size: 14rpx; color: #fff6e2; background: #b08a58; border-radius: 4rpx; padding: 0 4rpx; margin-right: 4rpx; }
+.yunstage.sub .stglab { background: #b0a184; }
 .tip { display: block; font-size: 19rpx; color: #a5947a; margin-top: 12rpx; line-height: 1.6; }
 
 /* 大运/流年条带上的运势小标签 */
