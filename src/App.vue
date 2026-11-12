@@ -68,4 +68,16 @@ html, body {
 /* 去网页感：隐藏滚动条（H5 端生效；小程序端无滚动条概念，无害） */
 ::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
 * { scrollbar-width: none; -ms-overflow-style: none; }
+
+/* 顶部导航栏标题（2026-11-12 主人截图报障）：此前全局没声明中文字体，
+   浏览器拿 Times New Roman 顶着，中文靠 fallback 到宋体；uni-app 又给这个类名
+   强制 font-weight:700，中文字体没有真实粗体字重就被硬描边成「合成粗体」，
+   笔画粘连发虚。这里显式给中文衬线栈 + 600，字形还是原来的宣纸味，但不再糊。
+   只作用于 H5 自绘导航栏；小程序端无此类名，无害。 */
+.uni-page-head__title {
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", serif !important;
+  font-weight: 600 !important;
+  font-size: 16px !important;
+  -webkit-font-smoothing: antialiased;
+}
 </style>
