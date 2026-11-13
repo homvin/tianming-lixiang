@@ -16,12 +16,15 @@
  * 这个 SW 的存在同时满足 Android Chrome 弹出「安装应用」的必要条件
  * （manifest + 192 图标 + 有 fetch handler 的 SW + HTTPS）。
  */
-/* 2026-11-13 升 v4：iOS「添加到主屏幕」是独立 WKWebView 分区，与 Safari 不共享缓存，
- * 且常驻内存不重新 load。v3 从 10-17 起内容未变，那份 SW 就一直没被换掉，
- * 缓存里还留着旧版带 hash 的 CSS —— 浏览器已是新版，主屏 App 却停在旧版。
- * 换版本号 → activate 清掉旧分区缓存；配合根 index.html 的 updateViaCache:none
- * 与响应 no-store，主屏重新打开时必定拿到最新入口。 */
-const CACHE = 'lixiang-v4';
+/* 2026-11-13 升 v5：iOS「添加到主屏幕」是独立 WKWebView 分区，与 Safari 不共享缓存。
+ * v3 长期未变导致旧 CSS 被留住；v4 为了强制换版做了「响应重组 + 主动导航」，
+ * 结果在 standalone 上把导航响应挂成无限等待（服务器超时）。
+ * v5 定案：SW 只负责缓存带 hash 的静态资源 + 断网兜底，
+ * 页面导航原样透传、不重组、不改写窗口地址；关键样式写在根 index.html 内联，
+ * 不依赖任何带 hash 的 CSS chunk。 */
+const CACHE = 'lixiang-v5';
+// 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
+const PAGE_KEY = '/__lixiang_last_page__';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -33,29 +36,13 @@ self.addEventListener('activate', (e) => {
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
-      /* 2026-11-13 补：iOS 主屏里那份旧入口 HTML 没有 controllerchange 监听，
-       * 光把 SW 换掉，已经渲染的旧画面不会自己刷新 —— 表现就是「线上发了几版，
-       * 图标里永远是旧样子」。由 SW 主动把已打开的窗口导航到带标记的同址，
-       * 强制走一次 navigate 分支拿最新入口。每个 SW 版本只 activate 一次；
-       * 标记防重复，任何一步失败都静默，绝不影响页面本身。 */
-      .then(() => self.clients.matchAll({ type: 'window' }))
-      .then((list) =>
-        Promise.all(
-          list.map((c) => {
-            if (!c.navigate) return Promise.resolve(null);
-            try {
-              const u = new URL(c.url);
-              if (u.searchParams.get('_sw') === 'v4b') return Promise.resolve(null);
-              u.searchParams.set('_sw', 'v4b');
-              return c.navigate(u.href).catch(() => null);
-            } catch (err) {
-              return Promise.resolve(null);
-            }
-          })
-        )
-      )
       .catch(() => {})
   );
+  /* 2026-11-13 第四修：撤掉上一版「SW 接管时强制 navigate 旧窗口」的自救。
+   * iOS 主屏 standalone 对无用户手势的 clients.navigate 会挂起或拒绝，
+   * 与页面内 controllerchange reload 并发时还会互相抢导航 —— 表现是「一直转圈 /
+   * 服务器超时」。版本更新改由浏览器自身的冷启动加载 + 根 index.html 的
+   * controllerchange 监听负责，SW 不再主动改写任何窗口地址。 */
 });
 
 self.addEventListener('fetch', (e) => {
@@ -69,38 +56,29 @@ self.addEventListener('fetch', (e) => {
   // 跨域（云同步等）不拦，交给网络
   if (url.origin !== self.location.origin) return;
 
-  // 页面导航：强制拿最新 index.html（启发式缓存之鉴）；断网时退回缓存里最后一份。
-  // 2026-11-13 补：iOS 主屏 standalone 会把整页留在 WKWebView page cache，
-  // 单靠 fetch(cache:'no-store') 压不住，必须在响应上明写 Cache-Control:no-store。
-  // 同时把最新页面写进当前版本缓存，activate 清掉旧缓存后断网兜底依然在。
+  // 页面导航：绕过 HTTP 缓存拿最新 index.html，但【绝不重构造响应】。
+  // 2026-11-13 第四修（服务器超时 RCA）：上一版为了给响应加 Cache-Control，
+  // 删掉 content-length / content-encoding 后构造新的流式响应对象重组。
+  // iOS 主屏 WKWebView 对这种无长度的流式导航响应会一直等 body 结束，
+  // 页面就卡在转圈直到报「服务器超时」；桌面 Edge 不复现，探针全绿也测不出。
+  // 现在导航响应一律原样透传（含平台网关的 Set-Cookie），SW 只旁路存一份
+  // 离线兜底；断网时再从缓存取。用固定字符串 key，避开 navigate Request
+  // 作为 CacheStorage key 在 WebKit 上的兼容问题。
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req, { cache: 'no-store' })
         .then((res) => {
-          if (!res || !res.ok) return res;
-          let out = res;
-          try {
-            const headers = new Headers(res.headers);
-            // body 是解码后的字节，这两个头留着会让浏览器误判长度/编码
-            headers.delete('content-encoding');
-            headers.delete('content-length');
-            headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-            headers.set('Pragma', 'no-cache');
-            const source = res.clone();
-            out = new Response(source.body, {
-              status: res.status,
-              statusText: res.statusText,
-              headers,
-            });
-          } catch (err) {
-            out = res; // 老 WebKit 不支持从流构造 Response 时，退回原始响应
+          if (res && res.ok) {
+            const snapshot = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(PAGE_KEY, snapshot)).catch(() => {});
           }
-          const snapshot = out.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, snapshot)).catch(() => {});
-          return out;
+          return res;
         })
         .catch(() =>
-          caches.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error())
+          caches
+            .open(CACHE)
+            .then((cache) => cache.match(PAGE_KEY))
+            .then((hit) => hit || Response.error())
         )
     );
     return;
