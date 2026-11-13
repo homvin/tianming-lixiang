@@ -33,6 +33,28 @@ self.addEventListener('activate', (e) => {
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      /* 2026-11-13 补：iOS 主屏里那份旧入口 HTML 没有 controllerchange 监听，
+       * 光把 SW 换掉，已经渲染的旧画面不会自己刷新 —— 表现就是「线上发了几版，
+       * 图标里永远是旧样子」。由 SW 主动把已打开的窗口导航到带标记的同址，
+       * 强制走一次 navigate 分支拿最新入口。每个 SW 版本只 activate 一次；
+       * 标记防重复，任何一步失败都静默，绝不影响页面本身。 */
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((list) =>
+        Promise.all(
+          list.map((c) => {
+            if (!c.navigate) return Promise.resolve(null);
+            try {
+              const u = new URL(c.url);
+              if (u.searchParams.get('_sw') === 'v4b') return Promise.resolve(null);
+              u.searchParams.set('_sw', 'v4b');
+              return c.navigate(u.href).catch(() => null);
+            } catch (err) {
+              return Promise.resolve(null);
+            }
+          })
+        )
+      )
+      .catch(() => {})
   );
 });
 

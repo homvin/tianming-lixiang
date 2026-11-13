@@ -21,22 +21,28 @@
     <script>
       var _hmt = _hmt || [];
     </script>
-    <!-- H5 专属：顶部导航栏标题（iOS 主屏 App 也要清晰）
-         1) 写在根 index.html 而不是 App.vue：小程序端原生导航栏不吃这套 CSS，两端彻底隔离；
-         2) 内联样式不依赖带 hash 的 CSS chunk —— 主屏幕 standalone 有独立缓存分区，
-            旧 chunk 被留住时这一条仍然生效；
-         3) iOS 上的宋体只有 Regular 一个真字重，给 600 会触发「合成粗体」把细笔画糊成一团；
-            改用系统字体 -apple-system / PingFang SC（有真实 Semibold 字重），
-            并关掉 antialiased（会把笔画抹灰）。 -->
+    <!-- H5 专属：顶部导航栏标题。2026-11-13 第三修 —— 不再猜字体族，直接把笔画做实。
+         根因：uni-app 给这个类名写死 16px，中文在 dpr=3 的手机上笔画只有 1~2 个 CSS 像素，
+         抗锯齿后大半是灰边 → 视觉「糊」；且 uni-app 的滚动渐变会往 title 写内联 opacity，
+         半透明时更糊。这里用 !important 把字号 / 字重 / 颜色 / 不透明度一次钉死。
+         写在根 index.html：不依赖带 hash 的 CSS chunk（iOS 主屏独立缓存分区留不住它），
+         小程序端也彻底不吃这段。 -->
     <style>
       .uni-page-head__title {
         font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
                      "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif !important;
-        font-weight: 600 !important;
-        font-size: 16px !important;
-        -webkit-font-smoothing: auto !important;
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        color: #1f1a14 !important;
+        opacity: 1 !important;
+        letter-spacing: 1px !important;
+        line-height: 30px !important;
+        -webkit-text-stroke: 0.35px currentColor !important;
+        -webkit-font-smoothing: subpixel-antialiased !important;
         -moz-osx-font-smoothing: auto !important;
-        text-rendering: auto !important;
+        transform: none !important;
+        filter: none !important;
+        text-shadow: none !important;
       }
     </style>
     <script>
