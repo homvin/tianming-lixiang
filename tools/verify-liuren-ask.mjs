@@ -20,6 +20,7 @@
  */
 
 import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../src/data/liuren-ask.js';
+import { TRI_SAME, TRI_COMBO } from '../src/data/liuren-tri.js';
 import { askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen, keTriAnswer } from '../src/logic/liuren.js';
 import { LIU_GODS } from '../src/data/liuren-xiao.js';
 import { makeScan } from './_ban.mjs';
@@ -341,8 +342,14 @@ A(triX.list.every((t) => t.n && t.duan && t.role), '三宫各有宫名与本义'
 A(triX.list.every((t) => t.ans && t.ans.duan), '选科时三宫各有该科读法（描述性 duan）');
 A(triX.list.every((t) => !(t.ans && 'yi' in t.ans)), '三宫只在宜忌描述、不在此下硬指令（避免与落宫定论打架）');
 const sSum = triX.summary;
-A(/三宫一路落来/.test(sSum) && /初宫/.test(sSum) && /中宫/.test(sSum) && /末宫/.test(sSum), '三宫综合句：串起初/中/末三宫意象（结合前两宫与末宫一并分析）', sSum.slice(0, 36));
-A(/宜/.test(sSum) && /不宜/.test(sSum), '三宫综合句给中性节奏（宜/不宜），不判吉凶', sSum.slice(-24));
+/* 2026-11-13 翻面：三宫综合句改走「组合串读表」（data/liuren-tri.js）——
+ * 旧断言检查公式串的「三宫一路落来/宜/不宜」字样，串读升级后形态变了：
+ * 现在断「summary 与组合表逐字一致 + 配套纠偏行」，逐字避让由 verify-liuren-tri.mjs 全表扫。 */
+const triKeys = triX.list.map((t) => t.key);
+const triExpect = (triKeys[0] === triKeys[1] && triKeys[1] === triKeys[2])
+  ? TRI_SAME[triKeys[2]] : TRI_COMBO[triKeys[0] + '|' + triKeys[2]];
+A(triExpect && sSum === triExpect.serial, '三宫综合句来自组合串读表（初/中/末连成一条因果叙事）', sSum.slice(0, 36));
+A(triExpect && !!triExpect.watch && triX.watch === triExpect.watch, '三宫综合句配套纠偏行（watch），口径是不给任何人下结论', (triX.watch || '').slice(0, 30));
 A(triN.list.every((t) => !t.ans) && triN.list.every((t) => t.n && t.duan), '不选科时只给三宫本义、无科读法');
 A(triX.list.every((t) => t.role === '初宫' || t.role === '中宫' || t.role === '末宫'), '三宫角色为初/中/末（落点推移，非起因/过程/结果因果时序）');
 A(KEX.indexOf('三 宫 同 参') >= 0 && KEX.indexOf('triRead.list') >= 0, '起课页有三宫同参板块');

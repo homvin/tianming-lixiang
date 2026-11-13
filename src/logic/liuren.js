@@ -11,6 +11,7 @@
 
 import { LIU_GODS, QIKE_STEPS, SHI_CHEN, LIUREN_SRC, LIUREN_DISCLAIMER } from '../data/liuren-xiao.js';
 import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../data/liuren-ask.js';
+import { TRI_COMBO, TRI_SAME } from '../data/liuren-tri.js';
 import { Lunar } from '../engine/esm/lunar.js';
 import { solarTst, shichenIndex } from './course-clock.js';
 
@@ -297,7 +298,7 @@ export function keAnswer(ke, kind) {
  * @param {string} kind 选的方向 key；空则只看三宫本义
  */
 export function keTriAnswer(ke, kind) {
-  if (!ke || !ke.route || ke.route.length < 4) return { list: [], summary: '' };
+  if (!ke || !ke.route || ke.route.length < 4) return { list: [], summary: '', brief: '', watch: '' };
   const idxs = ke.route.slice(1); // [p1, p2, p3] = 初 / 中 / 末
   const roles = ['初宫', '中宫', '末宫'];
   const k = askKindOf(kind);
@@ -318,22 +319,33 @@ export function keTriAnswer(ke, kind) {
   const seg = list.map((t) => (t.n && t.xiang) ? (t.n + '·' + t.xiang) : (t.n || t.xiang || ''));
   let summary = '';
   let brief = '';
+  let watch = '';
   if (seg.length === 3) {
-    // 真正三宫合参：把初/中/末三宫的意象串成一条走势，而非各讲各的、也非只取末宫。
-    // 走势由三宫「进/守」分布数据驱动，不写死、不判吉凶。
+    // 三宫合参：2026-11-13 起先查「组合串读表」（data/liuren-tri.js），把初/中/末
+    // 连成一条因果叙事 + 一句纠偏——此前的串读只按进/守个数套四档模板，
+    // 「赤口起、留连收」和「大安起、速喜收」只要进守数一样串出来就一样，
+    // 宫与宫之间的语义没进数据（主人指出「回答不知所谓」的根因）。
+    // 查表顺序：三宫全同 → 首尾组合；都未命中退回进守公式（防缺格，正常不触发）。
+    const allSame = list[0].key && list[0].key === list[1].key && list[1].key === list[2].key;
+    const combo = (allSame ? TRI_SAME[list[2].key] : null)
+      || TRI_COMBO[list[0].key + '|' + list[2].key]
+      || null;
     const leans = list.map((t) => godLean(t.key));
     const jin = leans.filter((l) => l && l.lean === 'jin').length;
     // 节奏与建议分开存：brief（答案卡一行）只带节奏，summary（深读）才带宜/不宜。
     const RHYTHM = ['全程偏守', '起手有势、中途转淡', '势头渐起、末段稍收', '一路上扬'];
     const ADVICE = ['宜从容图之、不宜催', '宜先易后稳、不宜催', '宜进中带稳、不宜冒进', '宜乘势而动、不宜拖'];
-    const rhythm = RHYTHM[jin] || RHYTHM[0];
-    const trend = rhythm + '，' + (ADVICE[jin] || ADVICE[0]);
+    // 命中组合表：brief 用串读的定调短语（「——」前半），summary 用整条串读，watch 单独给纠偏。
+    const rhythm = combo ? String(combo.serial).split('——')[0] : (RHYTHM[jin] || RHYTHM[0]);
     brief = '初宫' + list[0].n + ' · 中宫' + list[1].n + ' · 末宫' + list[2].n + '——' + rhythm;
-    summary = '三宫一路落来：初宫「' + seg[0] + '」、中宫「' + seg[1] + '」、末宫「' + seg[2]
-      + '」。起手' + list[0].xiang + '、中途' + list[1].xiang + '、收尾' + list[2].xiang
-      + '——' + trend + '。';
+    summary = combo
+      ? combo.serial
+      : '三宫一路落来：初宫「' + seg[0] + '」、中宫「' + seg[1] + '」、末宫「' + seg[2]
+        + '」。起手' + list[0].xiang + '、中途' + list[1].xiang + '、收尾' + list[2].xiang
+        + '——' + rhythm + '，' + (ADVICE[jin] || ADVICE[0]) + '。';
+    watch = combo ? (combo.watch || '') : '';
   }
-  return { list, summary, brief };
+  return { list, summary, brief, watch };
 }
 
 export default {

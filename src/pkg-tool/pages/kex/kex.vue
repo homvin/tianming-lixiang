@@ -157,6 +157,11 @@
           </block>
         </view>
         <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
+        <!-- 2026-11-13 组合串读配套的纠偏行：三宫连读时最容易读歪的一处，单独亮出来 -->
+        <view v-if="triRead.watch" class="trp-watch">
+          <text class="trp-watch-t">读这课 · 最要留意的一处</text>
+          <text class="trp-watch-v">{{ triRead.watch }}</text>
+        </view>
       </view>
 
       <!-- ④-1.5 掌诀图：这一课在掌上是怎么走的（2026-10-29 重加） -->
@@ -634,6 +639,10 @@ export default {
 .trp-ak { display: block; font-size: 23rpx; color: #a4561c; font-weight: 600; line-height: 1.8; margin-top: 6rpx; }
 .trp-sum { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.9; margin-top: 14rpx;
   background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
+/* 三宫组合串读的纠偏行（2026-11-13）：与 trp-sum 同底色、暖棕标题，视觉上紧贴串读 */
+.trp-watch { margin-top: 12rpx; background: #faf6ea; border-left: 4rpx solid #c9a86a; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
+.trp-watch-t { display: block; font-size: 20rpx; color: #a4561c; font-weight: 600; letter-spacing: 1rpx; }
+.trp-watch-v { display: block; font-size: 22rpx; color: #6b5327; line-height: 1.85; margin-top: 6rpx; }
 
 /* ④-2 落宫 + 分科融合卡 */
 .godcard { text-align: center; }
