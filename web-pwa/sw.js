@@ -16,7 +16,12 @@
  * 这个 SW 的存在同时满足 Android Chrome 弹出「安装应用」的必要条件
  * （manifest + 192 图标 + 有 fetch handler 的 SW + HTTPS）。
  */
-const CACHE = 'lixiang-v3';
+/* 2026-11-13 升 v4：iOS「添加到主屏幕」是独立 WKWebView 分区，与 Safari 不共享缓存，
+ * 且常驻内存不重新 load。v3 从 10-17 起内容未变，那份 SW 就一直没被换掉，
+ * 缓存里还留着旧版带 hash 的 CSS —— 浏览器已是新版，主屏 App 却停在旧版。
+ * 换版本号 → activate 清掉旧分区缓存；配合根 index.html 的 updateViaCache:none
+ * 与响应 no-store，主屏重新打开时必定拿到最新入口。 */
+const CACHE = 'lixiang-v4';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -42,13 +47,39 @@ self.addEventListener('fetch', (e) => {
   // 跨域（云同步等）不拦，交给网络
   if (url.origin !== self.location.origin) return;
 
-  // 页面导航：SW 接管，强制绕过 HTTP 缓存拿最新 index.html（启发式缓存之鉴）；
-  // 断网时退回缓存里最后一份页面（离线兜底，没有就报错白屏可接受）
+  // 页面导航：强制拿最新 index.html（启发式缓存之鉴）；断网时退回缓存里最后一份。
+  // 2026-11-13 补：iOS 主屏 standalone 会把整页留在 WKWebView page cache，
+  // 单靠 fetch(cache:'no-store') 压不住，必须在响应上明写 Cache-Control:no-store。
+  // 同时把最新页面写进当前版本缓存，activate 清掉旧缓存后断网兜底依然在。
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req, { cache: 'no-store' }).catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error())
-      )
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          if (!res || !res.ok) return res;
+          let out = res;
+          try {
+            const headers = new Headers(res.headers);
+            // body 是解码后的字节，这两个头留着会让浏览器误判长度/编码
+            headers.delete('content-encoding');
+            headers.delete('content-length');
+            headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+            headers.set('Pragma', 'no-cache');
+            const source = res.clone();
+            out = new Response(source.body, {
+              status: res.status,
+              statusText: res.statusText,
+              headers,
+            });
+          } catch (err) {
+            out = res; // 老 WebKit 不支持从流构造 Response 时，退回原始响应
+          }
+          const snapshot = out.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, snapshot)).catch(() => {});
+          return out;
+        })
+        .catch(() =>
+          caches.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error())
+        )
     );
     return;
   }
