@@ -21,12 +21,16 @@
     <script>
       var _hmt = _hmt || [];
     </script>
-    <!-- H5 专属：顶部导航栏标题。2026-11-13 第三修 —— 不再猜字体族，直接把笔画做实。
-         根因：uni-app 给这个类名写死 16px，中文在 dpr=3 的手机上笔画只有 1~2 个 CSS 像素，
-         抗锯齿后大半是灰边 → 视觉「糊」；且 uni-app 的滚动渐变会往 title 写内联 opacity，
-         半透明时更糊。这里用 !important 把字号 / 字重 / 颜色 / 不透明度一次钉死。
-         写在根 index.html：不依赖带 hash 的 CSS chunk（iOS 主屏独立缓存分区留不住它），
-         小程序端也彻底不吃这段。 -->
+    <!-- H5 专属：顶部导航栏标题（第五修，2026-11-13）
+         第三修把笔画做实（20px / 700 / 深黑 / opacity:1）这一段是对的，保留。
+         第五修按主人观察改「位置」：历象开了 black-translucent 全屏，uni 自绘导航栏
+         position:fixed;top:0，标题实测落在 y=7~37，紧贴屏幕上沿、被状态栏透明层压着；
+         隔壁观己没有全屏 meta，顶栏自带 padding-top:calc(env(safe-area-inset-top)+12px)，
+         字主动落在安全区下方。故：① 标题本体下移 4px；② 仅在主屏 standalone 下
+         把整条导航栏再让出 12px（浏览器里完全不变，不影响已清楚的 Safari）；
+         ③ 撤掉第三修的 -webkit-text-stroke:0.35px —— iOS 上描边沿字形外扩半像素，
+         会被抗锯齿成一圈灰晕，反而「糊」；subpixel-antialiased 在 iOS 也不生效。
+         写在根 index.html：不依赖带 hash 的 CSS chunk，小程序端彻底不吃这段。 -->
     <style>
       .uni-page-head__title {
         font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
@@ -37,12 +41,29 @@
         opacity: 1 !important;
         letter-spacing: 1px !important;
         line-height: 30px !important;
-        -webkit-text-stroke: 0.35px currentColor !important;
-        -webkit-font-smoothing: subpixel-antialiased !important;
+        position: relative !important;
+        top: 4px !important;
+        -webkit-text-stroke: 0 !important;
+        -webkit-font-smoothing: auto !important;
         -moz-osx-font-smoothing: auto !important;
         transform: none !important;
         filter: none !important;
         text-shadow: none !important;
+      }
+      /* 只在「添加到主屏幕」的独立窗口生效：状态栏是透明叠加层，导航栏整体再让一段 */
+      @media (display-mode: standalone) {
+        .uni-page-head {
+          padding-top: calc(7px + env(safe-area-inset-top, 0px) + 12px) !important;
+          height: calc(44px + env(safe-area-inset-top, 0px) + 12px) !important;
+        }
+        /* 整条栏已经下移，标题不再叠加 4px，否则底部会超出 overflow:hidden 被裁 */
+        .uni-page-head__title { top: 0 !important; }
+        .uni-placeholder {
+          height: calc(44px + env(safe-area-inset-top, 0px) + 12px) !important;
+        }
+        uni-page-head[uni-page-head-type='default'] ~ uni-page-wrapper {
+          height: calc(100% - 44px - env(safe-area-inset-top, 0px) - 12px) !important;
+        }
       }
     </style>
     <script>
