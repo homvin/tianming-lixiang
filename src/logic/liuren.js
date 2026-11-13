@@ -12,6 +12,7 @@
 import { LIU_GODS, QIKE_STEPS, SHI_CHEN, LIUREN_SRC, LIUREN_DISCLAIMER } from '../data/liuren-xiao.js';
 import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../data/liuren-ask.js';
 import { TRI_COMBO, TRI_SAME } from '../data/liuren-tri.js';
+import { DEEP, DEEP_TIME } from '../data/liuren-deep.js';
 import { Lunar } from '../engine/esm/lunar.js';
 import { solarTst, shichenIndex } from './course-clock.js';
 
@@ -348,8 +349,44 @@ export function keTriAnswer(ke, kind) {
   return { list, summary, brief, watch };
 }
 
+/**
+ * 三传分科深读（2026-11-13 主人对照外部回答定）：选了科以后，把三传逐宫拆开讲——
+ * 起传看开局、中传看过程、终传看收尾，每段是「这一宫 × 这一科 × 这个位置」的
+ * 因果叙事（数据在 liuren-deep.js），末尾给实操三条与应期。这是「拆开看」卡的料；
+ * 三宫同参（keTriAnswer）讲的是六宫本义与组合串读，两者一层讲气象、一层讲这件事，
+ * 不重复。没选科、或缺任一格文案时返回 null（页面不渲染这张卡，降级到三宫同参）。
+ * @param {object} ke   课体（含 route:[0,p1,p2,p3]）
+ * @param {string} kind 选的方向 key
+ */
+export function keDeepAnswer(ke, kind) {
+  const k = askKindOf(kind);
+  if (!k || !ke || !ke.route || ke.route.length < 4) return null;
+  const table = DEEP[k.k];
+  if (!table) return null;
+  const ROLES = ['起传', '中传', '终传'];
+  const FIELDS = ['qi', 'cheng', 'zhong'];
+  const idx = [1, 2, 3].map((i) => ((ke.route[i] % N) + N) % N);
+  const keys = idx.map((i) => (LIU_GODS[i] || {}).k || '');
+  const names = idx.map((i) => (LIU_GODS[i] || {}).n || '');
+  const list = [];
+  for (let i = 0; i < 3; i++) {
+    const cell = table[keys[i]];
+    const text = cell ? (cell[FIELDS[i]] || '') : '';
+    if (!text) return null; // 缺格降级，页面不渲染
+    list.push({ role: ROLES[i], god: names[i], key: keys[i], text });
+  }
+  // 实操三条：各宫在这一科的「宜」项（取分号前第一句），逐条可照做
+  const steps = list.map((t) => {
+    const r = (ASK_TABLE[k.k] || {})[t.key];
+    const yi = r && r.yi ? String(r.yi).split(/[；;]/)[0].trim() : '';
+    return yi ? (t.role + '·' + t.god + '：' + yi) : '';
+  }).filter(Boolean);
+  const timing = (DEEP_TIME[k.k] || {})[keys[2]] || '';
+  return { kind: k.k, kindName: k.n, list, steps, timing };
+}
+
 export default {
   qiKeByLunar, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen, lunarNumToday,
   godAt, zhiOf, LIU_GODS, QIKE_STEPS,
-  askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, keTriAnswer,
+  askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, keTriAnswer, keDeepAnswer,
 };

@@ -92,6 +92,14 @@
 
     <!-- ④ 结果区：起了课才出现 -->
     <block v-if="cur">
+      <!-- ④-0 掌诀图：这一课在掌上是怎么走的（2026-11-13 主人定：挪到起一课下面、结果区第一个板块
+           ——先看见这一课在掌上走过的路，再读答案） -->
+      <view class="card">
+        <text class="ct">掌 诀 · 这 一 课 走 的 路</text>
+        <liuren-palm :route="cur.route" :name="cur.name" />
+        <text class="palm-sub">六宫在三拃六节上，顺时针数；亮起的就是这一课走过的路。</text>
+      </view>
+
       <!-- ④-A 答案卡：只讲这一问这件事（提到第一屏——2026-10-31 主人对照外部答案后重排：
            原先答案埋在第 4 张卡后面，前头还隔着三宫同参/掌诀图/自断三张，读不出重点） -->
       <view class="card godcard">
@@ -137,9 +145,9 @@
         </block>
       </view>
 
-      <!-- 深读：三宫逐宫 / 掌上走的路线 / 自断对照 / 十二科全局，默认收着 -->
+      <!-- 深读：三宫逐宫 / 拆开看三传 / 自断对照 / 十二科全局，默认收着（掌诀图已挪到结果区首个板块） -->
       <view class="more" @tap="deep = !deep">
-        <text class="more-t">{{ deep ? '收 起 · 深 读' : '展 开 · 深 读（三宫逐宫 · 掌诀 · 自断 · 各科全局）' }}</text>
+        <text class="more-t">{{ deep ? '收 起 · 深 读' : '展 开 · 深 读（三宫逐宫 · 拆开看 · 自断 · 各科全局）' }}</text>
       </view>
       <block v-if="deep">
       <!-- ④-1 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原「三卦」速览去重；三处合起来看） -->
@@ -164,10 +172,24 @@
         </view>
       </view>
 
-      <!-- ④-1.5 掌诀图：这一课在掌上是怎么走的（2026-10-29 重加） -->
-      <view class="card">
-        <text class="ct">掌 诀 · 这 一 课 走 的 路</text>
-        <liuren-palm :route="cur.route" :name="cur.name" />
+      <!-- ④-1.6 拆开看：三传在这一科下的逐宫因果（2026-11-13 主人对照外部回答定：
+           外部答案清楚的原因是「起传管开局、中传管过程、终传管收尾」逐宫拆着讲，
+           末尾给实操与应期；这套骨架进了数据层 liuren-deep.js，不接 AI。 -->
+      <view v-if="deepRead" class="card dkcard">
+        <text class="ct">拆 开 看 · 三 传 在 「{{ deepRead.kindName }}」</text>
+        <text class="csub">三传一路落来，在这一科里各管一段：起传看开局、中传看过程、终传看收尾。逐宫拆开——</text>
+        <view v-for="(d, i) in deepRead.list" :key="i" class="dkrow">
+          <view class="dk-hd">
+            <text class="dk-role">{{ d.role }}</text>
+            <text class="dk-god">{{ d.god }}</text>
+          </view>
+          <text class="dk-text">{{ d.text }}</text>
+        </view>
+        <view class="dk-steps">
+          <text class="dk-st">实 操 · 就 三 条</text>
+          <text v-for="(s, i) in deepRead.steps" :key="i" class="dk-step">{{ i + 1 }}. {{ s }}</text>
+        </view>
+        <text v-if="deepRead.timing" class="dk-time">应期：{{ deepRead.timing }}</text>
       </view>
 
       <!-- ④-1.8 先自断、再对课（训练闭环：先自己判一次，再对照六宫本义） -->
@@ -241,7 +263,7 @@
 </template>
 
 <script>
-import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean, keTriAnswer } from '../../../logic/liuren.js';
+import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean, keTriAnswer, keDeepAnswer } from '../../../logic/liuren.js';
 import { LIU_GODS, SHI_CHEN } from '../../../data/liuren-xiao.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
@@ -372,6 +394,10 @@ export default {
     /** 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原三卦速览，去重；三处合起来看） */
     triRead() {
       return keTriAnswer(this.cur, this.kind);
+    },
+    /** 拆开看：选了科才有——三传在这一科下的逐宫因果 + 实操三条 + 应期（2026-11-13） */
+    deepRead() {
+      return keDeepAnswer(this.cur, this.kind);
     },
     /** 课历展示：默认前 6 条，点「展开全部」看更多 */
     displayKe() {
@@ -643,6 +669,21 @@ export default {
 .trp-watch { margin-top: 12rpx; background: #faf6ea; border-left: 4rpx solid #c9a86a; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
 .trp-watch-t { display: block; font-size: 20rpx; color: #a4561c; font-weight: 600; letter-spacing: 1rpx; }
 .trp-watch-v { display: block; font-size: 22rpx; color: #6b5327; line-height: 1.85; margin-top: 6rpx; }
+
+/* ④-1.6 拆开看（2026-11-13）：三传分科逐宫因果，一宫一段、实操条目化 */
+.dkrow { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
+.dkrow:first-of-type { border-top: none; }
+.dk-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
+.dk-role { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #a4561c; border-radius: 6rpx; padding: 2rpx 10rpx; margin-right: 12rpx; }
+.dk-god { font-size: 25rpx; font-weight: 600; color: #8a4a26; }
+.dk-text { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.85; }
+.dk-steps { margin-top: 14rpx; padding: 12rpx 14rpx; background: #f6f1e2; border-radius: 10rpx; }
+.dk-st { display: block; font-size: 20rpx; color: #8a4a26; font-weight: 600; letter-spacing: 1rpx; }
+.dk-step { display: block; font-size: 22rpx; color: #5c4a26; line-height: 1.85; margin-top: 6rpx; }
+.dk-time { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.8; margin-top: 12rpx; }
+
+/* 掌诀卡副注（2026-11-13 挪位后补：图下一行小字，说清怎么看） */
+.palm-sub { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; text-align: center; }
 
 /* ④-2 落宫 + 分科融合卡 */
 .godcard { text-align: center; }
