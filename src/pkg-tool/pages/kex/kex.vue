@@ -145,12 +145,8 @@
         </block>
       </view>
 
-      <!-- 深读：三宫逐宫 / 拆开看三传 / 自断对照 / 十二科全局，默认收着（掌诀图已挪到结果区首个板块） -->
-      <view class="more" @tap="deep = !deep">
-        <text class="more-t">{{ deep ? '收 起 · 深 读' : '展 开 · 深 读（三宫逐宫 · 拆开看 · 自断 · 各科全局）' }}</text>
-      </view>
-      <block v-if="deep">
-      <!-- ④-1 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原「三卦」速览去重；三处合起来看） -->
+      <!-- ④-1 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原「三卦」速览去重；
+           深读区其余三块——拆开看·三传 / 先自断再对课 / 十二科全局——已按主人 2026-11-14 指示摘掉，此块保留 -->
       <view class="card">
         <text class="ct">三 宫 同 参</text>
         <text class="csub">三个数各落一宫：初宫起、中宫承、末宫收，是这一课一路走来的三处气象。逐宫读来——</text>
@@ -165,64 +161,21 @@
           </block>
         </view>
         <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
-        <!-- 2026-11-13 组合串读配套的纠偏行：三宫连读时最容易读歪的一处，单独亮出来 -->
         <view v-if="triRead.watch" class="trp-watch">
           <text class="trp-watch-t">读这课 · 最要留意的一处</text>
           <text class="trp-watch-v">{{ triRead.watch }}</text>
         </view>
       </view>
 
-      <!-- ④-1.6 拆开看：三传在这一科下的逐宫因果（2026-11-13 主人对照外部回答定：
-           严格照截图：开头一句总断、每段一句判断、末尾三条实操，不夹长叙事、不塞应期；
-           这套骨架进了数据层 liuren-deep.js，不接 AI。 -->
-      <view v-if="deepRead" class="card dkcard">
-        <text class="ct">拆 开 看 · 三 传 在 「{{ deepRead.kindName }}」</text>
-        <text class="dk-zong">总 断 · {{ deepRead.zong }}</text>
-        <view v-for="(d, i) in deepRead.list" :key="i" class="dkrow">
-          <view class="dk-hd">
-            <text class="dk-role">{{ d.role }}</text>
-            <text class="dk-god">{{ d.god }}</text>
-          </view>
-          <text class="dk-j">判 断 · {{ d.j }}</text>
-        </view>
-        <view class="dk-steps">
-          <text class="dk-st">实 操 · 就 三 条</text>
-          <text v-for="(s, i) in deepRead.steps" :key="i" class="dk-step">{{ i + 1 }}. {{ s }}</text>
-        </view>
-      </view>
+      <!-- 深读区已于 2026-11-14 移除（对照外部回答，算法读词不准；原含三宫逐宫串读 / 拆开看·三传 / 先自断再对课 / 十二科全局 四块） -->
+      <!-- 已移除：三宫同参串读（原 ④-1） -->
 
-      <!-- ④-1.8 先自断、再对课（训练闭环：先自己判一次，再对照六宫本义） -->
-      <view class="card qzcard">
-        <text class="ct">先 自 断 · 再 对 课</text>
-        <text class="csub">落宫是「{{ cur.name }}」。先别往下翻——你估这一段该往「进」还是往「守」？判完再对照，比直接读记得牢。</text>
-        <view class="qzbtns">
-          <view class="qz" :class="{ on: qzPick === 'jin' }" @tap="qzAnswer('jin')">
-            <text class="qzt">进</text>
-          </view>
-          <view class="qz" :class="{ on: qzPick === 'shou' }" @tap="qzAnswer('shou')">
-            <text class="qzt">守</text>
-          </view>
-        </view>
-        <view v-if="qzPick && lean" class="qzres">
-          <text class="qzr" :class="{ ok: qzPick === lean.lean }">{{ qzPick === lean.lean ? '○ 对上了' : '○ 不太一样' }}</text>
-          <text class="qzw">{{ lean.why }}</text>
-        </view>
-      </view>
+      <!-- 已移除：拆开看·三传（原 ④-1.6） -->
 
-      <!-- ④-3 十二科全局：同一课，各方向各一句（只作对照看全局，深读仍是一课一科） -->
-      <view class="card ovcard">
-        <text class="ct">{{ member ? '十 二 科 · 这 一 课 的 全 局' : '基 础 六 科 · 这 一 课 的 全 局' }}</text>
-        <text class="csub">同一宫，问的事不同，看法也不同。下面每科各一句，供对照着看；想深读另一科，可重测一桩，各看各的读法。</text>
-        <view v-for="o in overview" :key="o.k" class="ovrow" :class="{ oc: o.k === kind }">
-          <text class="ovn">{{ o.n }}</text>
-          <text class="ovd">{{ o.duan }}</text>
-        </view>
-        <view v-if="!member" class="ovu" @tap="goMember">
-          <text class="ovu-t">后六科的对照，会员可看</text>
-          <text class="ovu-s">去 了 解 研 习 通 行 证 →</text>
-        </view>
-      </view>
-      </block><!-- /深读折叠区 -->
+      <!-- 已移除：先自断再对课（原 ④-1.8） -->
+
+      <!-- 已移除：十二科全局（原 ④-3） -->
+      <!-- /深读折叠区 已移除 -->
 
       <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好；
            原先卡内两段 + 末尾两段共四段，说的都是同一件事） -->
@@ -262,7 +215,7 @@
 </template>
 
 <script>
-import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, keOverview, godLean, keTriAnswer, keDeepAnswer } from '../../../logic/liuren.js';
+import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, godLean, keTriAnswer } from '../../../logic/liuren.js';
 import { LIU_GODS, SHI_CHEN } from '../../../data/liuren-xiao.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
@@ -306,8 +259,6 @@ export default {
       hourIdx: 0,
       /* 会员态快照（2026-10-29）：H5 端据此拦 vip 科与全局对照；MP 端 isMember 恒 true */
       member: true,
-      /* 自断训练：用户先判进/守，再对照六宫本义 */
-      qzPick: '',
       kinds: askKinds(),  // 十二科清单（模板只能读 data，import 的裸函数模板够不着）
       kind: '',   // 当前选的方向；空 = 不挑，只看本课断辞
       // 课历：起过的课留痕（仅展示用，写入在 qiByNum 成功后）
@@ -331,8 +282,6 @@ export default {
       quotaWord: '',
       stopWord: '',
       payBtn: KE_COPY.payBtn(KE_COST),
-      // 深读区（三宫逐宫 / 掌诀 / 自断 / 各科全局）默认收着：先看答案，再看依据
-      deep: false,
     };
   },
   computed: {
@@ -373,19 +322,8 @@ export default {
       }
       return '民间变通取法：随手上报三个数，各顺数一遍落宫。非月日时三盘，只作随手取象。';
     },
-    /** 全局对照：会员十二科，未开通只给基础六科（vip 科留作权益） */
-    overview() {
-      const all = keOverview(this.cur);
-      if (this.member) return all;
-      return all.filter((o) => {
-        const hit = (this.kinds || []).filter((x) => x.k === o.k)[0];
-        return !(hit && hit.vip);
-      });
-    },
-    /** 这一课偏进还是偏守（自断训练的对照答案） */
-    lean() {
-      return godLean(this.cur && this.cur.god);
-    },
+    /* 已移除：十二科全局对照 overview（2026-11-14 深读区整体摘掉） */
+    /* 已移除：自断 lean（2026-11-14 深读区整体摘掉） */
     /** 分科读法：选了方向且这一格有料才出；否则结果区只显示本课断辞 */
     ans() {
       return keAnswer(this.cur, this.kind);
@@ -394,10 +332,7 @@ export default {
     triRead() {
       return keTriAnswer(this.cur, this.kind);
     },
-    /** 拆开看：选了科才有——三传逐宫判断一条 + 末尾三条实操（2026-11-14 严格照截图） */
-    deepRead() {
-      return keDeepAnswer(this.cur, this.kind);
-    },
+    /* 已移除：拆开看 deepRead（2026-11-14 深读区整体摘掉） */
     /** 课历展示：默认前 6 条，点「展开全部」看更多 */
     displayKe() {
       return this.keShowAll ? this.keList : this.keList.slice(0, 6);
@@ -536,7 +471,6 @@ export default {
       if (!rec || !rec.cur) return;
       this.cur = rec.cur;
       this.kind = rec.kind || '';
-      this.qzPick = '';
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级 */ }
     },
     delThisKe(id) {
@@ -553,10 +487,8 @@ export default {
     },
     /** 选时辰 */
     pickZhi(i) { this.hourIdx = i; },
-    /** 自断：先记下用户的选择，对照答案在上面的 lean 里 */
-    qzAnswer(v) { this.qzPick = v; },
+    /* 已移除：先自断再对课训练闭环（2026-11-14 深读区整体摘掉） */
     doQi() {
-      this.qzPick = ''; // 新一课重新自断
       // 正统：农历月日取今日 + 自选时辰
       if (this.mode === 'shi') {
         this.cur = qiKeTodayByShichen(this.hourIdx);
@@ -575,8 +507,6 @@ export default {
     again() {
       this.n1 = ''; this.n2 = ''; this.n3 = '';
       this.kind = '';
-      this.deep = false;
-      this.qzPick = '';   // 自断也一并复位，省得上一课的判定挂在新课上
       this.guide = KE_GUIDE_XIAO;
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级：停原地 */ }
     },
@@ -654,7 +584,7 @@ export default {
   font-size: 28rpx; letter-spacing: 8rpx; text-align: center; }
 .btnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 12rpx; }
 
-/* ④-1 三宫同参（2026-10-31 合并原三卦速览去重；初/中/末三宫各读一段） */
+/* 三宫同参（2026-10-31 合并原三卦速览去重；初/中/末三宫各读一段；深读区其余块摘掉后此块保留） */
 .trp { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
 .trp:first-of-type { border-top: none; }
 .trp-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
@@ -664,22 +594,11 @@ export default {
 .trp-ak { display: block; font-size: 23rpx; color: #a4561c; font-weight: 600; line-height: 1.8; margin-top: 6rpx; }
 .trp-sum { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.9; margin-top: 14rpx;
   background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
-/* 三宫组合串读的纠偏行（2026-11-13）：与 trp-sum 同底色、暖棕标题，视觉上紧贴串读 */
 .trp-watch { margin-top: 12rpx; background: #faf6ea; border-left: 4rpx solid #c9a86a; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
 .trp-watch-t { display: block; font-size: 20rpx; color: #a4561c; font-weight: 600; letter-spacing: 1rpx; }
 .trp-watch-v { display: block; font-size: 22rpx; color: #6b5327; line-height: 1.85; margin-top: 6rpx; }
 
-/* ④-1.6 拆开看（2026-11-13）：三传分科逐宫因果，一宫一段、实操条目化 */
-.dkrow { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
-.dkrow:first-of-type { border-top: none; }
-.dk-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
-.dk-role { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #a4561c; border-radius: 6rpx; padding: 2rpx 10rpx; margin-right: 12rpx; }
-.dk-god { font-size: 25rpx; font-weight: 600; color: #8a4a26; }
-.dk-zong { display: block; font-size: 25rpx; font-weight: 700; color: #1f1a14; line-height: 1.85; padding: 8rpx 14rpx; margin: 6rpx 0 10rpx; background: #f0e3c4; border-radius: 10rpx; border-left: 6rpx solid #a4561c; }
-.dk-j { display: block; font-size: 22rpx; font-weight: 600; color: #a4561c; line-height: 1.7; margin-bottom: 4rpx; }
-.dk-steps { margin-top: 14rpx; padding: 12rpx 14rpx; background: #f6f1e2; border-radius: 10rpx; }
-.dk-st { display: block; font-size: 20rpx; color: #8a4a26; font-weight: 600; letter-spacing: 1rpx; }
-.dk-step { display: block; font-size: 22rpx; color: #5c4a26; line-height: 1.85; margin-top: 6rpx; }
+
 
 /* 掌诀卡副注（2026-11-13 挪位后补：图下一行小字，说清怎么看） */
 .palm-sub { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; text-align: center; }
@@ -721,10 +640,6 @@ export default {
 .abriefrow .arl { background: #9a8a68; }
 .abriefrow { margin-top: 18rpx; padding-top: 14rpx; border-top: 1rpx dashed #e0d0ad; }
 
-/* 深读折叠入口：默认收着，先看答案再看依据 */
-.more { margin: 16rpx 0 4rpx; padding: 18rpx 16rpx; text-align: center;
-  background: #f3ead6; border: 1rpx dashed #c9b48a; border-radius: 12rpx; }
-.more-t { font-size: 23rpx; color: #a4561c; font-weight: 600; }
 
 /* 再测一桩（原在三步演算卡里，2026-10-02 演算卡删后挪到结果区末尾） */
 .reg { display: block; font-size: 22rpx; color: #a4561c; text-align: right; margin: 10rpx 4rpx; }
@@ -742,29 +657,7 @@ export default {
   border-radius: 8rpx; }
 .krmore { display: block; font-size: 21rpx; color: #a4561c; margin-top: 10rpx; }
 
-/* ④-3 十二科全局（同一课，各方向各一句） */
-.ovrow { display: flex; align-items: baseline; padding: 10rpx 0; border-bottom: 1rpx dashed #e6d9bd; }
-.ovrow:last-child { border-bottom: none; }
-.ovn { flex: 0 0 78rpx; font-size: 22rpx; font-weight: 600; color: #8a4a26; }
-.ovrow.oc .ovn { color: #a4561c; }
-.ovd { flex: 1; font-size: 22rpx; color: #5c4a26; line-height: 1.7; }
-.ovu { margin-top: 14rpx; padding: 16rpx 18rpx; border-radius: 10rpx;
-  background: #f6f1e2; border: 1rpx dashed #c9b48a; }
-.ovu-t { display: block; font-size: 21rpx; color: #8a4a26; line-height: 1.7; }
-.ovu-s { display: block; font-size: 21rpx; color: #a4561c; font-weight: 600; margin-top: 4rpx; }
 
-/* ④-1.8 自断训练（先判进/守，再对照） */
-.qzbtns { display: flex; margin-top: 14rpx; }
-.qz { flex: 1; margin-right: 14rpx; padding: 20rpx 0; text-align: center;
-  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 12rpx; background: #fff; }
-.qz:last-child { margin-right: 0; }
-.qz.on { background: #f6e6c8; border-color: #c8863a; }
-.qzt { font-size: 30rpx; font-weight: 600; color: #8a4a26; letter-spacing: 6rpx; }
-.qz.on .qzt { color: #a4561c; }
-.qzres { margin-top: 14rpx; padding: 14rpx 16rpx; border-radius: 10rpx; background: #f6f1e2; }
-.qzr { display: block; font-size: 23rpx; font-weight: 600; color: #8a6f3c; }
-.qzr.ok { color: #6f6220; }
-.qzw { display: block; font-size: 22rpx; color: #5c4a26; line-height: 1.8; margin-top: 6rpx; }
 
 .disc { display: block; font-size: 19rpx; color: #9a8a68; line-height: 1.8; margin: 4rpx 4rpx 10rpx; }
 

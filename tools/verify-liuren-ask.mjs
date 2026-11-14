@@ -254,8 +254,10 @@ A(KEX.indexOf('报三数') >= 0 && KEX.indexOf('报一数') >= 0 && KEX.indexOf(
   '三起法都在（报三数 / 报一数 / 按时辰）');
 A(KEX.indexOf('qiKeByOne') >= 0 && KEX.indexOf('qiKeTodayByShichen') >= 0,
   '三起法接到引擎（一数法 / 按时辰）');
-A(KEX.indexOf('v-for="o in overview"') >= 0, '结果区有十二科全局对照');
-A(KEX.indexOf('先 自 断') >= 0 && KEX.indexOf('qzAnswer') >= 0, '结果区有「先自断、再对课」训练闭环');
+/* 2026-11-14 主人点名「深读一点都不准」——拆开看·三传、先自断再对课、十二科全局、深读折叠区
+ * 整块摘掉（保留三宫同参独立卡，因它有独立 verify 守护且非吐槽对象）。以下四条翻面为反向断言。 */
+A(KEX.indexOf('v-for="o in overview"') < 0, '十二科全局对照已随深读区移除（2026-11-14）');
+A(KEX.indexOf('先 自 断') < 0 && KEX.indexOf('qzAnswer') < 0, '先自断再对课已随深读区移除');
 A(KEX.indexOf("from '../../../store/membership.js'") >= 0 && KEX.indexOf('isMember()') >= 0,
   '起课页读会员态（vip 科分级）');
 A(KEX.indexOf('k.vip && !member') >= 0, 'vip 科带「会」角标（未开通才显示）');
@@ -277,12 +279,11 @@ A(KEX.indexOf('这一句') >= 0 && KEX.indexOf('展开说') >= 0 && KEX.indexOf(
   '读法按「这一句/展开说/怎么做/留意方位」分段带标签');
 {
   const pAns = KEX.indexOf('class="card godcard"');
-  const pMore = KEX.indexOf('展 开 · 深 读');
   const pTri = KEX.indexOf('三 宫 同 参');
-  A(pAns >= 0 && pMore >= 0 && pTri >= 0 && pAns < pMore && pMore < pTri,
-    '答案卡排在深读折叠区之前（先看答案、再看依据）');
+  A(pAns >= 0 && pTri >= 0 && pAns < pTri,
+    '答案卡排在三宫同参之前（先看答案、再看依据）');
 }
-A(KEX.indexOf('deep: false') >= 0 && KEX.indexOf('v-if="deep"') >= 0, '深读区默认收起');
+A(KEX.indexOf('deep: false') < 0 && KEX.indexOf('v-if="deep"') < 0, '深读折叠区已移除（2026-11-14）');
 A(KEX.indexOf('class="ansbody"') >= 0, '融合卡里分科读法左对齐成块');
 /* 2026-10-02 主人：「免责说明也太多了，留一个就好」——原先卡内两段（ans.src/ans.disclaimer）
  * 加末尾两段（cur.src/cur.disclaimer）共四段，说的都是同一件事。
