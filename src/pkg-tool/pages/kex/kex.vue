@@ -178,12 +178,14 @@
       <view v-if="deepRead" class="card dkcard">
         <text class="ct">拆 开 看 · 三 传 在 「{{ deepRead.kindName }}」</text>
         <text class="csub">三传一路落来，在这一科里各管一段：起传看开局、中传看过程、终传看收尾。逐宫拆开——</text>
+        <text class="dk-zong">总 断 · {{ deepRead.zong }}</text>
         <view v-for="(d, i) in deepRead.list" :key="i" class="dkrow">
           <view class="dk-hd">
             <text class="dk-role">{{ d.role }}</text>
             <text class="dk-god">{{ d.god }}</text>
           </view>
-          <text class="dk-text">{{ d.text }}</text>
+          <text class="dk-j">判 断 · {{ d.j }}</text>
+          <text class="dk-text">{{ d.t }}</text>
         </view>
         <view class="dk-steps">
           <text class="dk-st">实 操 · 就 三 条</text>
@@ -676,6 +678,8 @@ export default {
 .dk-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
 .dk-role { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #a4561c; border-radius: 6rpx; padding: 2rpx 10rpx; margin-right: 12rpx; }
 .dk-god { font-size: 25rpx; font-weight: 600; color: #8a4a26; }
+.dk-zong { display: block; font-size: 25rpx; font-weight: 700; color: #1f1a14; line-height: 1.85; padding: 8rpx 14rpx; margin: 6rpx 0 10rpx; background: #f0e3c4; border-radius: 10rpx; border-left: 6rpx solid #a4561c; }
+.dk-j { display: block; font-size: 22rpx; font-weight: 600; color: #a4561c; line-height: 1.7; margin-bottom: 2rpx; }
 .dk-text { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.85; }
 .dk-steps { margin-top: 14rpx; padding: 12rpx 14rpx; background: #f6f1e2; border-radius: 10rpx; }
 .dk-st { display: block; font-size: 20rpx; color: #8a4a26; font-weight: 600; letter-spacing: 1rpx; }

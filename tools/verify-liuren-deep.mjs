@@ -113,16 +113,19 @@ KINDS.forEach((kd) => {
     if (!ke || !ke.route || ke.route.length < 4) { missRoute++; continue; }
     const d = keDeepAnswer(ke, kd);
     if (!d) { missRoute++; continue; }
-    if (d.list.length !== 3 || d.list.some((x) => !x.text)) missRoute++;
+    if (d.list.length !== 3 || d.list.some((x) => !x.t || !x.j)) missRoute++;
+    if (!d.zong) missRoute++;
     if (!d.steps || d.steps.length !== 3) missRoute++;
     if (!d.timing) missRoute++;
     if (!sample && kd === 'qiucai') sample = d;
   }
 });
-A(missRoute === 0, '12 科 × 216 落法全命中、三段+实操+应期齐', '异常落法 ' + missRoute);
+A(missRoute === 0, '12 科 × 216 落法全命中、三段(判断+因果)+总断+实操+应期齐', '异常落法 ' + missRoute);
 
 A(sample && sample.list[0].role === '起传' && sample.list[1].role === '中传' && sample.list[2].role === '终传',
   '位次角色为起传/中传/终传');
+A(sample && sample.zong && typeof sample.zong === 'string' && sample.zong.length > 4,
+  '总断非空且为 verdict 句式', sample && sample.zong);
 A(qiKeByOne(5) && keDeepAnswer(qiKeByOne(5), '') === null, '不选科返回 null（页面降级路径）');
 
 console.log('\n[五] 页面接线：kex.vue');
@@ -131,6 +134,8 @@ const kexSrc = R('src/pkg-tool/pages/kex/kex.vue');
 A(kexSrc.indexOf('keDeepAnswer') >= 0, 'kex.vue 引入 keDeepAnswer');
 A(kexSrc.indexOf('拆 开 看') >= 0 && kexSrc.indexOf('deepRead') >= 0, 'kex.vue 渲染「拆开看」卡');
 A(kexSrc.indexOf('实 操 · 就 三 条') >= 0 && kexSrc.indexOf('应期：') >= 0, '实操三条与应期都在卡内');
+A(kexSrc.indexOf('dk-zong') >= 0 && kexSrc.indexOf('总 断') >= 0, '「拆开看」卡渲染总断行');
+A(kexSrc.indexOf('dk-j') >= 0 && kexSrc.indexOf('判 断') >= 0 && kexSrc.indexOf('d.j') >= 0, '「拆开看」每段渲染判断（d.j）');
 /* 掌诀图位置：必须落在答案卡注释之前（结果区第一个板块，2026-11-13 主人定） */
 const palmIdx = kexSrc.indexOf('<liuren-palm');
 const ansIdx = kexSrc.indexOf('④-A 答案卡');
