@@ -22,7 +22,10 @@
  * v5 定案：SW 只负责缓存带 hash 的静态资源 + 断网兜底，
  * 页面导航原样透传、不重组、不改写窗口地址；关键样式写在根 index.html 内联，
  * 不依赖任何带 hash 的 CSS chunk。 */
-const CACHE = 'lixiang-v5';
+// 2026-11-14 发版 bump v6：本次改了小六壬「拆开看」深读卡（kex 分包 chunk 带 hash 会变，
+// 但 SW 自身内容也变 → 客户端会重新 install 新 SW，activate 时清掉旧 cache 重新拉取，
+// 避免 iOS 主屏独立 WKWebView 分区卡在旧版（v5 从 10-17 卡到 11-13 的教训）。
+const CACHE = 'lixiang-v6';
 // 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
 const PAGE_KEY = '/__lixiang_last_page__';
 
