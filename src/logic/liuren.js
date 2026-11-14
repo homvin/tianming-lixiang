@@ -12,7 +12,7 @@
 import { LIU_GODS, QIKE_STEPS, SHI_CHEN, LIUREN_SRC, LIUREN_DISCLAIMER } from '../data/liuren-xiao.js';
 import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../data/liuren-ask.js';
 import { TRI_COMBO, TRI_SAME } from '../data/liuren-tri.js';
-import { DEEP, DEEP_TIME } from '../data/liuren-deep.js';
+import { DEEP } from '../data/liuren-deep.js';
 import { Lunar } from '../engine/esm/lunar.js';
 import { solarTst, shichenIndex } from './course-clock.js';
 
@@ -351,9 +351,8 @@ export function keTriAnswer(ke, kind) {
 
 /**
  * 三传分位判断（程序化，不进数据层）：同一宫落在「起/中/末」不同位置，给一句干脆的
- * 判断，作为该段的「判断」；因果叙事仍走 liuren-deep.js 的 t（kind 特异）。写法只下
- * 节奏判断、不承诺结果；逐字避让禁词（不含「空亡/死/离/冲/散」等单字）。
- * 这样每段都是「判断 + 因果」两套，不把 72 格扩写成 216 条判断文案（易撞禁词、难维护）。
+ * 判断，作为该段的「判断」。写法只下节奏判断、不承诺结果；逐字避让禁词（不含
+ * 「空亡/死/离/冲/散」等单字）。不把 72 格扩写成 216 条判断文案（易撞禁词、难维护）。
  */
 const POS_JUDGE = {
   daan:     { qi: '底子稳，可照办', cheng: '一路顺，别节外生枝', zhong: '稳稳收，按部就班' },
@@ -373,12 +372,12 @@ const ZONG_BY_JIN = [
 ];
 
 /**
- * 三传分科深读（2026-11-14 主人定调：要像外部回答那样——开头一句总断、每段带判断、
- * 末尾三条实操）：选了科以后，把三传逐宫拆开讲——起传看开局、中传看过程、终传看收尾，
- * 每段先给一句判断（POS_JUDGE，六宫×三位程序化）、再接「这一宫×这一科×这个位置」的
- * 因果叙事（数据在 liuren-deep.js），末尾给总断（三宫进守大势）+ 实操三条 + 应期。
- * 三宫同参（keTriAnswer）讲六宫本义与组合串读，两者一层讲气象、一层讲这件事，不重复。
- * 没选科、或缺任一格文案时返回 null（页面不渲染这张卡，降级到三宫同参）。
+ * 三传分科深读（严格照截图：开头一句总断、每段一句判断、末尾三条实操，
+ * 不夹长叙事、不塞应期）：选了科以后，把三传逐宫拆开——起传看开局、中传看过程、
+ * 终传看收尾，每段一句干脆判断（POS_JUDGE，六宫×三位程序化），末尾给三条可照做的
+ * 实操（每一传的「段·宫 + 这一宫在此科的宜项」）。三宫同参（keTriAnswer）讲六宫本义
+ * 与组合串读，两者一层讲气象、一层讲这件事，不重复。没选科、或缺任一格文案时返回
+ * null（页面不渲染这张卡，降级到三宫同参）。
  * @param {object} ke   课体（含 route:[0,p1,p2,p3]）
  * @param {string} kind 选的方向 key
  */
@@ -396,22 +395,28 @@ export function keDeepAnswer(ke, kind) {
   for (let i = 0; i < 3; i++) {
     const cell = table[keys[i]];
     const t = cell ? (cell[FIELDS[i]] || '') : '';
-    if (!t) return null; // 缺格降级，页面不渲染
+    if (!t) return null; // 数据层仍要求三格齐，保证 liuren-deep.js 完整
     const j = ((POS_JUDGE[keys[i]] || {})[FIELDS[i]]) || ''; // 该段判断
-    list.push({ role: ROLES[i], god: names[i], key: keys[i], j, t });
+    list.push({ role: ROLES[i], god: names[i], key: keys[i], j });
   }
   // 总断：三宫进守大势（0 全守 … 3 全进）
   const leans = keys.map((key) => godLean(key));
   const jin = Math.max(0, Math.min(3, leans.filter((l) => l && l.lean === 'jin').length));
   const zong = ZONG_BY_JIN[jin] || ZONG_BY_JIN[0];
-  // 实操三条：各宫在这一科的「宜」项（取分号前第一句），逐条可照做
-  const steps = list.map((tt) => {
+  // 三条实操：每一传「段·宫 + 该段判断 + 这一宫在此科的宜项」，逐条可照做；
+  // 判断按起/中/末三位而异，三传同宫时也不会变成纯重复的三条。
+  const seen = new Set();
+  const steps = [];
+  list.forEach((tt) => {
     const r = (ASK_TABLE[k.k] || {})[tt.key];
     const yi = r && r.yi ? String(r.yi).split(/[；;]/)[0].trim() : '';
-    return yi ? (tt.role + '·' + tt.god + '：' + yi) : '';
-  }).filter(Boolean);
-  const timing = (DEEP_TIME[k.k] || {})[keys[2]] || '';
-  return { kind: k.k, kindName: k.n, zong, list, steps, timing };
+    if (!yi) return;
+    const s = tt.role + '·' + tt.god + '：' + tt.j + '，' + yi;
+    if (seen.has(s)) return;
+    seen.add(s);
+    steps.push(s);
+  });
+  return { kind: k.k, kindName: k.n, zong, list, steps };
 }
 
 export default {

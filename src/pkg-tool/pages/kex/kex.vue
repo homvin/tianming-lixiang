@@ -173,11 +173,10 @@
       </view>
 
       <!-- ④-1.6 拆开看：三传在这一科下的逐宫因果（2026-11-13 主人对照外部回答定：
-           外部答案清楚的原因是「起传管开局、中传管过程、终传管收尾」逐宫拆着讲，
-           末尾给实操与应期；这套骨架进了数据层 liuren-deep.js，不接 AI。 -->
+           严格照截图：开头一句总断、每段一句判断、末尾三条实操，不夹长叙事、不塞应期；
+           这套骨架进了数据层 liuren-deep.js，不接 AI。 -->
       <view v-if="deepRead" class="card dkcard">
         <text class="ct">拆 开 看 · 三 传 在 「{{ deepRead.kindName }}」</text>
-        <text class="csub">三传一路落来，在这一科里各管一段：起传看开局、中传看过程、终传看收尾。逐宫拆开——</text>
         <text class="dk-zong">总 断 · {{ deepRead.zong }}</text>
         <view v-for="(d, i) in deepRead.list" :key="i" class="dkrow">
           <view class="dk-hd">
@@ -185,13 +184,11 @@
             <text class="dk-god">{{ d.god }}</text>
           </view>
           <text class="dk-j">判 断 · {{ d.j }}</text>
-          <text class="dk-text">{{ d.t }}</text>
         </view>
         <view class="dk-steps">
           <text class="dk-st">实 操 · 就 三 条</text>
           <text v-for="(s, i) in deepRead.steps" :key="i" class="dk-step">{{ i + 1 }}. {{ s }}</text>
         </view>
-        <text v-if="deepRead.timing" class="dk-time">应期：{{ deepRead.timing }}</text>
       </view>
 
       <!-- ④-1.8 先自断、再对课（训练闭环：先自己判一次，再对照六宫本义） -->
@@ -397,7 +394,7 @@ export default {
     triRead() {
       return keTriAnswer(this.cur, this.kind);
     },
-    /** 拆开看：选了科才有——三传在这一科下的逐宫因果 + 实操三条 + 应期（2026-11-13） */
+    /** 拆开看：选了科才有——三传逐宫判断一条 + 末尾三条实操（2026-11-14 严格照截图） */
     deepRead() {
       return keDeepAnswer(this.cur, this.kind);
     },
@@ -679,12 +676,10 @@ export default {
 .dk-role { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #a4561c; border-radius: 6rpx; padding: 2rpx 10rpx; margin-right: 12rpx; }
 .dk-god { font-size: 25rpx; font-weight: 600; color: #8a4a26; }
 .dk-zong { display: block; font-size: 25rpx; font-weight: 700; color: #1f1a14; line-height: 1.85; padding: 8rpx 14rpx; margin: 6rpx 0 10rpx; background: #f0e3c4; border-radius: 10rpx; border-left: 6rpx solid #a4561c; }
-.dk-j { display: block; font-size: 22rpx; font-weight: 600; color: #a4561c; line-height: 1.7; margin-bottom: 2rpx; }
-.dk-text { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.85; }
+.dk-j { display: block; font-size: 22rpx; font-weight: 600; color: #a4561c; line-height: 1.7; margin-bottom: 4rpx; }
 .dk-steps { margin-top: 14rpx; padding: 12rpx 14rpx; background: #f6f1e2; border-radius: 10rpx; }
 .dk-st { display: block; font-size: 20rpx; color: #8a4a26; font-weight: 600; letter-spacing: 1rpx; }
 .dk-step { display: block; font-size: 22rpx; color: #5c4a26; line-height: 1.85; margin-top: 6rpx; }
-.dk-time { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.8; margin-top: 12rpx; }
 
 /* 掌诀卡副注（2026-11-13 挪位后补：图下一行小字，说清怎么看） */
 .palm-sub { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; text-align: center; }
