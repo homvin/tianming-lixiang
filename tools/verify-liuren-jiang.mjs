@@ -15,6 +15,8 @@
  *
  * 【2026-11-15 v3.1】解读层翻面：duan/bai/yi 不再取 JS_GODS，改取 JS_FENLEI；
  * 新增第二层对象位、headline、dirNote / qiNote。起课算法五项一字未动。
+ * 【2026-11-15 v4】第二层改「换太极点 → 六亲整盘重贴」：用神类别与断法表恒由主科定，
+ * selfPalace 绝不覆写。转太极亦属解读层，两转 / 取余 / 四层起点仍一字未动。
  *
  * ⚠️ 断言按整串／整值匹配，改文案或改算法要先同步这里，**别调松阈值**。
  * ⚠️ 本脚本不依赖测试期开关 test-open.js，开关开或关都应该全绿。
@@ -284,30 +286,60 @@ A(allAns.every((a) => a.dirNote === JS_DIR_NOTE[std.selfPalace] && a.dirNote && 
   '方向常驻段恒由自身宫派生，与配表方位互不赋值');
 A(allAns.every((a) => a.qiNote && a.qiNote !== a.fang && a.fang === JS_GODS[a.yongPalace].pos),
   '应期常驻段非空、fang 恒等于用神临宫的配表方位');
-/* 第二层「问的是谁」：只换名牌、不换读法，任一组合不得断链 */
+/* 第二层「问的是谁」v4：换的是看盘的原点，不是用神；断法表恒由主科定 */
 const OBJ = (JS_OBJECTS || []).filter((o) => o.qin);
 A(OBJ.length === 5 && OBJ.every((o) => o.qin !== 'xiongdi'),
   '对象位只留五个 100% 必现位，不含同辈位');
+const QIN_KEYS = KEYS.filter((k) => JS_YONGSHEN[k].type === 'qin');
+const NON_QIN = KEYS.filter((k) => JS_YONGSHEN[k].type !== 'qin');
+const REAL_OBJ = OBJ.filter((o) => o.qin !== 'zishen');
+A(QIN_KEYS.length + NON_QIN.length === KEYS.length && QIN_KEYS.length > 0,
+  '六亲类 / 非六亲类主科由用神类型派生（不写死科目数量）');
 let objBad = 0;
 let objTotal = 0;
+let movedCnt = 0;
 for (let d = 1; d <= 6; d++) {
   for (let h = 0; h < 12; h++) {
     const k = qiKeJiangByDay(d, h);
     KEYS.forEach((kk) => OBJ.forEach((o) => {
       objTotal++;
       const a = keAnswerJiang(k, kk, o.k);
+      const ys = JS_YONGSHEN[kk];
+      const wantRotate = ys.type === 'qin' && o.qin !== 'zishen';
       if (!a || !(a.yongPalace >= 0 && a.yongPalace < 6) || a.kind !== kk
-        || a.objectKey !== o.k || a.yongshen.key !== o.qin) objBad++;
+        || a.objectKey !== o.k || a.yongshen.key !== ys.key
+        || a.yongshen.type !== ys.type || a.rotated !== wantRotate
+        || (wantRotate && !(a.taijiPalace >= 0))
+        || (!wantRotate && a.taijiPalace !== -1)
+        || a.duan !== JS_FENLEI[kk][JS_GODS[a.yongPalace].k].duan) objBad++;
+      if (a && wantRotate && a.yongPalace !== a.yongPalaceBefore) movedCnt++;
     }));
   }
 }
-A(objBad === 0, '主科 × 对象位 × 72 盘穷举全部能换牌且读法仍由主科定',
+A(objBad === 0, '主科 × 对象位 × 72 盘穷举：用神与断法恒由主科定，只有六亲类真换原点',
   objTotal + ' 组 / 不符 ' + objBad);
-const rot = jiangRotate(std, 1);
-A(rot && rot.rotated === true && rot.selfPalace === 1 && rot.pan[1].qin === 'zishen'
-  && rot.pan[1].zhi === std.pan[1].zhi,
-  '换个角度看（转太极）：数据结构留得出这步，六亲可整盘重贴');
-A(KEX.indexOf('jiangRotate') < 0, '本期不接转太极页面（不加功能，只留数据口）');
+A(movedCnt === QIN_KEYS.length * REAL_OBJ.length * 72,
+  '六亲类 × 真对象位 × 72 盘：用神落宫全部移动（转太极真生效）',
+  movedCnt + ' / ' + (QIN_KEYS.length * REAL_OBJ.length * 72));
+A(KEYS.every((kk) => JS_FENLEI[kk] && Object.keys(JS_FENLEI[kk]).length === 6),
+  '断法表仍按主科取，未因换原点另起一套');
+/* 转太极：三个原点分开，四层只动六亲 */
+const rot = jiangRotate(std, 1, '帮你的人');
+A(rot && rot.rotated === true && rot.selfPalace === std.selfPalace
+  && rot.dayPalace === std.dayPalace
+  && rot.taijiPalace === 1 && rot.taijiName === '帮你的人'
+  && rot.pan[1].qin === 'zishen' && rot.pan[1].zhi === std.pan[1].zhi
+  && [0, 1, 2, 3, 4, 5].every((i) => rot.pan[i].zhi === std.pan[i].zhi
+    && rot.pan[i].wx === std.pan[i].wx && rot.pan[i].shen === std.pan[i].shen
+    && rot.pan[i].star === std.pan[i].star && rot.pan[i].step === std.pan[i].step),
+  '转太极：selfPalace / dayPalace 原值带回，新增 taijiPalace，四层其余字段逐格不动');
+A(JSL.indexOf('jiangRotate(ke, t, obj.n)') >= 0
+  && (JSL.match(/jiangRotate\(/g) || []).length === 2,
+  '转太极已接进解读层，且只在断课函数里调用一次（不再只是留个数据口）');
+A(KEX.indexOf('jiangRotate') < 0,
+  '起课页不直接调转太极（只由解读层内聚，页面拿答案字段展示）');
+A(JSL.indexOf('fromObject') < 0 && JSL.indexOf("ys = obj") < 0,
+  '对象位覆盖用神的旧分支已整块摘掉（源码级）');
 
 /* ==================== [四] 两套不并存 / 合规 / 分端 ==================== */
 head('四] 两套不并存 / 合规 / 分端');

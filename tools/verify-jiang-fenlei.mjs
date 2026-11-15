@@ -7,7 +7,7 @@
  * 九组防线：
  *   [一] 清单与表结构：逐 key 对齐定稿、格数派生、72 句两两不等、无同辈位
  *   [二] 864 组穷举：主科 × 12 时辰 × 6 日落之宫，一律非 null、盘面恰好两行高亮
- *   [三] 对象层穷举：第二层换牌 × 主科 × 72 盘，读法仍由主科定
+ *   [三] 对象层穷举：第二层换原点重贴 × 主科 × 72 盘，用神与断法恒由主科定
  *   [四] 14 入口必现率：12 主科 + 方向 + 应期，72/72 全落地
  *   [五] 方位两套：dirNote 恒由自身宫、fang 恒由用神临宫，互不赋值
  *   [六] 起课算法未动：432 盘与课体哈希与改造前逐位一致；天空不下量级
@@ -141,8 +141,8 @@ A(highlightBad === 0, '盘面恰好高亮自身一行、用神一行', '不符 '
 A(fieldBad === 0, '主答案三段逐格取自该科专属断法，且无 rhythm', '不符 ' + fieldBad);
 A(headlineBad === 0, '每组都有一句收束判断，且结论句不含自身宫名', '不符 ' + headlineBad);
 
-/* ==================== [三] 对象层穷举 ==================== */
-head('三] 第二层「问的是谁」穷举');
+/* ==================== [三] 对象层穷举（v4：换原点，不换用神） ==================== */
+head('三] 第二层「问的是谁」穷举 · 转太极重贴');
 
 let objTotal = 0;
 let objBad = 0;
@@ -152,16 +152,18 @@ for (let d = 1; d <= 6; d++) {
     KEYS.forEach((kk) => OBJ.forEach((o) => {
       objTotal++;
       const a = keAnswerJiang(k, kk, o.k);
-      const yp = jiangYongPalace(k, { type: 'qin', key: o.qin });
-      if (!a || a.kind !== kk || a.objectKey !== o.k || a.yongshen.key !== o.qin
-        || a.yongPalace !== yp || !(yp >= 0)
-        || a.duan !== JS_FENLEI[kk][GOD_KEYS[a.yongPalace]].duan) objBad++;
+      const ys = JS_YONGSHEN[kk];
+      const wantRotate = ys.type === 'qin' && o.qin !== 'zishen';
+      if (!a || a.kind !== kk || a.objectKey !== o.k || a.yongshen.key !== ys.key
+        || a.rotated !== wantRotate || !(a.yongPalace >= 0)
+        || a.duan !== JS_FENLEI[kk][GOD_KEYS[a.yongPalace]].duan
+        || a.dirNote !== JS_DIR_NOTE[k.selfPalace]) objBad++;
     }));
   }
 }
 A(objTotal === KEYS.length * 12 * GOD_KEYS.length * OBJ.length,
   '对象层组数由清单 × 时辰 × 日落之宫 × 对象位派生', String(objTotal));
-A(objBad === 0, '换牌后仍由本科断法出话，且用神定位与独立函数逐位一致', '不符 ' + objBad);
+A(objBad === 0, '换原点后仍由本科断法出话，用神类别与自身坐标都不动', '不符 ' + objBad);
 
 /* ==================== [四] 14 入口必现率 ==================== */
 head('四] 12 主科 + 2 常驻段 · 72 盘必现率');

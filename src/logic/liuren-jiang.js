@@ -17,10 +17,16 @@
 // 末宫（selfPalace）只是坐标原点，**绝不是答案**。
 //
 // 【v3.1 解读层改造 · 算法一行不动】
-// 主答案改由「分科 → 取用神（可由第二层对象位换牌）→ 该科专属分类断法读用神临宫
-// → 叠自身／五星／六神 → 收束成一句 headline」产出，见 keAnswerJiang。
+// 主答案由「分科 → 该科专属分类断法读用神临宫 → 叠自身／五星／六神
+// → 收束成一句 headline」产出，见 keAnswerJiang。
 // 旧 72 格固定读法已退出主链路（独立归档、只服务知识层），旧提醒层已整块摘掉。
 // 通用六宫义降为语料层，只在盘面座位与二级折叠出现，不进主答案的三段。
+//
+// 【v4 转太极 · 仍属解读层，算法骨架一字未动】
+// 第二层「问的是谁」不再换用神：用神类别与断法表恒由主科定，对象位只改看盘的原点
+// → 六亲整盘重贴 → 主科原来那张名牌在重贴盘重新落宫。三个原点永远分开：
+//   dayPalace = 头顶那层的起点；selfPalace = 用户本人；taijiPalace = 本问改盯的那一头。
+// selfPalace 绝不被覆写，dirNote / selfNote 一律读原盘。
 
 import {
   JS_GODS, JS_ZHI, JS_ZHI_WX, JS_SHENG, JS_GUAN, JS_SHEN_BY_ZHI,
@@ -213,13 +219,15 @@ export function jiangHelp(star, wx) {
 }
 
 /**
- * 断课（v3.1 解读层）：分科 → 取用神 → 按**该科专属断法**读用神临宫
- *   → 对照自身 / 五星 / 六神 → 收束成一句 headline → 落地动作 → 盘面只作证据。
- * ⚠️ 起课算法一字未动；本函数只管「盘排好之后怎么读」。
+ * 断课（v4 解读层）：分科 → 取用神（类别恒由主科定）→ 可换太极点重贴六亲
+ *   → 该科专属断法读用神临宫 → 对照自身 / 五星 / 六神 → 收束成一句 headline
+ *   → 落地动作 → 盘面只作证据。
+ * ⚠️ 起课算法一字未动；本函数只管「盘排好之后怎么读」，转太极亦属解读层。
  * ⚠️ 主答案来自 data/liuren-jiang-fenlei.js，绝不把 selfPalace 宫名或通用六宫义当结论。
  * ⚠️ fang 恒为用神临宫的配表方位；dirNote 恒由自身宫派生，两套并存、互不赋值。
- * ⚠️ 第二层只改「盯哪张名牌」，断法仍由主科决定：问的是哪一头，就换哪张牌。
- *    不接整盘重贴那一套，也无需新增一套断法表。
+ * ⚠️ 第二层改的是**看盘的原点**，不是用神：对象位在原盘定位 → 六亲整盘重贴 →
+ *    主科原来那张名牌在重贴盘重新落宫；用神类别与断法表一律不换。
+ *    selfPalace 是用户本人，dirNote / selfNote 都读原盘，绝不覆写。
  */
 export function keAnswerJiang(ke, kind, objectKey) {
   if (!ke || !ke.jiang || !ke.pan) return null;
@@ -228,24 +236,40 @@ export function keAnswerJiang(ke, kind, objectKey) {
   const f = JS_FENLEI[k.k];
   if (!f) return null;
   const meta = (JS_FENLEI_SRC || {})[k.k];
+  const ys = JS_YONGSHEN[k.k];               // 用神类别恒由主科定，第二层不覆盖
+  if (!ys) return null;
   const obj = objectKey
     ? ((JS_OBJECTS || []).filter((o) => o.k === objectKey && o.qin)[0] || null)
     : null;
-  const ys = obj
-    ? { type: 'qin', key: obj.qin, cn: obj.cn, fromObject: true }
-    : JS_YONGSHEN[k.k];
-  if (!ys) return null;
-  const p = jiangYongPalace(ke, ys);
+
+  // 原盘的用神落宫：只作对照基线，不进 UI，供复盘与防回归断言。
+  const yongPalaceBefore = jiangYongPalace(ke, ys);
+
+  // 换原点：只有六亲类主科且对象位不是「自己」时才生效。
+  // 「自己」位重贴后六亲与原盘逐格相同，是恒等变换，实现为不转。
+  const canRotate = ys.type === 'qin' && !!obj && obj.qin !== 'zishen';
+  const t = canRotate ? jiangYongPalace(ke, { type: 'qin', key: obj.qin }) : -1;
+  let work = ke;
+  if (canRotate && t >= 0) work = jiangRotate(ke, t, obj.n);
+
+  // 重贴盘里重新定位主科原来那张名牌；万一找不到就回落不转并给中性说明，绝不硬凑。
+  let p = jiangYongPalace(work, ys);
+  let fallbackNote = '';
+  if (p < 0 && work !== ke) {
+    work = ke;
+    p = jiangYongPalace(ke, ys);
+    fallbackNote = '这一头换了原点后没找到原来那张名牌，仍按本来的位置读。';
+  }
   if (p < 0) return null;
 
   const g = JS_GODS[p];
-  const cell = ke.pan[p];
+  const cell = work.pan[p];
   const c = f[g.k];
   if (!c) return null;
   // 五星帮压：以用神临宫的地支五行为承受方；天空不参与，不下定论。
   // 这是落地解释，不是原书原句；口径自 v1 起未改。
   const hp = jiangHelp(cell.star, cell.wx);
-  const selfG = JS_GODS[ke.selfPalace];
+  const selfG = JS_GODS[ke.selfPalace];      // 自身恒读原盘，不随太极点走
 
   const dirNote = JS_DIR_NOTE[ke.selfPalace] || '';
   const qiNote = hp.help === 'kong' ? JS_QI_KONG : (JS_QI_NOTE[p] || '');
@@ -256,12 +280,21 @@ export function keAnswerJiang(ke, kind, objectKey) {
   // 必须是一条明确倾向，不许「既好又不好」。五星那一层另在四步叠读里说明。
   const headline = lean + '——' + duanClean + '；'
     + hp.note.replace(/。$/, '') + '，' + firstYi + '。';
+  // 换了原点要明说：同一科这次为什么落在另一格。只在真转时出现。
+  const taijiNote = work.rotated
+    ? '这一课改从「' + work.taijiName + '」那头看，六亲已重贴；同一张牌落到了「' + godCn(g) + '」这一格。'
+    : fallbackNote;
 
   return {
     kind: k.k, kindName: k.n, kindSub: k.sub,
     yongshen: ys,
     objectKey: obj ? obj.k : '',
     objectName: obj ? obj.n : '',
+    rotated: !!work.rotated,
+    taijiPalace: work.rotated ? work.taijiPalace : -1,
+    taijiName: work.rotated ? work.taijiName : '',
+    taijiNote,
+    yongPalaceBefore,
     yongPalace: p,
     yongGod: godCn(g),
     duan: c.duan,
@@ -285,20 +318,28 @@ export function keAnswerJiang(ke, kind, objectKey) {
 }
 
 /**
- * 换个角度看（转太极）：把自身原点挪过去、六亲整盘重贴。
- * 本期 P0 不接页面，数据结构留得出这步即可。
+ * 换个角度看（转太极）：只重贴六亲，四层其余字段与两个原点一律不动。
+ * ⚠️ selfPalace 恒为用户本人，绝不覆写；dayPalace 是头顶那层的起点，也不动。
+ *    新原点另存 taijiPalace，供答案卡说明与复盘，不当盘面卡的自身坐标。
  */
-export function jiangRotate(ke, newSelfPalace) {
+export function jiangRotate(ke, newTaijiPalace, objectName) {
   if (!ke || !ke.pan) return null;
-  const p = ((Number(newSelfPalace) || 0) % N + N) % N;
-  const me = ke.pan[p].wx;
+  const p = ((Number(newTaijiPalace) || 0) % N + N) % N;
+  const me = ke.pan[p].wx;                 // 新「我」= 太极点那宫的地支五行
   const pan = {};
   for (let i = 0; i < N; i++) {
     pan[i] = Object.assign({}, ke.pan[i], {
       qin: i === p ? 'zishen' : qinOf(ke.pan[i].wx, me),
+      // zhi / wx / shen / star / step 一律不写，保持原值
     });
   }
-  return Object.assign({}, ke, { selfPalace: p, pan, rotated: true });
+  return Object.assign({}, ke, {
+    taijiPalace: p,
+    taijiName: objectName || '',
+    pan,
+    rotated: true,
+    // selfPalace 与 dayPalace 原值由 Object.assign 带回，绝不覆写
+  });
 }
 
 export default {

@@ -80,16 +80,18 @@
       </view>
       <text v-if="!member" class="vipnote">带「会」的那几科（{{ vipNames }}）是会员研习内容，其余不限。</text>
 
-      <!-- 第二层「问的是谁」（主人 2026-11-15 拍板一期上）：
-           只列一盘里 100% 必现的五个对象位，改的是「盯哪张名牌」，读法仍由主科定。
-           同辈位必现率不足，数据层留口但不进选择界面，免得重新引回断课断链。 -->
+      <!-- 第二层「问的是谁」（主人 2026-11-15 拍板一期上；18:48 追加 B 案转太极）：
+           只列一盘里 100% 必现的五个对象位。改的是**看盘的原点**，六亲整盘重贴，
+           主科原来那张名牌在重贴盘重新落宫；用神类别与断法表一律不换。
+           非六亲类主科换原点不会动任何一格，整块置灰；同辈位必现率不足，不进界面。 -->
       <text class="ct ct2">再 选 · 问 的 是 谁</text>
-      <view class="objs">
-        <view v-for="o in objects" :key="o.k" class="ob" :class="{ on: objectKey === o.k }" @tap="pickObject(o.k)">
+      <view class="objs" :class="{ off: !objectEnabled }">
+        <view v-for="o in objects" :key="o.k" class="ob" :class="{ on: objectKey === o.k, dis: !objectEnabled }" @tap="pickObject(o.k)">
           <text class="obn">{{ o.n }}</text>
         </view>
       </view>
-      <text class="obnote">不点就按这一科本来的那张牌读；点了，就改盯那一头，读法仍按上面选的方向。</text>
+      <text v-if="objectEnabled" class="obnote">不点就按这一科本来的那张牌读；点了，就改从那一头看，六亲按那一头重贴，读法仍按上面选的方向。</text>
+      <text v-else class="obnote off">这一科只看事，不用挑人；这一块先搁着。</text>
 
       <text v-if="!kind" class="kpre">没选方向也没关系，先看这一课；想看某科读法，先点上面「问的方向」再起课。</text>
       <text v-if="kind" class="kback" @tap="pickKind('')">不挑了，只看这一课</text>
@@ -141,7 +143,11 @@
           </view>
           <view class="pickrow pk-src">
             <text class="pk-l">按哪套读</text>
-            <text class="pk-v">{{ ans.fenleiShort }}<text v-if="ans.objectName"> · 改盯「{{ ans.objectName }}」那一头</text></text>
+            <text class="pk-v">{{ ans.fenleiShort }}<text v-if="ans.rotated && ans.objectName"> · 改从「{{ ans.objectName }}」那头看</text></text>
+          </view>
+          <!-- v4：只在真换了原点时出现，说明同一科这次为什么落在另一格 -->
+          <view v-if="ans.taijiNote" class="taijirow">
+            <text class="tj-l">换了原点</text><text class="tj-v">{{ ans.taijiNote }}</text>
           </view>
 
           <!-- ④ 四步叠读：顺序固定、带序号，不并列平铺、不堆形容词 -->
@@ -246,7 +252,7 @@
 <script>
 import { qiKeJiangByNum, qiKeJiangToday, jiangKinds, jiangObjects, keAnswerJiang } from '../../../logic/liuren-jiang.js';
 import {
-  JS_ZHI, JS_GODS, JS_QIN_CN, JS_SHEN_CN, JS_STAR_CN,
+  JS_ZHI, JS_GODS, JS_QIN_CN, JS_SHEN_CN, JS_STAR_CN, JS_YONGSHEN,
   JS_DIR_NOTE, JS_DIR_SRC, JS_QI_NO_KIND,
 } from '../../../data/liuren-jiang.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
@@ -350,7 +356,15 @@ export default {
       }
       return '报一个数，先除以 6 取余（整除作 6），以余数作第一转的日；再由那一宫起时辰，数到所选时辰。';
     },
-    /** 江氏断课：分科 + 对象位取用神 → 该科专属断法；未选方向则只给盘面，不把落宫当答案 */
+    /** 第二层只对六亲类主科开放：用神不是六亲时，换原点一格都不会动，故整块置灰。
+     *  v4 §6：七科只看事，不用挑人；「自己」位保留界面、实现为不转。 */
+    objectEnabled() {
+      const kk = (this.kinds || []).filter((x) => x.k === this.kind)[0] || null;
+      const ys = kk ? JS_YONGSHEN[kk.k] : null;
+      return !!ys && ys.type === 'qin';
+    },
+    /** 江氏断课：分科（用神类别恒由主科定）+ 可选换原点重贴 → 该科专属断法；
+     *  未选方向则只给盘面，不把落宫当答案 */
     ans() {
       return keAnswerJiang(this.cur, this.kind, this.objectKey);
     },
@@ -367,9 +381,9 @@ export default {
         : ('农历 ' + ke.dayNum + ' 日');
       let s = first + ' · ' + ke.zhi + '时 · 共两转（起始那格算第 1 下）。'
         + '日落之宫是头顶那层的起点，末宫只是你自己站的位置。';
-      if (this.objectKey) {
+      if (this.objectKey && this.objectEnabled) {
         const o = (this.objects || []).filter((x) => x.k === this.objectKey)[0];
-        if (o) s += ' 这一问另改盯「' + o.n + '」那一头。';
+        if (o) s += ' 这一问改从「' + o.n + '」那头看，六亲按那一头重贴。';
       }
       return s;
     },
@@ -492,6 +506,8 @@ export default {
      * 时再计次，绝不是当场免费换读法。点当前已选方向不算切换，不动。 */
     pickKind(k) {
       const kk = (this.kinds || []).filter((x) => x.k === (k || ''))[0] || null;
+      // v4：切到「只看事」的科目时顺手清掉对象位，免得界面留着一个点不动的选中态。
+      const objEnabled = !!(kk && JS_YONGSHEN[kk.k] && JS_YONGSHEN[kk.k].type === 'qin');
       // 会员研习科：未开通时先说明再引导，不在页内直接弹付费墙（起课页不打断取象）
       if (kk && kk.vip && !this.member) {
         uni.showModal({
@@ -506,17 +522,21 @@ export default {
       if (this.cur) {
         if ((k || '') === this.kind) return;
         this.kind = k || '';
+        if (!objEnabled) this.objectKey = '';
         this.cur = null;
         this.guide = kk ? kk.guide : this.guide;
         uni.showToast({ title: KE_REKIND_TOAST, icon: 'none', duration: 2200 });
         return;
       }
       this.kind = k || '';
+      if (!objEnabled) this.objectKey = '';
       this.guide = kk ? kk.guide : KE_GUIDE_XIAO;
     },
     /** 第二层「问的是谁」：与挑方向同一计费口径 —— 起完课再换对象 = 下一桩，
-     *  清掉当前课，重新点「起一课」才计次；点当前已选不算切换。 */
+     *  清掉当前课，重新点「起一课」才计次；点当前已选不算切换。
+     *  v4：换的是看盘的原点，不是用神；非六亲类主科整块置灰，点了也不动。 */
     pickObject(k) {
+      if (!this.objectEnabled) return;
       const kk = String(k || '');
       if (this.cur) {
         if (kk === this.objectKey) return;
@@ -671,6 +691,11 @@ export default {
 .obn { display: block; font-size: 21rpx; font-weight: 600; color: #8a744a; }
 .ob.on .obn { color: #a4561c; }
 .obnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 2rpx; }
+/* v4：非六亲类主科整块置灰，看得见但点不动；说明行也跟着淡一层 */
+.objs.off { opacity: 0.72; }
+.ob.dis { background: #f5f1e6; border-color: rgba(120, 100, 60, 0.12); }
+.ob.dis .obn { color: #b6a98c; }
+.obnote.off { color: #b6a98c; }
 .kback { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 4rpx; }
 .kpre { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 6rpx; }
 
@@ -718,6 +743,11 @@ export default {
 .pk-v { flex: 1; font-size: 24rpx; color: #5c4a26; line-height: 1.8; }
 .pk-src { margin-top: 8rpx; padding-bottom: 12rpx; border-bottom: 1rpx dashed #e0d0ad; }
 .pk-src .pk-v { font-size: 21rpx; color: #8a6f3c; }
+/* v4：只在真换了原点时出现的一行说明（同一科这次为什么落在另一格） */
+.taijirow { display: flex; align-items: flex-start; margin-top: 12rpx; padding: 12rpx 14rpx;
+  background: #fff8e8; border-left: 4rpx solid #d9b57c; border-radius: 8rpx; text-align: left; }
+.tj-l { flex: 0 0 132rpx; font-size: 20rpx; color: #a08a5c; padding-top: 3rpx; }
+.tj-v { flex: 1; font-size: 21rpx; color: #6b5630; line-height: 1.75; }
 
 /* 四步叠读：顺序固定、带序号，不并列平铺 */
 .steps { margin-top: 14rpx; text-align: left; }
