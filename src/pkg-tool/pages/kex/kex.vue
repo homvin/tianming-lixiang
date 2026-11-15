@@ -1,19 +1,21 @@
 <template>
-  <!-- 小六壬 · 起课（2026-10-01 建页；2026-10-02 加厚分科；同日二改：四段式重排）
-       【2026-10-02 主人定的版面，从上到下四段】
+  <!-- 小六壬 · 起课（2026-10-01 建页；2026-11-15 换江氏一脉）
+       【2026-11-15 江氏改造后的版面，从上到下三段】
          ① 当下时辰卡（原样不动）；
-         ② 六宫科普卷轴——与学本事的知识卡同一路数，随机一宫、各角度解释、分屏翻看；
-         ③ 测算卡——随手报三个数 + 挑问的方向（寻物/出行/…），点「起一课」；
-         ④ 结果区——三宫同参（初/中/末三宫逐宫解释，已合并原「三卦」速览去重）
-            + 落宫与分科读法融合卡（2026-10-02 主人：掌诀图与三步演算没用，删；
-            落宫与分科两卡各讲一遍套话，融成一张）。
-       【2026-10-29 主人：六宫科普卡挪去 书院—考选—六壬 门口，起课页不再放】
-         起课页从四段收成三段：时辰卡 → 测算卡 → 结果区；
+         ② 测算卡——报一个数（先除以六取余）或按今日农历日，选占事时辰，
+            再挑问的方向（十二科映射成该盯的那张名牌），点「起一课」；
+         ③ 结果区——掌诀图（占事两转、路线三点）→ 答案卡（用神临宫断课）
+            → 六宫四层盘面（座位／坐着的人／头顶那层／性质）→ 节奏提醒
+            → 出处与免责合并成一段 → 课历。
+       【2026-10-29 主人：六宫科普卡挪去 书院—考选—六壬 门口，起课页不放】
          科普卡本体见 components/liuren-gongcard（挂在 pkg-school/pages/exam 的六壬 tab）。
        【次数】一天免费测 2 次（ke-quota.js），多了以官声换；进页不起课也不计次。
             一课只答一个方向（2026-10-02 主人定）：起完课再换方向 = 下一桩，
             重新起课时才计次。
-       【口径】只讲节奏与分寸，不判结果、不承诺成败；报数起课如实标注民间通行用法。
+       【口径 · 江氏】占事只两转：日起一转、时辰一转。末宫是「自身」这个坐标原点，
+            不是答案；主答案先取该盯的那张名牌，看它落在哪一宫，再对照自身与头顶那层。
+            三宫同参（三传叙事）与三起法已随两转下线，勿凑三卡、勿接旧引擎。
+            只讲节奏与分寸，不判结果、不承诺成败；出处如实写江氏一脉，不假托古籍。
        分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。
        ⚠️ 2026-10-04 阿达：整块用 template 条件编译切掉，不只是 v-if="show"。
           v-if 只挡渲染，「报数起课」等字面量照样躺在 kex.wxml 里，拆包看得见。 -->
@@ -38,10 +40,10 @@
       <text class="qb-s">官声 {{ credit }}</text>
     </view>
 
-    <!-- ② 测算卡：起法（报三数/报一数/按时辰）+ 挑方向 + 起一课（次数用完且官声不够时，换成说明卡） -->
+    <!-- ② 测算卡：江氏占事两转（日起一转、时辰一转）+ 挑方向 + 起一课 -->
     <view v-if="!blocked" class="card">
       <text class="ct">测 一 桩</text>
-      <text class="csub">先点下面「问的方向」选好要问哪类事，再起一课——结果直接给你这一科的读法，一步到位。</text>
+      <text class="csub">先点下面「问的方向」选好要问哪类事，再起一课——结果先取该盯的那张名牌，再看它落在哪一宫，一步到位。</text>
 
       <text class="ct ct2">起 法</text>
       <view class="modes">
@@ -51,17 +53,14 @@
       </view>
       <text class="mnote">{{ modeNote }}</text>
 
-      <!-- 报三数 / 报一数 -->
-      <view v-if="mode !== 'shi'" class="inputs">
-        <input class="in" type="number" v-model="n1" :placeholder="mode === 'one' ? '数' : '一'" />
-        <block v-if="mode === 'nums'">
-          <input class="in" type="number" v-model="n2" placeholder="二" />
-          <input class="in" type="number" v-model="n3" placeholder="三" />
-        </block>
+      <!-- 报一个数：先除以 6 取余，作为第一转的日 -->
+      <view v-if="mode === 'num'" class="inputs">
+        <input class="in" type="number" v-model="n1" placeholder="报一个数" />
       </view>
 
-      <!-- 按时辰：选十二时辰（正统起法，农历月日取今日） -->
-      <view v-else class="zhis">
+      <!-- 时辰：两转里第二转都要用，两种起法都可选（默认当下时辰） -->
+      <text class="ct ct2">占 事 时 辰</text>
+      <view class="zhis">
         <view v-for="(z, i) in zhiList" :key="z" class="zh" :class="{ on: hourIdx === i }" @tap="pickZhi(i)">
           <text class="zhn">{{ z }}</text>
         </view>
@@ -100,12 +99,11 @@
         <text class="palm-sub">六宫在三拃六节上，顺时针数；亮起的就是这一课走过的路。</text>
       </view>
 
-      <!-- ④-A 答案卡：只讲这一问这件事（提到第一屏——2026-10-31 主人对照外部答案后重排：
-           原先答案埋在第 4 张卡后面，前头还隔着三宫同参/掌诀图/自断三张，读不出重点） -->
+      <!-- ④-A 答案卡：江氏断课——先取该盯的那张名牌，看它落在哪一宫，再对照自身与头顶那层 -->
       <view class="card godcard">
-        <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 课') : ('这 一 课 · 落 在 ' + cur.name) }}</text>
+        <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 问') : '这 一 课 · 先 看 盘 面' }}</text>
 
-        <!-- 推算来路：一步一格，看得懂这一宫是怎么数出来的 -->
+        <!-- 推算来路：两转，一步一格 -->
         <view v-if="derive.length" class="dv">
           <text class="dv-l">怎么落的</text>
           <view class="dv-r">
@@ -114,71 +112,65 @@
           </view>
         </view>
 
-        <view class="grow">
-          <image v-if="godImg(cur.name)" class="gimg" :src="godImg(cur.name)" mode="aspectFit" />
-          <text class="gname">{{ cur.name }}</text>
-        </view>
-        <text class="gmeta">{{ cur.god.wx }}行 · {{ cur.god.pos }} · {{ cur.god.jiang }} · 意象「{{ cur.god.xiang }}」</text>
-        <view v-if="triRead.brief" class="arow abriefrow">
-          <text class="arl">三宫走势</text>
-          <text class="arv">{{ triRead.brief }}</text>
-        </view>
-
         <view v-if="ans" class="ansbody">
+          <view class="arow"><text class="arl">该盯哪张</text><text class="arv">{{ ans.yongshen.cn }}</text></view>
           <view class="arow"><text class="arl">这一句</text><text class="arv">{{ ans.duan }}</text></view>
           <view class="arow"><text class="arl">展开说</text><text class="arv">{{ ans.bai }}</text></view>
+          <view class="arow"><text class="arl">你自己</text><text class="arv">{{ ans.selfNote }}</text></view>
+          <view class="arow"><text class="arl">头顶那层</text><text class="arv">{{ ans.starNote }}</text></view>
+          <view class="arow"><text class="arl">事情性质</text><text class="arv">{{ ans.shenNote }}</text></view>
           <view class="arow ado"><text class="arl">怎么做</text>
             <view class="arv-col"><text v-for="(s, i) in doSteps" :key="i" class="arv">{{ s }}</text></view>
           </view>
           <view class="arow"><text class="arl">留意方位</text><text class="arv">{{ ans.fang }}</text></view>
         </view>
         <block v-else>
-          <view class="arow"><text class="arl">这一句</text><text class="arv">{{ cur.god.duan }}</text></view>
-          <view class="arow"><text class="arl">展开说</text><text class="arv">{{ cur.god.bai }}</text></view>
-          <view class="arow ado"><text class="arl">怎么做</text>
-            <view class="arv-col"><text v-for="(s, i) in doSteps" :key="i" class="arv">{{ s }}</text></view>
-          </view>
-          <text class="gnum">应数 {{ cur.god.nums.join(' / ') }}</text>
-          <!-- 版本分歧：本门取哪一系、他家怎么说，如实摆出来，不藏 -->
-          <text v-if="cur.god.alt" class="galt">{{ cur.god.alt }}</text>
-          <text v-if="!kind" class="gtip">想看具体某科的读法？下次先点「问的方向」选好再起课，结果直接给你那科的读法。</text>
+          <view class="arow"><text class="arl">这一课</text><text class="arv">六宫盘面在下面，落处只是这一课站的位置，不是答案。</text></view>
+          <text v-if="!kind" class="gtip">想看某一问怎么读？下次先点「问的方向」选好再起课，结果会先替你找出该盯的那张名牌。</text>
         </block>
       </view>
 
-      <!-- ④-1 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原「三卦」速览去重；
-           深读区其余三块——拆开看·三传 / 先自断再对课 / 十二科全局——已按主人 2026-11-14 指示摘掉，此块保留 -->
+      <!-- ④-1 江氏三盘盘面：六宫 × 地支/六亲/六神/五星。
+           三宫同参（初/中/末三传叙事）已随两转下线——原书不按三段叙事断，勿凑三卡。 -->
       <view class="card">
-        <text class="ct">三 宫 同 参</text>
-        <text class="csub">三个数各落一宫：初宫起、中宫承、末宫收，是这一课一路走来的三处气象。逐宫读来——</text>
-        <view v-for="(t, i) in triRead.list" :key="i" class="trp">
-          <view class="trp-hd">
-            <text class="trp-role">{{ t.role }}</text>
-            <text class="trp-god">{{ t.n }} · {{ t.xiang }}</text>
-          </view>
-          <text class="trp-duan">{{ t.duan }}</text>
-          <block v-if="t.ans">
-            <text class="trp-ak">{{ t.ans.duan }}</text>
-          </block>
+        <text class="ct">六 宫 · 四 层 盘 面</text>
+        <text class="csub">座位是六宫（不动），坐着的人随这一课的地支来，头顶那层从日落之宫顺排。逐格看下来——</text>
+        <view class="pan-hd">
+          <text class="ph">座 位</text><text class="ph">坐 着 的 人</text>
+          <text class="ph">头 顶 那 层</text><text class="ph">性 质</text>
         </view>
-        <text v-if="triRead.summary" class="trp-sum">{{ triRead.summary }}</text>
-        <view v-if="triRead.watch" class="trp-watch">
-          <text class="trp-watch-t">读这课 · 最要留意的一处</text>
-          <text class="trp-watch-v">{{ triRead.watch }}</text>
+        <view v-for="(r, i) in panRows" :key="i" class="pan-row" :class="{ pself: r.self, pyong: r.yong }">
+          <view class="prow-l">
+            <text class="pg">{{ r.god }}</text>
+            <text v-if="r.self" class="ptag">你自己站这儿</text>
+            <text v-else-if="r.yong" class="ptag">该盯的在这</text>
+          </view>
+          <view class="prow-r">
+            <text class="pc">{{ r.qin }}</text>
+            <text class="pc">{{ r.star }}</text>
+            <text class="pc">{{ r.shen }}</text>
+          </view>
+        </view>
+        <view class="pan-fold" @tap="panFold = !panFold">
+          <text class="pf-t">{{ panFold ? '收起那一层说法' : '看看地支与三层名字' }}</text>
+        </view>
+        <view v-if="panFold" class="pan-extra">
+          <view v-for="(r, i) in panRows" :key="'e' + i" class="pe-row">
+            <text class="pe-g">{{ r.god }}</text>
+            <text class="pe-v">地支 {{ r.zhi }} · 六亲「{{ r.qin }}」 · 六神「{{ r.shenCn }}」 · 五星「{{ r.starCn }}」</text>
+          </view>
         </view>
       </view>
 
-      <!-- 深读区已于 2026-11-14 移除（对照外部回答，算法读词不准；原含三宫逐宫串读 / 拆开看·三传 / 先自断再对课 / 十二科全局 四块） -->
-      <!-- 已移除：三宫同参串读（原 ④-1） -->
+      <!-- 节奏提醒层：旧 72 格降级，显式标注是本产品整理的建议，不是原书断语 -->
+      <view v-if="ans && ans.rhythm" class="card rhythm">
+        <text class="ct">节 奏 提 醒</text>
+        <text class="rh-tag">{{ ans.rhythm.tag }}</text>
+        <text class="rh-d">{{ ans.rhythm.duan }}</text>
+        <text class="rh-b">{{ ans.rhythm.bai }}</text>
+      </view>
 
-      <!-- 已移除：拆开看·三传（原 ④-1.6） -->
-
-      <!-- 已移除：先自断再对课（原 ④-1.8） -->
-
-      <!-- 已移除：十二科全局（原 ④-3） -->
-      <!-- /深读折叠区 已移除 -->
-
-      <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好；
-           原先卡内两段 + 末尾两段共四段，说的都是同一件事） -->
+      <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好） -->
       <text class="disc">{{ cur.src }}{{ cur.disclaimer }}</text>
       <text class="reg" @tap="again">再 测 一 桩</text>
     </block>
@@ -215,8 +207,8 @@
 </template>
 
 <script>
-import { qiKeByNums, qiKeByOne, qiKeTodayByShichen, askKinds, keAnswer, godLean, keTriAnswer } from '../../../logic/liuren.js';
-import { LIU_GODS, SHI_CHEN } from '../../../data/liuren-xiao.js';
+import { qiKeJiangByNum, qiKeJiangToday, jiangKinds, keAnswerJiang } from '../../../logic/liuren-jiang.js';
+import { JS_ZHI, JS_GODS, JS_QIN_CN, JS_SHEN_CN, JS_STAR_CN } from '../../../data/liuren-jiang.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
 import { courseLng } from '../../../store/course.js';
@@ -247,20 +239,20 @@ export default {
   data() {
     return {
       show,
-      cur: null,  // 当前这一课（报三数起出的）
-      /* 起法三选（2026-10-29）：nums 报三数 / one 报一数 / shi 按时辰（正统月日时三盘） */
-      mode: 'nums',
+      cur: null,  // 当前这一课（江氏占事两转起出）
+      /* 江氏占事两转：日起一转、时辰一转。起法只分「报一个数」与「按今日农历日」。 */
+      mode: 'num',
       modes: [
-        { k: 'nums', n: '报三数' },
-        { k: 'one', n: '报一数' },
-        { k: 'shi', n: '按时辰' },
+        { k: 'num', n: '报一个数' },
+        { k: 'shi', n: '按今日' },
       ],
-      zhiList: SHI_CHEN,
+      zhiList: JS_ZHI,
       hourIdx: 0,
+      panFold: false,  // 术语进二级折叠（主人：主文案比喻打头、零术语）
       /* 会员态快照（2026-10-29）：H5 端据此拦 vip 科与全局对照；MP 端 isMember 恒 true */
       member: true,
-      kinds: askKinds(),  // 十二科清单（模板只能读 data，import 的裸函数模板够不着）
-      kind: '',   // 当前选的方向；空 = 不挑，只看本课断辞
+      kinds: jiangKinds(),  // 十二科清单（模板只能读 data，import 的裸函数模板够不着）
+      kind: '',   // 当前选的方向；空 = 不挑，只看盘面
       // 课历：起过的课留痕（仅展示用，写入在 qiByNum 成功后）
       keList: [],
       keShowAll: false,
@@ -269,7 +261,7 @@ export default {
       tstStr: '--:--',
       clockStr: '--:--',
       dateStr: '',
-      n1: '', n2: '', n3: '',
+      n1: '',
       guide: KE_GUIDE_XIAO,
       // 掌上版兜底卡 + 报数脚注（兜底卡 MP 端真会渲染，故走中性词）
       keXiaoLabel: KE_LABEL_XIAO,
@@ -286,53 +278,62 @@ export default {
   },
   computed: {
     /**
-     * 推算来路：把 steps 转成「月 / 日 / 时」或「一数 / 二数 / 三数」这样的一步一格，
-     * 让人看得懂这一宫是怎么数出来的（外部那份答案之所以清楚，第一步就是推算过程可查）。
+     * 推算来路：把两转演算摊成一步一格，让人看得懂这一宫是怎么数出来的
+     * （外部那份答案之所以清楚，第一步就是推算过程可查）。
+     * 江氏占事只有两转：日（或报数取余）一转、时辰一转，不再有月／日／时三盘。
      */
     derive() {
       const ke = this.cur || {};
       const st = ke.steps || [];
-      let tags = [];
-      if (ke.mode === 'lunar') {
-        // 正统月日时三盘：把「几月 / 几日 / 什么时辰」摆出来，人才知道这一宫是怎么落出来的
-        tags = [Number(ke.month) + '月', Number(ke.day) + '日', (ke.zhi || '') + '时'];
-      } else if (ke.oneNum) {
-        tags = ['第 1 遍 ' + ke.nums[0], '第 2 遍 ' + ke.nums[0]];
-      } else {
-        tags = (ke.nums || []).map((n, i) => ('第 ' + (i + 1) + ' 数 ' + n));
-      }
+      // 江氏占事只有两转：日（或报数取余）一转、时辰一转。
+      const tags = [
+        ke.mode === 'number' ? ('报数 ' + ke.rawNum + ' 取余 ' + ke.dayNum) : ('农历 ' + ke.dayNum + ' 日'),
+        (ke.zhi || '') + '时',
+      ];
       return st.map((s, i) => ({ tag: tags[i] || ('第 ' + (i + 1) + ' 步'), v: s.to }));
     },
     /**
      * 「怎么做」拆成一条条可照做的条目（按分号断句）。
-     * 外部那份答案清楚的重要原因之一：收口给的是几条行动，不是一串含糊的话。
+     * 答案清楚的重要原因之一：收口给的是几条行动，不是一串含糊的话。
      */
     doSteps() {
-      const src = this.ans ? this.ans.yi : ((this.cur && this.cur.god) ? this.cur.god.yi : '');
+      const src = this.ans ? this.ans.yi : '';
       const parts = String(src || '').split(/[；;]/).map((s) => s.trim()).filter(Boolean);
       return parts.length ? parts : (src ? [String(src).trim()] : []);
     },
-    /** 起法说明：三法各一句话，说清「正统」与「变通」，不含糊 */
+    /** 起法说明：江氏占事两转，两法只差第一转的「日」从哪来 */
     modeNote() {
-      if (this.mode === 'one') {
-        return '民间变通取法：只报一个数，顺数两遍落宫。非月日时三盘，只作随手取象。';
-      }
       if (this.mode === 'shi') {
-        return '正统起法：农历月日起今日，时辰由你自选——自大安起正月，顺数到月、到日、到时辰，三步落一宫。';
+        return '占事以今日农历日为第一转，自大安数到这一日；再由那一宫起时辰，数到所选时辰。两转落定，末宫只是站的位置。';
       }
-      return '民间变通取法：随手上报三个数，各顺数一遍落宫。非月日时三盘，只作随手取象。';
+      return '报一个数，先除以 6 取余（整除作 6），以余数作第一转的日；再由那一宫起时辰，数到所选时辰。';
     },
-    /* 已移除：十二科全局对照 overview（2026-11-14 深读区整体摘掉） */
-    /* 已移除：自断 lean（2026-11-14 深读区整体摘掉） */
-    /** 分科读法：选了方向且这一格有料才出；否则结果区只显示本课断辞 */
+    /** 江氏断课：经用神出话；未选方向则只给盘面，不把落宫当答案 */
     ans() {
-      return keAnswer(this.cur, this.kind);
+      return keAnswerJiang(this.cur, this.kind);
     },
-    /** 三宫同参：初/中/末三宫各读一段（2026-10-31 合并原三卦速览，去重；三处合起来看） */
-    triRead() {
-      return keTriAnswer(this.cur, this.kind);
+    /** 六宫四层盘面：主行全是替换词（零术语），术语在二级折叠里才出现 */
+    panRows() {
+      const ke = this.cur;
+      if (!ke || !ke.pan) return [];
+      const yp = this.ans ? this.ans.yongPalace : -1;
+      return JS_GODS.map((g, i) => {
+        const c = ke.pan[i] || {};
+        return {
+          god: g.n,
+          zhi: c.zhi || '',
+          qin: JS_QIN_CN[c.qin] || '',
+          qinKey: c.qin || '',
+          shen: JS_SHEN_CN[c.shen] || '',
+          shenCn: JS_SHEN_CN[c.shen] || '',
+          star: JS_STAR_CN[c.star] || '',
+          starCn: JS_STAR_CN[c.star] || '',
+          self: i === ke.selfPalace,
+          yong: i === yp,
+        };
+      });
     },
-    /* 已移除：拆开看 deepRead（2026-11-14 深读区整体摘掉） */
+    /* 已移除：三宫同参板块（江氏两转无三传叙事，2026-11-15 下线） */
     /** 课历展示：默认前 6 条，点「展开全部」看更多 */
     displayKe() {
       return this.keShowAll ? this.keList : this.keList.slice(0, 6);
@@ -409,7 +410,7 @@ export default {
       this.dateStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
     },
     /** 挑方向。
-     * 【2026-10-02 主人定的计费口径】一课只答一个方向：选方向、报三数、起一课，
+     * 【2026-10-02 主人定的计费口径】一课只答一个方向：选方向、报一个数、起一课，
      * 这是一桩。起完课再点别的方向 = 要问下一桩——清掉当前课，重新点「起一课」
      * 时再计次，绝不是当场免费换读法。点当前已选方向不算切换，不动。 */
     pickKind(k) {
@@ -454,10 +455,8 @@ export default {
         id: Date.now() + '_' + Math.floor(Math.random() * 1000),
         ts: nowStamp(),
         mode: this.mode,
-        nums: this.mode === 'nums'
-          ? [Number(this.n1) || 1, Number(this.n2) || 1, Number(this.n3) || 1]
-          : this.mode === 'one' ? [Number(this.n1) || 1] : null,
-        hourIdx: this.mode === 'shi' ? this.hourIdx : null,
+        num: this.mode === 'num' ? (Number(this.n1) || 1) : null,
+        hourIdx: this.hourIdx,
         lunarNote: cur.lunarNote || null,
         cur: cur,
         kind: this.kind || '',
@@ -466,9 +465,14 @@ export default {
       saveKe(r);
       this.keList = listKe();
     },
-    /** 回看一条：把存的课灌回结果区（不重计次、不重起） */
+    /** 回看一条：把存的课灌回结果区（不重计次、不重起）
+     *  旧起法的存档没有盘面，灌进来会渲染出空盘，故温和提示、请重起一课。 */
     openKe(rec) {
       if (!rec || !rec.cur) return;
+      if (!rec.cur.jiang) {
+        try { uni.showToast({ title: '这条是旧起法留的，重起一课看新盘面', icon: 'none', duration: 2200 }); } catch (e) { /* 降级 */ }
+        return;
+      }
       this.cur = rec.cur;
       this.kind = rec.kind || '';
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级 */ }
@@ -478,35 +482,26 @@ export default {
       this.keList = listKe();
     },
     showAllKe() { this.keShowAll = true; },
-    /** 切起法：只换取数方式，不动已起的那一课（重起才计次） */
+    /** 切起法：只换第一转的「日」从哪来，不动已起的那一课（重起才计次） */
     pickMode(k) {
       if (this.mode === k) return;
       this.mode = k;
-      if (k === 'shi') { /* 时辰已由 clock() 对齐当下，不改 */ }
-      else if (!this.n1) { this.n1 = ''; }
     },
-    /** 选时辰 */
+    /** 选时辰：两转里的第二转 */
     pickZhi(i) { this.hourIdx = i; },
-    /* 已移除：先自断再对课训练闭环（2026-11-14 深读区整体摘掉） */
+    /** 起课：江氏占事两转（日起一转、时辰一转） */
     doQi() {
-      // 正统：农历月日取今日 + 自选时辰
       if (this.mode === 'shi') {
-        this.cur = qiKeTodayByShichen(this.hourIdx);
+        this.cur = qiKeJiangToday(this.hourIdx);
         return;
       }
-      // 变通：一数反复
-      if (this.mode === 'one') {
-        this.cur = qiKeByOne(Number(this.n1) || 1);
-        return;
-      }
-      // 变通：报三数
-      const a = Number(this.n1) || 1, b = Number(this.n2) || 1, c = Number(this.n3) || 1;
-      this.cur = qiKeByNums(a, b, c);
+      this.cur = qiKeJiangByNum(Number(this.n1) || 1, this.hourIdx);
     },
     /** 再测一桩：清掉输入与方向，滚回测算卡；不自动起课、不占次数 */
     again() {
-      this.n1 = ''; this.n2 = ''; this.n3 = '';
+      this.n1 = '';
       this.kind = '';
+      this.panFold = false;
       this.guide = KE_GUIDE_XIAO;
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级：停原地 */ }
     },
@@ -541,7 +536,7 @@ export default {
 .kh-s { display: block; font-size: 20rpx; color: #a08a5c; margin-top: 4rpx; }
 .kh-note { display: block; font-size: 21rpx; color: #8a7a5e; line-height: 1.8; margin: 14rpx 4rpx 18rpx; }
 
-/* 起法三选 + 时辰选择（2026-10-29） */
+/* 起法二选 + 时辰选择（2026-11-15 江氏：报一个数 / 按今日） */
 .modes { display: flex; margin-top: 12rpx; }
 .md { flex: 1; margin-right: 10rpx; padding: 14rpx 4rpx; text-align: center; box-sizing: border-box;
   border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 10rpx; background: #fff; }
@@ -584,26 +579,37 @@ export default {
   font-size: 28rpx; letter-spacing: 8rpx; text-align: center; }
 .btnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 12rpx; }
 
-/* 三宫同参（2026-10-31 合并原三卦速览去重；初/中/末三宫各读一段；深读区其余块摘掉后此块保留） */
-.trp { padding: 12rpx 0; border-top: 1rpx dashed #e6d6b4; }
-.trp:first-of-type { border-top: none; }
-.trp-hd { display: flex; align-items: baseline; margin-bottom: 4rpx; }
-.trp-role { flex: 0 0 auto; font-size: 20rpx; color: #fff; background: #c8863a; border-radius: 6rpx; padding: 2rpx 10rpx; margin-right: 12rpx; }
-.trp-god { font-size: 25rpx; font-weight: 600; color: #6b5630; }
-.trp-duan { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; }
-.trp-ak { display: block; font-size: 23rpx; color: #a4561c; font-weight: 600; line-height: 1.8; margin-top: 6rpx; }
-.trp-sum { display: block; font-size: 21rpx; color: #8a6f3c; line-height: 1.9; margin-top: 14rpx;
-  background: #faf6ea; border-left: 4rpx solid #d9c9a3; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
-.trp-watch { margin-top: 12rpx; background: #faf6ea; border-left: 4rpx solid #c9a86a; border-radius: 6rpx; padding: 12rpx 14rpx; text-align: left; }
-.trp-watch-t { display: block; font-size: 20rpx; color: #a4561c; font-weight: 600; letter-spacing: 1rpx; }
-.trp-watch-v { display: block; font-size: 22rpx; color: #6b5327; line-height: 1.85; margin-top: 6rpx; }
+/* 江氏六宫四层盘面（三宫同参已随两转下线，样式一并换成盘面） */
+.pan-hd { display: flex; align-items: center; margin-top: 14rpx; padding: 8rpx 10rpx;
+  background: #f3ead4; border-radius: 8rpx; }
+.ph { flex: 1; font-size: 18rpx; color: #8a744a; letter-spacing: 1rpx; text-align: center; }
+.ph:first-child { flex: 0 0 168rpx; text-align: left; }
+.pan-row { display: flex; align-items: center; padding: 12rpx 10rpx; border-top: 1rpx dashed #e6d6b4; }
+.prow-l { flex: 0 0 168rpx; }
+.prow-r { flex: 1; display: flex; align-items: flex-start; }
+.pc { flex: 1; font-size: 19rpx; color: #5c4a26; line-height: 1.6; text-align: center; }
+.pg { display: block; font-size: 25rpx; font-weight: 600; color: #6b5630; }
+.ptag { display: block; font-size: 17rpx; color: #a4561c; line-height: 1.5; margin-top: 2rpx; }
+.pself { background: #fdf4e2; }
+.pyong { background: #f8ead0; border-left: 4rpx solid #c8863a; }
+.pan-fold { margin-top: 12rpx; padding: 10rpx 0 2rpx; text-align: center; }
+.pf-t { font-size: 20rpx; color: #a4561c; }
+.pan-extra { margin-top: 10rpx; background: #faf6ea; border-radius: 10rpx; padding: 6rpx 14rpx; }
+.pe-row { display: flex; align-items: flex-start; padding: 8rpx 0; border-top: 1rpx dashed #e6d6b4; }
+.pe-row:first-child { border-top: none; }
+.pe-g { flex: 0 0 96rpx; font-size: 21rpx; color: #6b5630; font-weight: 600; }
+.pe-v { flex: 1; font-size: 19rpx; color: #8a744a; line-height: 1.7; }
 
-
+/* 节奏提醒层（旧 72 格降级，显式标注非原书断语） */
+.rhythm { background: #fffcf3; }
+.rh-tag { display: block; font-size: 18rpx; color: #a5947a; line-height: 1.6; margin-bottom: 10rpx; }
+.rh-d { display: block; font-size: 24rpx; color: #5c4a26; line-height: 1.8; }
+.rh-b { display: block; font-size: 21rpx; color: #8a744a; line-height: 1.8; margin-top: 8rpx; }
 
 /* 掌诀卡副注（2026-11-13 挪位后补：图下一行小字，说清怎么看） */
 .palm-sub { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; text-align: center; }
 
-/* ④-2 落宫 + 分科融合卡 */
+/* 答案卡：用神临宫断课（原落宫 + 分科融合卡，2026-11-15 江氏改造） */
 .godcard { text-align: center; }
 .grow { display: flex; align-items: center; justify-content: center; margin-top: 6rpx; }
 .gimg { width: 108rpx; height: 108rpx; margin-right: 20rpx; flex-shrink: 0; }

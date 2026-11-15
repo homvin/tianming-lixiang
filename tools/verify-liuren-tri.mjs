@@ -9,9 +9,14 @@
  *      误伤面大，写文案逐字避让而非放宽阈值——硬禁+狠词表见下方 HARD）；
  *   ③ 引擎接线：42 种落法全部命中组合表（三宫全同优先），brief/summary/watch
  *      三路输出各就各位；查不到时才允许退回进守公式（正常不触发）；
- *   ④ 页面接线：kex.vue 渲染纠偏行（triRead.watch）。
+ *   ④ 页面接线（2026-11-15 翻面）：三宫同参已随江氏两转整体下线，
+ *      kex.vue 不得再渲染纠偏行／串读行，结果区改由六宫四层盘面承载。
  *
- * ⚠️ 断言按整串/整键匹配，改文案或改键名要先同步这里，别调松阈值。
+ * ⚠️ 2026-11-15 起，本脚本 [一]~[三] 是**旧引擎与组合表的归档守护**：
+ *    liuren-tri.js 标 deprecated、文件保留，旧 logic/liuren.js 仍给题库／科普出题，
+ *    这些断言继续防知识层被改坏；但**起课链路一律不接**，页面侧见 [四] 反向断言。
+ *
+ * ⚠️ 断言按整串／整键匹配，改文案或改键名要先同步这里，别调松阈值。
  */
 
 import { TRI_SAME, TRI_COMBO } from '../src/data/liuren-tri.js';
@@ -122,12 +127,18 @@ Object.keys(allEntries).forEach((k) => {
 A(dirty === 0, '42 条串读+纠偏零硬禁零狠词', dirtyLog.slice(0, 3).join(' | '));
 scan('三宫组合串读全表', JSON.stringify(allEntries));
 
-/* ⑤ 页面接线 */
-console.log('\n[四] 页面接线');
+/* ⑤ 页面接线（2026-11-15 江氏改造后逐条翻面，不是放宽阈值） */
+console.log('\n[四] 页面接线（下线守护）');
 const KEX = R('src/pkg-tool/pages/kex/kex.vue');
-A(KEX.indexOf('triRead.watch') >= 0, 'kex.vue 渲染纠偏行（triRead.watch）');
-A(KEX.indexOf('trp-watch') >= 0, 'kex.vue 含纠偏行样式');
-A(KEX.indexOf('triRead.summary') >= 0, 'kex.vue 保留串读行（triRead.summary）');
+A(KEX.indexOf('triRead.watch') < 0 && KEX.indexOf('trp-watch') < 0,
+  '起课页不再渲染纠偏行与旧样式（三宫同参已下线）');
+A(KEX.indexOf('triRead.summary') < 0 && KEX.indexOf('triRead') < 0,
+  '起课页不再保留三宫串读行，也不引用旧三传读法');
+A(KEX.indexOf('六 宫 · 四 层 盘 面') >= 0 && KEX.indexOf('panRows') >= 0,
+  '结果区改由江氏六宫四层盘面承载');
+A(R('src/data/liuren-tri.js').indexOf('deprecated') >= 0
+  && KEX.indexOf('liuren-tri') < 0,
+  '三宫组合表标 deprecated 归档，起课页无引用');
 
 console.log('\n===== 三宫组合串读 · 合计 ' + n + ' 条断言 · ' + (bad === 0 ? '✅ 全绿' : '❌ 红 ' + bad + ' 条') + ' =====');
 process.exit(bad ? 1 : 0);

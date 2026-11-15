@@ -1,28 +1,38 @@
 /**
- * 小六壬「问事分科」校验
+ * 小六壬「问事分科」校验（2026-11-15 江氏改造后重写页面接线段）
  *
- * 这一层守的是五件事：
- *   ① 72 格读法齐全（十二科 × 六宫），每格四字段都在；
- *   ② 分科文案过合规——硬禁（克/冲/凶/散/离/注定/必定/一定/百分百）
- *      与狠词（灾/祸/死/亡/官非/破财/血光/牢狱）零命中；
- *      且只讲行事节奏与宜/不宜，不承诺结果、不判成败；
- *   ③ 逻辑层对得上：按 key 取与按宫索引取必须同一格；未知科、空课都返回 null（页面据此降级）；
- *   ④ 掌诀路线：正统/一数/三数三法起出来的 route 末位必须等于落宫（掌诀图与落宫卡不许打架）；
- *   ⑤ 页面接线：三起法、十二科选择器、掌诀图、全局对照、会员分级都在。
+ * 本脚本守三块，别把它们的口径混在一起：
+ *   ① 数据层：十二科 × 六宫 = 72 格齐全且过合规。江氏改造后这 72 格**降级为
+ *      「节奏提醒」层**（不再是主答案），但表本身仍要齐、仍要逐字避让，故断言不撤；
+ *   ② 逻辑层 [三][四]：这是**旧马前课引擎的知识层归档守护**。旧 logic/liuren.js
+ *      已标 deprecated，但仍供题库（quiz-liuren.js）与科普（liuren-xiao-pedia.js）
+ *      生成题目，不能让它悄悄坏掉。这些断言**不代表起课页的行为**，别据此以为
+ *      三转／一数法还在页面上；
+ *   ③ 页面接线 [五]：按**江氏目标态**重写 —— 占事两转、六宫四层盘面、用神断课、
+ *      两起法、末宫非答案。三宫同参／三起法／三数输入一律翻面成反向断言。
  *
  * 【2026-10-29 口径变更】六科 → 十二科；掌诀图按主人本日指示**重新加回**
  * （原 2026-10-02「掌诀图没用」的反向断言已翻面，改为正向断言，别再把这条当历史债务删掉）。
  *
+ * 【2026-11-14】主人点名「深读一点都不准」，拆开看·三传 / 先自断再对课 /
+ * 十二科全局 / 深读折叠区整块摘掉，四条存在性断言翻面为「已移除」。
+ *
+ * 【2026-11-15】主人拍板「一期：引擎 + 起课页」「昨日标吉凶与口诀那版作废」。
+ * 起课页换江氏引擎；课程／题库／科普仍讲通行掌诀一系，过渡期靠 JS_COURSE_NOTE
+ * 显式标注，不接受悄悄两套并存。
+ *
  * ⚠️ 断言口径提醒（别照搬题池比对那套）：
  *    这里比的是**常量表与页面文案**，不是随机生成的题面，可以直接逐字对。
- *    禁用词用单字扫，误伤面大（「克服」「冲动」「散落」「离开」「掐死」都会中），
- *    写文案时逐字避让，不是靠放宽阈值蒙过去。
+ *    禁用词用单字扫，误伤面大，写文案时逐字避让，不是靠放宽阈值蒙过去。
  */
 
-import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../src/data/liuren-ask.js';
+import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER, ASK_YONGSHEN } from '../src/data/liuren-ask.js';
 import { TRI_SAME, TRI_COMBO } from '../src/data/liuren-tri.js';
+/* [三][四] 守的是旧引擎的知识层归档；[五] 守的是江氏起课页。两套分开断，不交叉引用。 */
 import { askKinds, askKindOf, askRead, keAnswer, keOverview, godLean, qiKeBySolar, qiKeByNums, qiKeByOne, qiKeTodayByShichen, keTriAnswer } from '../src/logic/liuren.js';
+import { jiangKinds, keAnswerJiang, qiKeJiangByNum, qiKeJiangToday } from '../src/logic/liuren-jiang.js';
 import { LIU_GODS } from '../src/data/liuren-xiao.js';
+import { JS_GODS, JS_YONGSHEN, JS_COURSE_NOTE, JS_SRC, JS_DISCLAIMER } from '../src/data/liuren-jiang.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +68,23 @@ const KEYS = (ASK_KINDS || []).map((k) => k.k);
 A(new Set(KEYS).size === KEYS.length, '科 key 无重复');
 // 疾病与婚姻两科不设：主人红线是不做个体化健康结论，婚姻另有两人盘面对照
 A(KEYS.indexOf('bing') < 0 && KEYS.indexOf('jibing') < 0, '不设疾病科（不做个体化健康结论）');
+
+/* 2026-11-15 江氏改造：两套共享的只有六宫次序与掌诀点位，
+ * 配表／断辞／读法绝不交叉引用。十二科保留作「选方向」入口，每科映射一张用神名牌。 */
+A(JS_GODS.length === 6 && JS_GODS.every((g, i) => g.k === LIU_GODS[i].k && g.idx === i),
+  '江氏配表与旧表只共享六宫次序（key 与 idx 逐位一致）');
+A(JS_GODS.every((g) => g.nums && g.wx && g.pos && g.duan && g.bai && g.yi),
+  '江氏六宫各有定数／五行／方位与本义节奏');
+A(JS_GODS.filter((g) => !!g.posPending).length === 4
+  && JS_GODS.every((g) => (g.pos.indexOf('·') >= 0) === !!g.posPending),
+  '方位两可写法逐条标待核，不择一取定');
+A(KEYS.every((k) => JS_YONGSHEN[k] && JS_YONGSHEN[k].type && JS_YONGSHEN[k].key && JS_YONGSHEN[k].cn),
+  '十二科各自映射一张用神名牌（科 → 用神）');
+A(KEYS.every((k) => ASK_YONGSHEN[k] === JS_YONGSHEN[k].key),
+  '数据层 ASK_YONGSHEN 与江氏配表逐科一致（单一事实源不打架）');
+A(jiangKinds().length === 12 && jiangKinds().every((k) => k.k && k.n),
+  '江氏引擎的十二科清单与数据层同源');
+
 const kindText = (ASK_KINDS || []).map((k) => k.n + k.sub + k.guide).join('');
 A(HARD.filter((w) => kindText.indexOf(w) >= 0).length === 0, '六科文案零硬禁零狠词',
   HARD.filter((w) => kindText.indexOf(w) >= 0).join('、'));
@@ -131,8 +158,12 @@ A(!noise, '无中英相邻噪声串入', noise ? noise.slice(0, 3).join(' ') : '
 scan('分科读法总表', allText);
 scan('分科溯源与免责', ASK_SRC + ASK_DISCLAIMER);
 
-/* ---------------- 三、逻辑层 ---------------- */
-console.log('\n[三] 逻辑层');
+/* ---------------- 三、逻辑层（旧引擎 · 知识层归档守护） ----------------
+ * ⚠️ 以下到 [四] 结束，测的都是 logic/liuren.js（马前课三转一系）。
+ * 它已标 deprecated，**起课页不再引用**，但仍给题库与科普生成题目，
+ * 所以这些断言继续守着：防的是知识层被改坏，不是给三转口径背书。
+ * 起课页的真实口径见 [五] 与 tools/verify-liuren-jiang.mjs。 */
+console.log('\n[三] 逻辑层（归档守护）');
 
 A(askKinds().length === 12, 'askKinds 返回十二科');
 A(askKindOf('xunwu') && askKindOf('xunwu').n === '寻物', 'askKindOf 按 key 取科');
@@ -234,10 +265,22 @@ const KEX = R('src/pkg-tool/pages/kex/kex.vue');
 const EXAM = R('src/pkg-school/pages/exam/exam.vue');
 const KPU = R('src/data/liuren-gong-kepu.js');
 const KU = R('src/data/liuren-jue.js');
-A(KEX.indexOf("from '../../../logic/liuren.js'") >= 0 && KEX.indexOf('askKinds') >= 0 && KEX.indexOf('keAnswer') >= 0,
-  '起课页引入 askKinds / keAnswer');
-A(KEX.indexOf('import { LIU_GODS') >= 0, '引入 LIU_GODS（模板够不着 import，须在 computed 里用）');
-A(KEX.indexOf('kinds: askKinds()') >= 0, '十二科清单放进 data（模板只能读 data）');
+const JSD = R('src/data/liuren-jiang.js');
+const JSL = R('src/logic/liuren-jiang.js');
+const OLDJ = R('src/logic/liuren.js');
+
+/* 2026-11-15 江氏改造：起课页物理换引擎，旧马前课引擎留给知识层。 */
+A(KEX.indexOf("from '../../../logic/liuren-jiang.js'") >= 0
+  && KEX.indexOf('jiangKinds') >= 0 && KEX.indexOf('keAnswerJiang') >= 0,
+  '起课页只接江氏引擎（jiangKinds / keAnswerJiang）');
+A(KEX.indexOf("from '../../../logic/liuren.js'") < 0
+  && KEX.indexOf('keTriAnswer') < 0 && KEX.indexOf('askKinds') < 0,
+  '起课页与旧马前课引擎物理断开（两套不并存）');
+A(OLDJ.indexOf('deprecated') >= 0, '旧引擎已标 deprecated（知识层归档，非起课链路）');
+A(KEX.indexOf("from '../../../data/liuren-jiang.js'") >= 0
+  && KEX.indexOf('JS_GODS') >= 0 && KEX.indexOf('JS_GODS.map') >= 0,
+  '引入江氏配表 JS_GODS（模板够不着 import，须在 computed 里用）');
+A(KEX.indexOf('kinds: jiangKinds()') >= 0, '十二科清单放进 data（模板只能读 data）');
 A(KEX.indexOf('v-for="k in kinds"') >= 0 && KEX.indexOf('pickKind(k.k)') >= 0, '十二科选择器渲染并可点选');
 A(KEX.indexOf('v-if="kind"') >= 0 && KEX.indexOf("pickKind('')") >= 0, '有「不挑了，只看这一课」的退回口');
 A(KEX.indexOf('v-if="ans"') >= 0 && KEX.indexOf('ans.kindName') >= 0, '分科读法卡按需出现（未挑科不出现）');
@@ -249,11 +292,18 @@ A(KEX.indexOf('<liuren-palm') >= 0 && KEX.indexOf('components: { LiurenPalm }') 
   '掌诀图走 liuren-palm 组件（六节方位与顺数方向单独维护）');
 A(KEX.indexOf('三 步 演 算') < 0, '三步演算仍不回来（与三卦速览重复）');
 
-/* 2026-10-29 新增：三起法 + 十二科全局 + 分科分级 */
-A(KEX.indexOf('报三数') >= 0 && KEX.indexOf('报一数') >= 0 && KEX.indexOf('按时辰') >= 0,
-  '三起法都在（报三数 / 报一数 / 按时辰）');
-A(KEX.indexOf('qiKeByOne') >= 0 && KEX.indexOf('qiKeTodayByShichen') >= 0,
-  '三起法接到引擎（一数法 / 按时辰）');
+/* 2026-11-15 江氏改造：三起法下线，收成两起法（报一个数 / 按今日）。
+ * 一数反复、报三数、月日时三转都属马前课旁支，页面一律不接。 */
+A(KEX.indexOf('报一个数') >= 0 && KEX.indexOf("k: 'shi', n: '按今日'") >= 0
+  && KEX.indexOf('报三数') < 0 && KEX.indexOf('报一数') < 0,
+  '起法收成两法（报一个数 / 按今日），三起法已下线');
+A(KEX.indexOf('qiKeJiangByNum') >= 0 && KEX.indexOf('qiKeJiangToday') >= 0
+  && KEX.indexOf('qiKeByOne') < 0 && KEX.indexOf('qiKeTodayByShichen') < 0
+  && KEX.indexOf('qiKeByNums') < 0 && KEX.indexOf('qiKeBySolar') < 0,
+  '两起法接到江氏引擎（报数取余 / 今日农历日），旧三法不再引用');
+A(KEX.indexOf('v-model="n1"') >= 0 && KEX.indexOf('v-model="n3"') < 0
+  && KEX.indexOf('v-for="(z, i) in zhiList"') >= 0 && KEX.indexOf('zhiList: JS_ZHI') >= 0,
+  '测算卡只收一个数，占事时辰选择常驻（两转的第二转）');
 /* 2026-11-14 主人点名「深读一点都不准」——拆开看·三传、先自断再对课、十二科全局、深读折叠区
  * 整块摘掉（保留三宫同参独立卡，因它有独立 verify 守护且非吐槽对象）。以下四条翻面为反向断言。 */
 A(KEX.indexOf('v-for="o in overview"') < 0, '十二科全局对照已随深读区移除（2026-11-14）');
@@ -266,23 +316,37 @@ const MEMJ = R('src/store/membership.js');
 A(MEMJ.indexOf("'/pkg-tool/pages/kex/kex'") < 0, '小六壬不再整页拦（基础六科免费，改为页内分级）');
 A(MEMJ.indexOf("'/pkg-tool/pages/ke/ke'") >= 0, '大六壬仍在会员清单（整体属进阶）');
 A(KEX.indexOf('@tap="again"') >= 0, '「再测一桩」入口还在（挪到结果区末尾）');
-/* 落宫与分科两卡各讲一遍断语/白话/宜忌，主人嫌重复——融成一张：
- * 挑了科只讲分科（ansbody），没挑科才落回本课断辞；标题随分支切换。 */
-A(KEX.indexOf("ans.kindName + ' · 这 一 课'") >= 0 && KEX.indexOf('这 一 课 · 落 在 ') >= 0,
-  '落宫与分科融合成一张卡（标题随挑科切换）');
+/* 答案卡：江氏断课抬头随挑科切换。挑了科 → 用神临宫读法；
+ * 没挑科 → 只给盘面，不把落宫当答案（2026-11-15 换引擎后的新形态）。 */
+A(KEX.indexOf("ans.kindName + ' · 这 一 问'") >= 0 && KEX.indexOf('这 一 课 · 先 看 盘 面') >= 0,
+  '答案卡抬头随挑科切换（未挑科只给盘面、不把落宫当答案）');
+A(KEX.indexOf('落处只是这一课站的位置，不是答案') >= 0, '未挑科时明说末宫不是答案');
+A(KEX.indexOf('ans.yongshen.cn') >= 0 && KEX.indexOf('ans.yongPalace') >= 0,
+  '答案卡先给该盯的那张名牌，并按用神临宫定位');
 /* 2026-10-31 主人：对照外部那份答案后重排——答案要抬头见，读法要分段，依据要收着。
  * 三条铁律在此钉死，防改回「一堆卡平铺、答案埋在第四张」。 */
 A(KEX.indexOf('怎么落的') >= 0 && KEX.indexOf('v-for="(s, i) in derive"') >= 0,
-  '答案卡带「怎么落的」推算来路（steps 转月/日/时 或 一数/二数/三数）');
+  '答案卡带「怎么落的」推算来路（江氏两转：日一转、时辰一转）');
+A(KEX.indexOf('const tags = [') >= 0 && KEX.indexOf("(ke.zhi || '') + '时'") >= 0,
+  '推算来路标签按两转生成（第一转日／报数取余，第二转时辰）');
 A(KEX.indexOf('这一句') >= 0 && KEX.indexOf('展开说') >= 0 && KEX.indexOf('怎么做') >= 0
   && KEX.indexOf('留意方位') >= 0 && KEX.indexOf('class="arl"') >= 0,
   '读法按「这一句/展开说/怎么做/留意方位」分段带标签');
 {
   const pAns = KEX.indexOf('class="card godcard"');
-  const pTri = KEX.indexOf('三 宫 同 参');
-  A(pAns >= 0 && pTri >= 0 && pAns < pTri,
-    '答案卡排在三宫同参之前（先看答案、再看依据）');
+  const pPan = KEX.indexOf('六 宫 · 四 层 盘 面');
+  A(pAns >= 0 && pPan >= 0 && pAns < pPan,
+    '答案卡排在六宫四层盘面之前（先看答案、再看依据）');
 }
+A(KEX.indexOf('v-for="(r, i) in panRows"') >= 0
+  && KEX.indexOf('r.qin') >= 0 && KEX.indexOf('r.star') >= 0 && KEX.indexOf('r.shen') >= 0,
+  '六宫逐宫渲染四层名牌（座位／坐着的人／头顶那层／性质）');
+A(KEX.indexOf('JS_QIN_CN') >= 0 && KEX.indexOf('JS_SHEN_CN') >= 0 && KEX.indexOf('JS_STAR_CN') >= 0
+  && KEX.indexOf('panFold') >= 0,
+  '主行走大白话替换词，拼音术语只在二级折叠里出现');
+A(KEX.indexOf('ans.rhythm.tag') >= 0 && KEX.indexOf('非原书断语') >= 0
+  && KEX.indexOf('节 奏 提 醒') >= 0,
+  '旧 72 格降级为节奏提醒卡，并显式标注不是原书断语');
 A(KEX.indexOf('deep: false') < 0 && KEX.indexOf('v-if="deep"') < 0, '深读折叠区已移除（2026-11-14）');
 A(KEX.indexOf('class="ansbody"') >= 0, '融合卡里分科读法左对齐成块');
 /* 2026-10-02 主人：「免责说明也太多了，留一个就好」——原先卡内两段（ans.src/ans.disclaimer）
@@ -301,13 +365,15 @@ A(pkBody.length > 0 && pkBody.indexOf('this.cur = null') >= 0,
   '起课后点方向清课重问（一课只答一个方向，换方向重新起课才计次）');
 A(pkBody.length > 0 && pkBody.indexOf("=== this.kind") >= 0,
   '点当前已选方向不算切换（不误清结果）');
-A(KEX.indexOf('cur.god.alt') >= 0, '版本分歧如实标注（本门取哪一系、他家怎么说）');
-/* 2026-10-02 二改：起课页四段式重排（时辰 → 科普 → 测算 → 结果）。
- * 2026-10-29 再改：科普挪去考选-六壬门口，起课页收成三段（时辰 → 测算 → 结果）。
- * 「按此刻重新起一课」没了——进页不再自动起课，起课入口只剩测算卡里的
- * 「起 一 课」（报三数 + 挑方向），断言跟到新入口上，别因为改名就把这条删了。 */
-A(KEX.indexOf('@tap="qiByNum"') >= 0 && KEX.indexOf('起 一 课') >= 0, '测算卡有「起 一 课」入口（报数 + 挑方向之后）');
-A(KEX.indexOf('v-model="n1"') >= 0 && KEX.indexOf('v-model="n3"') >= 0, '报三数的输入框都在');
+A(KEX.indexOf('cur.god.alt') < 0 && JSD.indexOf('posPending') >= 0
+  && JS_GODS.filter((g) => !!g.posPending).length === 4,
+  '方位两可写法标待核，旧版本分歧卡随换表下线');
+/* 2026-11-15 三转 → 两转：进页仍不起课，起课入口只有测算卡里的「起一课」，
+ * 但报数收成一个数；答案改由江氏用神断课函数产出。 */
+A(KEX.indexOf('@tap="qiByNum"') >= 0 && KEX.indexOf('起 一 课') >= 0,
+  '测算卡有「起 一 课」入口（报数 + 挑方向之后）');
+A(KEX.indexOf('keAnswerJiang(this.cur, this.kind)') >= 0,
+  '答案只由江氏用神断课函数产出（不经旧查表）');
 /* 科普卷轴（2026-10-29 主人定）：从起课页挪去 书院—考选—六壬 门口
  * （components/liuren-gongcard，挂 pkg-school/pages/exam 的六壬 tab）。
  * 起课页从四段收成三段，这里翻面成反向断言：科普残留必须为 0。 */
@@ -328,13 +394,17 @@ A(KPU && KPU.indexOf('六宫') >= 0, '六宫科普数据文件在（liuren-gong-
 A(KPU.indexOf('留连') >= 0 && KPU.indexOf('空亡') >= 0, '六宫科普覆盖六宫（不再有「正在整理」占位）');
 A(KPU.indexOf("from './liuren-xiao-pedia.js'") >= 0 && KPU.indexOf('pediaOf') >= 0,
   '科普数据复用 pediaOf（不新造断语）');
-/* 三宫同参：三个数各落一宫，逐宫解释（2026-10-31 合并原三卦速览，统一走 triRead.list） */
-A(KEX.indexOf('v-for="(t, i) in triRead.list"') >= 0 && KEX.indexOf('t.duan') >= 0, '结果区有三宫逐宫解释（合并自原三卦速览）');
+/* 2026-11-15 江氏两转只有两个落宫，三传叙事的理论基础消失：
+ * 三宫同参板块整体下线，改由六宫四层盘面承载。页面侧断言全部翻面为反向。 */
+A(KEX.indexOf('v-for="(t, i) in triRead.list"') < 0 && KEX.indexOf('triRead') < 0,
+  '三宫逐宫解释已随两转下线（页面不再渲染旧三传列表）');
 /* 课历与复盘（2026-10-30 主人选）：起过的课留痕、可回看、可删 */
 A(KEX.indexOf('ke-log') >= 0 && KEX.indexOf('saveThis') >= 0, '起课后自动留痕（ke-log.saveKe，计次之后写入）');
 A(KEX.indexOf('openKe') >= 0 && KEX.indexOf('displayKe') >= 0, '课历可回看（点开回灌 cur，不重计次、不重起）');
 A(KEX.indexOf('delThisKe') >= 0, '课历可删除单条');
-/* 2026-10-31 严谨化：三宫同参——初/中/末三宫通读，不单看末宫 */
+/* 2026-10-31 严谨化：以下这组是旧引擎 keTriAnswer 的**归档守护**。
+ * 页面已不接，但 liuren-tri.js 42 条数据仍留档，防的是知识层被改坏；
+ * 起课页红线见下面四条反向断言。 */
 const ke3 = qiKeByNums(3, 7, 2);
 const triX = keTriAnswer(ke3, 'xunwu');
 const triN = keTriAnswer(ke3, '');
@@ -353,11 +423,33 @@ A(triExpect && sSum === triExpect.serial, '三宫综合句来自组合串读表�
 A(triExpect && !!triExpect.watch && triX.watch === triExpect.watch, '三宫综合句配套纠偏行（watch），口径是不给任何人下结论', (triX.watch || '').slice(0, 30));
 A(triN.list.every((t) => !t.ans) && triN.list.every((t) => t.n && t.duan), '不选科时只给三宫本义、无科读法');
 A(triX.list.every((t) => t.role === '初宫' || t.role === '中宫' || t.role === '末宫'), '三宫角色为初/中/末（落点推移，非起因/过程/结果因果时序）');
-A(KEX.indexOf('三 宫 同 参') >= 0 && KEX.indexOf('triRead.list') >= 0, '起课页有三宫同参板块');
-A(KEX.indexOf('三 卦') < 0, '重复的三卦速览卡已与三宫同参合并（不再单独列三宫）');
-A(KEX.indexOf('t.role') >= 0 && KEX.indexOf('t.ans.duan') >= 0 && KEX.indexOf('triRead.summary') >= 0, '三宫同参板块逐宫渲染（角色/读法/综合）');
-A(KEX.indexOf('t.ans.yi') < 0, '三宫同参板块不再渲染宜忌硬指令（t.ans.yi 已移除）');
-scan('小六壬起课页（三段式）', KEX);
+A(KEX.indexOf('三 宫 同 参') < 0 && KEX.indexOf('triRead.list') < 0,
+  '起课页不再有三宫同参板块（整体下线，勿凑日宫／时宫／用神宫三卡）');
+A(KEX.indexOf('三 卦') < 0, '重复的三卦速览卡不回来（与三宫同参一并下线）');
+A(KEX.indexOf('t.role') < 0 && KEX.indexOf('t.ans.duan') < 0 && KEX.indexOf('triRead.summary') < 0
+  && KEX.indexOf('六 宫 · 四 层 盘 面') >= 0,
+  '结果区改由六宫四层盘面承载，不再逐宫渲染三传角色与综合句');
+A(KEX.indexOf('t.ans.yi') < 0, '盘面不渲染旧宜忌硬指令（t.ans.yi 已移除）');
+
+/* 过渡期一致性（主人拍板「一期：引擎 + 起课页」）：课程仍教三转，
+ * 必须在考选页显式说明两套不同源，不接受悄悄两套并存。 */
+A(JS_COURSE_NOTE.indexOf('不同源') >= 0 && JS_COURSE_NOTE.indexOf('两转') >= 0,
+  '课程一致性标注写明「两转 / 不同源」');
+A(EXAM.indexOf('JS_COURSE_NOTE') >= 0 && EXAM.indexOf('courseNote') >= 0
+  && EXAM.indexOf('jnote') >= 0,
+  '考选-六壬门口挂出「关于两套起法」显式标注');
+A(['src/data/liuren-course.js', 'src/logic/quiz-liuren.js', 'src/data/liuren-gong-kepu.js',
+  'src/data/liuren-xiao-pedia.js', 'src/data/liuren-jue.js'].every((p) => {
+    const t = R(p);
+    return t.indexOf('过渡期') >= 0 && t.indexOf('JS_COURSE_NOTE') >= 0;
+  }), '课程／题库／科普／口诀文件头都写明过渡期口径');
+A(R('src/data/liuren-tri.js').indexOf('deprecated') >= 0
+  && R('src/data/liuren-xiao.js').indexOf('deprecated') >= 0,
+  '三宫组合表与旧六宫表均已标 deprecated 归档');
+A(JS_SRC.indexOf('江氏') >= 0 && JS_SRC.indexOf('OCR') >= 0
+  && JS_DISCLAIMER.indexOf('不能替代现实判断') >= 0,
+  '江氏溯源如实写 OCR 转写稿，免责不承诺结果');
+scan('小六壬起课页（江氏两转）', KEX);
 
 console.log('\n----------------------------------------');
 if (bad === 0) console.log('小六壬问事分科验收全绿：' + n + ' 条断言');

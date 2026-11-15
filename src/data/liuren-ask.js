@@ -1,5 +1,12 @@
 // 小六壬 · 问事分科（起课之后，按「问的是哪一类事」读这一课）
 // ---------------------------------------------------------------------------
+// 【2026-11-15 江氏改造 · 本文件定位变化】
+// 十二科保留作「选方向」入口，但每科已映射为江氏用神（单一事实源见
+// data/liuren-jiang.js 的 JS_YONGSHEN）。下面 72 格固定读法**降级为节奏提醒层**：
+// 不再是主答案，只在结果区末尾以「本产品整理的建议」显式标注后附带展示。
+// 主答案由 logic/liuren-jiang.js 的 keAnswerJiang 经用神 + 盘面生成，禁止把末宫宫名
+// 或本表某一格直接当结论输出。旧起课引擎 logic/liuren.js 保留给知识层题库，标 deprecated。
+// ---------------------------------------------------------------------------
 // 【为什么要有这一层】
 // 小六壬落到实际用法上，从来不是「起一课然后笼统说一句」。民间真正的使用方式是
 // **先问事、后落宫**——同一宫，问找东西、问出门、问等人，读法完全不是一回事。
@@ -34,54 +41,60 @@
  */
 export const ASK_KINDS = [
   {
-    k: 'xunwu', n: '寻物', sub: '东西落在哪儿',
+    k: 'xunwu', n: '寻物', sub: '东西落在哪儿', ys: 'xuanwu',
     guide: '心里想着那件找不着的东西，把它的样子在脑子里过一遍，再起这一课。',
   },
   {
-    k: 'chuxing', n: '出行', sub: '这一趟顺不顺',
+    k: 'chuxing', n: '出行', sub: '这一趟顺不顺', ys: 'xiaoji',
     guide: '心里想着这一趟要去的地方、大概什么时候动身，再起这一课。',
   },
   {
-    k: 'dengren', n: '等人', sub: '人来不来、有没有音信',
+    k: 'dengren', n: '等人', sub: '人来不来、有没有音信', ys: 'zhuque',
     guide: '心里想着你要等的那个人（或那条消息），再起这一课。',
   },
   {
-    k: 'banshi', n: '办事', sub: '这事推不推得动',
+    k: 'banshi', n: '办事', sub: '这事推不推得动', ys: 'zishen',
     guide: '心里想着要办的那件事、要去找的那个人，再起这一课。',
   },
   {
-    k: 'koushe', n: '口舌', sub: '有摩擦时怎么处',
+    k: 'koushe', n: '口舌', sub: '有摩擦时怎么处', ys: 'zhuque',
     guide: '心里想着这一段卡住你的那场对话，再起这一课。',
   },
   {
-    k: 'qiucai', n: '求财', sub: '买卖、谈价、账目',
+    k: 'qiucai', n: '求财', sub: '买卖、谈价、账目', ys: 'qicai',
     guide: '心里想着这一笔买卖（或这一笔账），再起这一课。',
   },
   {
-    k: 'yinyuan', n: '姻缘', sub: '感情、相处、结伴', vip: true,
+    k: 'yinyuan', n: '姻缘', sub: '感情、相处、结伴', vip: true, ys: 'xiongdi',
     guide: '心里想着那段关系（或那个想靠近的人），再起这一课。',
   },
   {
-    k: 'qiumou', n: '求谋', sub: '谋的事、打的算盘成不成', vip: true,
+    k: 'qiumou', n: '求谋', sub: '谋的事、打的算盘成不成', vip: true, ys: 'guangui',
     guide: '心里想着要谋的那件事、那个打算，再起这一课。',
   },
   {
-    k: 'wenshu', n: '文书', sub: '考试、签约、消息文书', vip: true,
+    k: 'wenshu', n: '文书', sub: '考试、签约、消息文书', vip: true, ys: 'zhuque',
     guide: '心里想着那一纸文书（或那场考试、那条要等的消息），再起这一课。',
   },
   {
-    k: 'yitu', n: '移徙', sub: '搬家、迁居、远行落定', vip: true,
+    k: 'yitu', n: '移徙', sub: '搬家、迁居、远行落定', vip: true, ys: 'xiaoji',
     guide: '心里想着要搬动的那一处、那一段远行，再起这一课。',
   },
   {
-    k: 'cisong', n: '词讼', sub: '纠纷、争议、口舌是非', vip: true,
+    k: 'cisong', n: '词讼', sub: '纠纷、争议、口舌是非', vip: true, ys: 'gouchen',
     guide: '心里想着那段卡住的纠纷（或那场要辩的事），再起这一课。',
   },
   {
-    k: 'fangren', n: '访人', sub: '拜访、见人、投谒', vip: true,
+    k: 'fangren', n: '访人', sub: '拜访、见人、投谒', vip: true, ys: 'zhuque',
     guide: '心里想着要见的那个谁、要去的那一处，再起这一课。',
   },
 ];
+
+/** 十二科 → 用神（key 与 data/liuren-jiang.js 的 JS_YONGSHEN 逐项对应，verify 守一致） */
+export const ASK_YONGSHEN = (ASK_KINDS || []).reduce((m, k) => {
+  m[k.k] = k.ys || '';
+  return m;
+}, {});
 
 /**
  * 分科读法表：ASK_TABLE[科key][六神key]

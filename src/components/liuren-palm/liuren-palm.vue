@@ -31,7 +31,10 @@
 </template>
 
 <script>
-import { LIU_GODS } from '../../data/liuren-xiao.js';
+// 掌诀点位与六宫次序是两套唯一共享的东西；宫名取江氏表，不引旧配表。
+// 2026-11-15 江氏改造：路线由四点变三点（起点 + 日宫 + 自身宫），
+// 本组件 nodes/lit/caption 一律按 route.length 自适应，不写死点数。
+import { JS_GODS as LIU_GODS } from '../../data/liuren-jiang.js';
 
 // 六节在掌上的位置（rpx，board 640 × 384，节点 104 见方）
 // 顺序按 LIU_GODS：0 大安 1 留连 2 速喜 3 赤口 4 小吉 5 空亡
@@ -60,9 +63,9 @@ const MARK = ['', '①', '②', '③', '④', '⑤', '⑥'];
 export default {
   name: 'liuren-palm',
   props: {
-    /** 起课路线：[起点宫, 第一落, 第二落, 末落] */
+    /** 起课路线：[起点宫, 日宫, 自身宫]（江氏两转为三点；长度自适应，不写死） */
     route: { type: Array, default: () => [] },
-    /** 末宫名（用于题注） */
+    /** 自身原点所在宫名（用于题注；江氏里它不是答案，只是坐标原点） */
     name: { type: String, default: '' },
   },
   computed: {
@@ -106,7 +109,7 @@ export default {
       const r = this.route || [];
       if (!r.length) return '';
       const names = r.map((gi) => (LIU_GODS[((gi % 6) + 6) % 6] || {}).n || '');
-      return '大安起 · ' + names.slice(1).join(' → ') + ' · 落「' + (this.name || names[names.length - 1]) + '」';
+      return '大安起 · ' + names.slice(1).join(' → ') + ' · 自身原点在「' + (this.name || names[names.length - 1]) + '」';
     },
     sub() {
       return '六宫安在三指六节上，顺时钟数；亮起的边就是这一课走过的路。';

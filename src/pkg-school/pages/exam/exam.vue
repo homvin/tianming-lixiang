@@ -14,6 +14,12 @@
         </view>
       </view>
 
+      <!-- 2026-11-15 过渡期显式标注：课程仍讲通行掌诀一系，起课页已换江氏一脉，不悄悄两套并存 -->
+      <view v-if="cid === liurenId" class="jnote">
+        <text class="jn-t">关 于 两 套 起 法</text>
+        <text class="jn-b">{{ courseNote }}</text>
+      </view>
+
       <!-- 六壬考选门口：六宫科普引导卡（2026-10-29 加） -->
       <liuren-gongcard v-if="cid === liurenId" />
       <!-- 六宫口诀记忆卡（2026-10-30 加）：背一背 + 考一考 -->
@@ -122,6 +128,7 @@ import { ALL_OPEN, progOf } from '../../../logic/lesson.js'; // 测试期：随 
 import { courseOf, openCourses, DEFAULT_COURSE, C_LIUREN } from '../../../data/courses.js';
 import liurenGongcard from '../../../components/liuren-gongcard/liuren-gongcard.vue';
 import liurenJuecard from '../../../components/liuren-juecard/liuren-juecard.vue';
+import { JS_COURSE_NOTE } from '../../../data/liuren-jiang.js';
 
 export default {
   components: { liurenGongcard, liurenJuecard },
@@ -129,6 +136,7 @@ export default {
     return {
       cid: DEFAULT_COURSE,
       liurenId: C_LIUREN, // ⚠️ Options API：模板访问不到 import 的裸常量，必须在 data 暴露
+      courseNote: JS_COURSE_NOTE, // 过渡期显式标注（Options API 模板只能读 data）
 
       curName: '',
       courses: [],
@@ -310,6 +318,11 @@ export default {
 .ecap { background: #fff8e8; border: 0.5px solid rgba(120, 100, 60, 0.18); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
 .ect { font-size: 15px; font-weight: 500; color: #4a3a1c; }
 .ecs { display: block; font-size: 12px; color: #6b5630; line-height: 1.7; margin-top: 6px; }
+/* 过渡期两套起法显式标注（2026-11-15） */
+.jnote { background: #fdf4e2; border-left: 3px solid #c9a86a; border-radius: 8px;
+  padding: 10px 14px; margin-bottom: 12px; }
+.jn-t { display: block; font-size: 12px; font-weight: 600; color: #8a6f3c; letter-spacing: 1px; }
+.jn-b { display: block; font-size: 12px; color: #6b5630; line-height: 1.7; margin-top: 5px; }
 
 .hall { background: #fffdf6; border: 0.5px solid rgba(120, 100, 60, 0.18); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
 .hall.lock { opacity: 0.62; }

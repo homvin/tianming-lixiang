@@ -194,14 +194,17 @@ A(CM.indexOf("OPEN_COPY ? '小六壬 · 起课'") >= 0 && CM.indexOf("OPEN_COPY 
   '两件套抬头写成三元分支（两端各写一份 const 切不掉字面量，2026-10-04 实测）');
 A(KEX.indexOf('// #ifdef H5') >= 0 && /show\s*=\s*false/.test(KEX) && /show\s*=\s*true/.test(KEX),
   '小六壬起课页：小程序端整块不渲染');
-/* 2026-10-02 二改（主人定四段式）：起课页进页不再自动起正统课，
- * 报三数起课是唯一入口。断言反转为「只接报数 + 不接时辰起课」。 */
-A(KEX.indexOf('qiKeByNums') >= 0 && KEX.indexOf('qiKeBySolar') < 0,
-  '小六壬页只接报数起课（进页不起正统课，起课入口只剩测算卡里的「起一课」）');
+/* 2026-11-15 江氏改造：进页仍不自动起课、起一课仍是唯一入口，
+ * 但引擎换成占事两转（报一个数取余 / 按今日农历日），旧三转与报三数一律不接。 */
+A(KEX.indexOf('qiKeJiangByNum') >= 0 && KEX.indexOf('qiKeJiangToday') >= 0
+  && KEX.indexOf('qiKeByNums') < 0 && KEX.indexOf('qiKeBySolar') < 0,
+  '小六壬页只接江氏两转（报数取余 / 今日农历日），不接旧三转');
 /* 2026-10-04 阿达：报数脚注搬去 copy-mode（KE_NUM_NOTE），页内只留插值。
- * 故断言的落点从「kex.vue 里有这句」改成「kex.vue 用常量 + 常量里仍有这句」。 */
-A(KEX.indexOf('KE_NUM_NOTE') >= 0 && CM.indexOf('古法以农历月、日、时起数') >= 0,
-  '报数脚注走分端常量，仍如实对照古法出处（民间通行用法，不假托正统）');
+ * 2026-11-15 江氏改造：脚注从「古法月日时三转」改成「日与时两转、末宫是原点不是答案」。 */
+A(KEX.indexOf('KE_NUM_NOTE') >= 0 && CM.indexOf('占事以日与时两转落定') >= 0
+  && CM.indexOf('末宫只是这一课站的位置') >= 0
+  && CM.indexOf('古法以农历月、日、时起数') < 0,
+  '报数脚注走分端常量，改为江氏两转口径（末宫是原点、不是答案）');
 /* 掌上版真会看见的三处（兜底卡两页 + 弹窗两处）必须走中性词常量，不得写死 */
 A(KEX.indexOf('KE_HOLD_XIAO') >= 0 && KEV.indexOf('KE_HOLD_DA') >= 0,
   '两页兜底卡走分端常量（MP 端真会渲染，不能写死「起课」）');
