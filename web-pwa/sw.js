@@ -26,10 +26,12 @@
 // 但 SW 自身内容也变 → 客户端会重新 install 新 SW，activate 时清掉旧 cache 重新拉取，
 // 避免 iOS 主屏独立 WKWebView 分区卡在旧版（v5 从 10-17 卡到 11-13 的教训）。
 // 2026-11-15 发版 bump v7：小六壬换江氏一脉一期（起课引擎 + 起课页）上线。
+// 2026-11-15 18:14 再 bump v8：v3.1「问的方向框架改造」上线 —— 该科专属分类断法、
+// 第二层对象位、结果页结论前置；起课算法一字未动，只读法与结果页整块换过。
 // 只改这一行常量与上方说明，fetch 段沿用第四修定案：导航响应原样透传、
 // 不重组、不改写窗口地址。SW 自身内容一变，客户端才会重新 install 并清旧 cache，
 // 这是 iOS 主屏独立 WKWebView 分区能拿到新版的前提。
-const CACHE = 'lixiang-v7';
+const CACHE = 'lixiang-v8';
 // 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
 const PAGE_KEY = '/__lixiang_last_page__';
 
