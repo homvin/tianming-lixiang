@@ -8,9 +8,13 @@
  *   [一] 两转与数字入口：占事永不三转、数字入口永不跳过取余、四道原书课例
  *        + 第五道防串门对照题；
  *   [二] 四层盘面：隔位排地支／六亲／六神／五星，三者起点不同源，标准验算盘逐格对；
- *   [三] 用神断课：主答案经用神、末宫不是答案、天空不下定论、旧 72 格只是提醒层；
+ *   [三] 用神断课：主答案经用神、末宫不是答案、天空不下定论、
+ *        v3.1 改由**该科专属分类断法**出话、旧 72 格提醒层已整块下线；
  *   [四] 两套不并存 / 合规 / 分端：物理隔离旧表、课程一致性显式标注、禁词零命中、
  *        H5-only、每日次数与官声不变、下册整册零进产品。
+ *
+ * 【2026-11-15 v3.1】解读层翻面：duan/bai/yi 不再取 JS_GODS，改取 JS_FENLEI；
+ * 新增第二层对象位、headline、dirNote / qiNote。起课算法五项一字未动。
  *
  * ⚠️ 断言按整串／整值匹配，改文案或改算法要先同步这里，**别调松阈值**。
  * ⚠️ 本脚本不依赖测试期开关 test-open.js，开关开或关都应该全绿。
@@ -23,10 +27,12 @@ import {
 } from '../src/logic/liuren-jiang.js';
 import {
   JS_GODS, JS_ZHI, JS_ZHI_WX, JS_SHEN_BY_ZHI, JS_SHEN_CN, JS_QIN_CN,
-  JS_STARS, JS_STAR_CN, JS_STAR_WX, JS_YONGSHEN,
+  JS_STARS, JS_STAR_CN, JS_STAR_WX, JS_YONGSHEN, JS_OBJECTS, JS_LEAN_BY_GOD,
+  JS_DIR_NOTE, JS_DIR_SRC, JS_QI_NOTE, JS_QI_KONG, JS_QI_NO_KIND,
   JS_COURSE_NOTE, JS_SRC, JS_DISCLAIMER, JS_SCOPE_NOTE,
 } from '../src/data/liuren-jiang.js';
-import { ASK_KINDS, ASK_TABLE } from '../src/data/liuren-ask.js';
+import { ASK_KINDS } from '../src/data/liuren-ask.js';
+import { JS_FENLEI, JS_FENLEI_SRC } from '../src/data/liuren-jiang-fenlei.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -212,10 +218,12 @@ A(jiangHelp('mu', '火').help === 'bang' && jiangHelp('jin', '木').help === 'ya
 head('三] 用神断课（末宫不是答案）');
 
 const KEYS = ASK_KINDS.map((k) => k.k);
-A(KEYS.length === 12 && KEYS.every((k) => {
+A(KEYS.length === ASK_KINDS.length && KEYS.every((k) => {
   const y = JS_YONGSHEN[k];
   return y && ['qin', 'shen', 'gong'].indexOf(y.type) >= 0 && y.key && y.cn;
-}), '十二科各自映射一张用神名牌，类型只许 qin／shen／gong');
+}), '每科各自映射一张用神名牌，类型只许 qin／shen／gong（数量由清单派生）');
+A(KEYS.every((k) => JS_YONGSHEN[k].key !== 'xiongdi'),
+  '无任何科取同辈位（33% 必现率会重新引回断课断链）');
 A(keAnswerJiang(std, '') === null && keAnswerJiang(null, 'xunwu') === null
   && keAnswerJiang({ jiang: false, pan: {} }, 'xunwu') === null,
   '未挑科／空课／旧课一律返回 null（页面据此只给盘面）');
@@ -226,12 +234,13 @@ A(allAns.every((a, i) => a.yongPalace === jiangYongPalace(std, JS_YONGSHEN[KEYS[
   '答案的用神临宫与独立定位函数逐科一致（不是随手挑宫）');
 A(allAns.every((a) => a.fang === JS_GODS[a.yongPalace].pos),
   '用神临哪一宫，那一宫的方位就是答案方位');
-A(JSL.indexOf('duan: g.duan') >= 0 && JSL.indexOf('绝不把 selfPalace') >= 0,
-  '主答案取用神临宫的读法（源码级：不是 selfPalace 的断辞）');
+A(JSL.indexOf('JS_FENLEI[k.k]') >= 0 && JSL.indexOf('duan: c.duan') >= 0
+  && JSL.indexOf('绝不把 selfPalace') >= 0,
+  '主答案取该科专属分类断法（源码级：不是通用六宫义、也不是 selfPalace 的断辞）');
 const offSelf = KEYS.map((k) => keAnswerJiang(std, k)).filter((a) => a && a.yongPalace !== std.selfPalace);
-A(offSelf.length > 0 && offSelf.every((a) => a.duan === JS_GODS[a.yongPalace].duan
+A(offSelf.length > 0 && offSelf.every((a) => a.duan === JS_FENLEI[a.kind][JS_GODS[a.yongPalace].k].duan
   && a.duan !== JS_GODS[std.selfPalace].duan),
-  '末宫不是答案：用神与自身不同宫时，断语随用神走', '不同宫 ' + offSelf.length + ' 科');
+  '末宫不是答案：用神与自身不同宫时，断语随该科专属读法走', '不同宫 ' + offSelf.length + ' 科');
 A(JS_GODS.every((g) => g.duan !== JS_GODS[std.selfPalace].duan || g.k === JS_GODS[std.selfPalace].k),
   '六宫读法各不相同（不会碰巧与自身宫同句而蒙混过关）');
 
@@ -247,13 +256,53 @@ for (let d = 0; d < 6 && !kongCase; d++) {
     if (a && k.pan[a.yongPalace].star === 'tiankong') kongCase = a;
   }
 }
-A(!!kongCase && kongCase.help === 'kong' && kongCase.starNote.indexOf('不下定论') >= 0,
-  '天空临用神宫时，答案只说空着、不下定论');
-A(allAns.every((a) => !a.rhythm || (a.rhythm.tag.indexOf('非原书断语') >= 0
-  && a.rhythm.duan === ASK_TABLE[a.kind][JS_GODS[a.yongPalace].k].duan)),
-  '旧 72 格降级为节奏提醒，逐格取自原表且显式标注非原书断语');
-A(KEX.indexOf('ans.rhythm.tag') >= 0 && KEX.indexOf('节 奏 提 醒') >= 0,
-  '节奏提醒卡不与主答案混排（独立卡 + 标注）');
+A(!!kongCase && kongCase.help === 'kong' && kongCase.starNote.indexOf('不下定论') >= 0
+  && kongCase.qiNote === JS_QI_KONG,
+  '天空临用神宫时，答案只说空着、不下定论，应期也不下量级判断');
+/* v3.1：旧 72 格提醒层整块下线；主答案三段改由该科专属分类断法产出。 */
+A(allAns.every((a) => a.rhythm === undefined
+  && a.duan === JS_FENLEI[a.kind][JS_GODS[a.yongPalace].k].duan
+  && a.yi === JS_FENLEI[a.kind][JS_GODS[a.yongPalace].k].yi),
+  '主答案三段逐格取自该科专属分类断法，旧提醒层已退出返回值');
+A(KEX.indexOf('ans.rhythm') < 0 && KEX.indexOf('节 奏 提 醒') < 0
+  && JSL.indexOf('ASK_TABLE') < 0 && JSL.indexOf('rhythm') < 0,
+  '旧 72 格提醒卡与 rhythm 字段整块下线（校验不再替旧框架背书）');
+A(JS_GODS.map((g) => g.k).every((g) => JS_FENLEI.xiangchu[g].duan !== JS_FENLEI.qiucai[g].duan),
+  '一票否决换汤不换药：同一宫下「姻缘」与「求财」也给出不同的话');
+/* 一句话结论：明确倾向、含该科专属断辞，且不带自身宫名 */
+A(Object.keys(JS_LEAN_BY_GOD).length === 6, '结论倾向词由用神临宫派生（六宫各一词）');
+A(allAns.every((a) => a.headline && a.headline.indexOf(a.duan.replace(/。$/, '')) >= 0
+  && Object.values(JS_LEAN_BY_GOD).some((w) => a.headline.indexOf(w) === 0)),
+  '每科都有一句明确倾向的收束判断，且含该科专属断辞');
+A(allAns.every((a) => a.headline.indexOf(JS_GODS[std.selfPalace].n) < 0),
+  '结论句不含自身宫名（末宫只是坐标原点）');
+A(allAns.every((a) => a.fenleiShort && a.fenleiSrc
+  && a.fenleiShort === JS_FENLEI_SRC[a.kind].short),
+  '答案带该科断法短名与出处（问的不同、读法不同）');
+/* 方向 / 应期两个常驻段：两套并存、互不赋值 */
+A(allAns.every((a) => a.dirNote === JS_DIR_NOTE[std.selfPalace] && a.dirNote && a.dirNote !== a.fang),
+  '方向常驻段恒由自身宫派生，与配表方位互不赋值');
+A(allAns.every((a) => a.qiNote && a.qiNote !== a.fang && a.fang === JS_GODS[a.yongPalace].pos),
+  '应期常驻段非空、fang 恒等于用神临宫的配表方位');
+/* 第二层「问的是谁」：只换名牌、不换读法，任一组合不得断链 */
+const OBJ = (JS_OBJECTS || []).filter((o) => o.qin);
+A(OBJ.length === 5 && OBJ.every((o) => o.qin !== 'xiongdi'),
+  '对象位只留五个 100% 必现位，不含同辈位');
+let objBad = 0;
+let objTotal = 0;
+for (let d = 1; d <= 6; d++) {
+  for (let h = 0; h < 12; h++) {
+    const k = qiKeJiangByDay(d, h);
+    KEYS.forEach((kk) => OBJ.forEach((o) => {
+      objTotal++;
+      const a = keAnswerJiang(k, kk, o.k);
+      if (!a || !(a.yongPalace >= 0 && a.yongPalace < 6) || a.kind !== kk
+        || a.objectKey !== o.k || a.yongshen.key !== o.qin) objBad++;
+    }));
+  }
+}
+A(objBad === 0, '主科 × 对象位 × 72 盘穷举全部能换牌且读法仍由主科定',
+  objTotal + ' 组 / 不符 ' + objBad);
 const rot = jiangRotate(std, 1);
 A(rot && rot.rotated === true && rot.selfPalace === 1 && rot.pan[1].qin === 'zishen'
   && rot.pan[1].zhi === std.pan[1].zhi,
@@ -270,8 +319,12 @@ A(OLD_FNS.every((f) => KEX.indexOf(f) < 0)
   && !/(?<![A-Za-z])keAnswer(?![A-Za-z])/.test(KEX),
   '起课页不引用任何旧马前课引擎函数（keAnswer 按整词边界判，不误伤江氏函数）');
 A(KEX.indexOf('liuren-tri') < 0 && KEX.indexOf('ASK_TABLE') < 0
+  && KEX.indexOf('liuren-ask-legacy') < 0 && JSL.indexOf('liuren-ask-legacy') < 0
   && KEX.indexOf('三 宫 同 参') < 0,
-  '旧三宫组合表与 72 格断辞一旦被页面重新引用即判失败');
+  '旧三宫组合表与 72 格断辞一旦被页面或引擎重新引用即判失败');
+A(KEX.indexOf('notes2') >= 0 && KEX.indexOf('往哪边留意') >= 0
+  && KEX.indexOf('这一阵的量级') >= 0,
+  '两个常驻段（方向 / 应期）已上结果页，旧提醒卡位置由它接替');
 A(OLDJ.indexOf('deprecated') >= 0 && OLDX.indexOf('deprecated') >= 0
   && R('src/data/liuren-tri.js').indexOf('deprecated') >= 0,
   '旧引擎／旧六宫表／三宫组合表均已标 deprecated 归档');
@@ -346,22 +399,37 @@ scan('江氏引擎', JSL);
 scan('起课页（江氏两转）', KEX);
 scan('江氏展示文案', SHOW_TEXT());
 const ALL_ANS_TEXT = [];
+const OBJ_SHORT = JS_OBJECTS.filter((o) => o.qin).slice(0, 2).map((o) => o.k);
 for (let d = 1; d <= 6; d++) {
   const k = qiKeJiangByDay(d, 10);
-  KEYS.forEach((kk) => ALL_ANS_TEXT.push(JSON.stringify(keAnswerJiang(k, kk))));
+  KEYS.forEach((kk) => {
+    ALL_ANS_TEXT.push(JSON.stringify(keAnswerJiang(k, kk)));
+    OBJ_SHORT.forEach((o) => ALL_ANS_TEXT.push(JSON.stringify(keAnswerJiang(k, kk, o))));
+  });
 }
 const ansText = ALL_ANS_TEXT.join('\n');
 const hardHit = HARD.filter((w) => SHOW_TEXT().indexOf(w) >= 0 || ansText.indexOf(w) >= 0);
-A(hardHit.length === 0, '江氏展示文案与 72 组答案 · 硬禁／狠词单字零命中', hardHit.join('、'));
+A(hardHit.length === 0, '江氏展示文案、分类断法表与全部答案 · 硬禁／狠词单字零命中', hardHit.join('、'));
 A(ansText.indexOf('空亡') < 0, '新拼的读法句子里只写「空」，不带六宫固定名进句');
+A(ansText.indexOf('算命') < 0 && ansText.indexOf('占卜') < 0,
+  '答案对象里不出现自曝工具类的词');
 
 function SHOW_TEXT() {
+  const cells = Object.keys(JS_FENLEI).map((k) => Object.keys(JS_FENLEI[k])
+    .map((g) => JS_FENLEI[k][g].duan + JS_FENLEI[k][g].bai + JS_FENLEI[k][g].yi).join('\n')).join('\n');
   return [
     JS_GODS.map((g) => g.xiang + g.duan + g.bai + g.yi + g.pos + (g.posPending || '')).join('\n'),
     Object.values(JS_QIN_CN).join('\n'),
     Object.values(JS_SHEN_CN).join('\n'),
     Object.values(JS_STAR_CN).join('\n'),
     Object.values(JS_YONGSHEN).map((y) => y.cn).join('\n'),
+    Object.values(JS_LEAN_BY_GOD).join('\n'),
+    JS_OBJECTS.map((o) => o.n + o.cn).join('\n'),
+    ASK_KINDS.map((k) => k.n + k.sub + k.guide).join('\n'),
+    cells,
+    Object.values(JS_FENLEI_SRC).map((s) => s.short + s.src).join('\n'),
+    JS_DIR_NOTE.join('\n'), JS_DIR_SRC,
+    JS_QI_NOTE.join('\n'), JS_QI_KONG, JS_QI_NO_KIND,
     JS_SRC, JS_DISCLAIMER, JS_COURSE_NOTE, JS_SCOPE_NOTE,
   ].join('\n');
 }

@@ -16,7 +16,7 @@
 // 保证「排盘用的时辰」与「起课用的时辰」是同一把尺子，不会两处打架。
 
 import { LIU_GODS, QIKE_STEPS, SHI_CHEN, LIUREN_SRC, LIUREN_DISCLAIMER } from '../data/liuren-xiao.js';
-import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../data/liuren-ask.js';
+import { ASK_KINDS, ASK_TABLE, ASK_SRC, ASK_DISCLAIMER } from '../data/liuren-ask-legacy.js';
 import { TRI_COMBO, TRI_SAME } from '../data/liuren-tri.js';
 import { Lunar } from '../engine/esm/lunar.js';
 import { solarTst, shichenIndex } from './course-clock.js';

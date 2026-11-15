@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 // 【料的来源 · 不新造断语】
 // 所有句子都从两处已过审的语料拼装：data/liuren-xiao.js（六宫本表）与
-// data/liuren-ask.js（分科读法 36 格）。本文件只做**组织**，不写新的断语——
+// data/liuren-ask-legacy.js（归档的 72 格分科读法）。本文件只做**组织**，不写新的断语——
 // 免得同一件事两处文案打架，也免得新句子撞合规扫描器。
 //
 // 【条目格式】⚠️ 与 logic/lesson.js 的 kpPages 同一格式：sec 是**独立的一条**，
@@ -15,7 +15,7 @@
 // 【合规】全库扫描器读整个文件、连注释一起，注释里别抄禁用词（见 tools/_ban.mjs）。
 
 import { LIU_GODS } from './liuren-xiao.js';
-import { ASK_KINDS, ASK_TABLE } from './liuren-ask.js';
+import { ASK_KINDS, ASK_TABLE } from './liuren-ask-legacy.js';
 
 const CN = ['一', '二', '三', '四', '五', '六'];
 

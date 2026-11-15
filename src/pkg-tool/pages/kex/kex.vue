@@ -1,12 +1,13 @@
 <template>
-  <!-- 小六壬 · 起课（2026-10-01 建页；2026-11-15 换江氏一脉）
-       【2026-11-15 江氏改造后的版面，从上到下三段】
+  <!-- 小六壬 · 起课（2026-10-01 建页；2026-11-15 换江氏一脉；同日 v3.1 重排解读层）
+       【2026-11-15 v3.1 改造后的版面，从上到下三段】
          ① 当下时辰卡（原样不动）；
          ② 测算卡——报一个数（先除以六取余）或按今日农历日，选占事时辰，
-            再挑问的方向（十二科映射成该盯的那张名牌），点「起一课」；
-         ③ 结果区——掌诀图（占事两转、路线三点）→ 答案卡（用神临宫断课）
-            → 六宫四层盘面（座位／坐着的人／头顶那层／性质）→ 节奏提醒
-            → 出处与免责合并成一段 → 课历。
+            挑「问的方向」（主科清单）与「问的是谁」（第二层对象位），点「起一课」；
+         ③ 结果区——掌诀图 → 答案卡（结论前置 / 主次分明 / 推理链固定顺序）
+            → 六宫四层盘面（只作证据）→ 方向 / 应期两个常驻段 → 出处与免责一处 → 课历。
+       【解读链】分科 → 取用神（对象位可换牌）→ 该科专属分类断法读用神临宫
+            → 叠自身 / 五星 / 六神 → 收束成一句 → 落地动作；六宫通用义只作语料。
        【2026-10-29 主人：六宫科普卡挪去 书院—考选—六壬 门口，起课页不放】
          科普卡本体见 components/liuren-gongcard（挂在 pkg-school/pages/exam 的六壬 tab）。
        【次数】一天免费测 2 次（ke-quota.js），多了以官声换；进页不起课也不计次。
@@ -16,7 +17,7 @@
             不是答案；主答案先取该盯的那张名牌，看它落在哪一宫，再对照自身与头顶那层。
             三宫同参（三传叙事）与三起法已随两转下线，勿凑三卡、勿接旧引擎。
             只讲节奏与分寸，不判结果、不承诺成败；出处如实写江氏一脉，不假托古籍。
-       分端口径：小程序端整块不渲染（H5 放开、小程序克制），与今日一课一致。
+       分端口径：小程序端整块不渲染（H5 放开、小程序收敛），与今日一课一致。
        ⚠️ 2026-10-04 阿达：整块用 template 条件编译切掉，不只是 v-if="show"。
           v-if 只挡渲染，「报数起课」等字面量照样躺在 kex.wxml 里，拆包看得见。 -->
   <!-- #ifdef H5 -->
@@ -43,7 +44,7 @@
     <!-- ② 测算卡：江氏占事两转（日起一转、时辰一转）+ 挑方向 + 起一课 -->
     <view v-if="!blocked" class="card">
       <text class="ct">测 一 桩</text>
-      <text class="csub">先点下面「问的方向」选好要问哪类事，再起一课——结果先取该盯的那张名牌，再看它落在哪一宫，一步到位。</text>
+      <text class="csub">先点下面「问的方向」选好要问哪类事，想再细分就点「问的是谁」，然后起一课。结果先给一句结论，再摊开推它的四步，盘面放最后当证据。</text>
 
       <text class="ct ct2">起 法</text>
       <view class="modes">
@@ -77,7 +78,19 @@
           <text v-if="k.vip && !member" class="kdl">会</text>
         </view>
       </view>
-      <text v-if="!member" class="vipnote">带「会」的六科（姻缘 · 求谋 · 文书 · 移徙 · 词讼 · 访人）是会员研习内容，基础六科不限。</text>
+      <text v-if="!member" class="vipnote">带「会」的那几科（{{ vipNames }}）是会员研习内容，其余不限。</text>
+
+      <!-- 第二层「问的是谁」（主人 2026-11-15 拍板一期上）：
+           只列一盘里 100% 必现的五个对象位，改的是「盯哪张名牌」，读法仍由主科定。
+           同辈位必现率不足，数据层留口但不进选择界面，免得重新引回断课断链。 -->
+      <text class="ct ct2">再 选 · 问 的 是 谁</text>
+      <view class="objs">
+        <view v-for="o in objects" :key="o.k" class="ob" :class="{ on: objectKey === o.k }" @tap="pickObject(o.k)">
+          <text class="obn">{{ o.n }}</text>
+        </view>
+      </view>
+      <text class="obnote">不点就按这一科本来的那张牌读；点了，就改盯那一头，读法仍按上面选的方向。</text>
+
       <text v-if="!kind" class="kpre">没选方向也没关系，先看这一课；想看某科读法，先点上面「问的方向」再起课。</text>
       <text v-if="kind" class="kback" @tap="pickKind('')">不挑了，只看这一课</text>
       <view class="go" @tap="qiByNum">起 一 课</view>
@@ -99,11 +112,12 @@
         <text class="palm-sub">六宫在三拃六节上，顺时针数；亮起的就是这一课走过的路。</text>
       </view>
 
-      <!-- ④-A 答案卡：江氏断课——先取该盯的那张名牌，看它落在哪一宫，再对照自身与头顶那层 -->
+      <!-- ④-A 答案卡：结论前置 / 主次分明 / 推理链固定顺序
+           （v2 §4 八段结构契约 + v3.1 §4.7 四条；八行属性平铺已废） -->
       <view class="card godcard">
         <text class="ct">{{ ans ? (ans.kindName + ' · 这 一 问') : '这 一 课 · 先 看 盘 面' }}</text>
 
-        <!-- 推算来路：两转，一步一格 -->
+        <!-- ⓪ 输入回显 + ① 推算来路：数字、时辰、取余、转数与两个落宫的职责全摆出来 -->
         <view v-if="derive.length" class="dv">
           <text class="dv-l">怎么落的</text>
           <view class="dv-r">
@@ -111,22 +125,43 @@
             <text v-for="(s, i) in derive" :key="i" class="dv-s">{{ s.tag }} → {{ s.v }}</text>
           </view>
         </view>
+        <text class="dv-duty">{{ echoNote }}</text>
+
+        <!-- ② 一句话结论：加粗独立一行，明确倾向，且必须排在盘面表之前 -->
+        <view class="hlcard">
+          <text class="hl-l">这 一 句</text>
+          <text class="hl-v">{{ headline }}</text>
+        </view>
 
         <view v-if="ans" class="ansbody">
-          <view class="arow"><text class="arl">该盯哪张</text><text class="arv">{{ ans.yongshen.cn }}</text></view>
-          <view class="arow"><text class="arl">这一句</text><text class="arv">{{ ans.duan }}</text></view>
-          <view class="arow"><text class="arl">展开说</text><text class="arv">{{ ans.bai }}</text></view>
-          <view class="arow"><text class="arl">你自己</text><text class="arv">{{ ans.selfNote }}</text></view>
-          <view class="arow"><text class="arl">头顶那层</text><text class="arv">{{ ans.starNote }}</text></view>
-          <view class="arow"><text class="arl">事情性质</text><text class="arv">{{ ans.shenNote }}</text></view>
+          <!-- ③ 挑牌：一句话把视线从六格收到一格，并说清这一问按哪套读法 -->
+          <view class="pickrow">
+            <text class="pk-l">该盯哪张</text>
+            <text class="pk-v">「{{ ans.yongshen.cn }}」，它落在「{{ ans.yongGod }}」</text>
+          </view>
+          <view class="pickrow pk-src">
+            <text class="pk-l">按哪套读</text>
+            <text class="pk-v">{{ ans.fenleiShort }}<text v-if="ans.objectName"> · 改盯「{{ ans.objectName }}」那一头</text></text>
+          </view>
+
+          <!-- ④ 四步叠读：顺序固定、带序号，不并列平铺、不堆形容词 -->
+          <view class="steps">
+            <view class="step"><text class="sn">1</text><view class="sb"><text class="st">这一格怎么读</text><text class="sv">{{ ans.duan }} {{ ans.bai }}</text></view></view>
+            <view class="step"><text class="sn">2</text><view class="sb"><text class="st">回头看自己</text><text class="sv">{{ ans.selfNote }}</text></view></view>
+            <view class="step"><text class="sn">3</text><view class="sb"><text class="st">头顶那层</text><text class="sv">{{ ans.starNote }}</text></view></view>
+            <view class="step"><text class="sn">4</text><view class="sb"><text class="st">事情性质</text><text class="sv">{{ ans.shenNote }}</text></view></view>
+          </view>
+
+          <!-- ⑤ 落地：可照做的条目 + 六宫配表方位（与下面的「往哪边留意」两套并存） -->
           <view class="arow ado"><text class="arl">怎么做</text>
             <view class="arv-col"><text v-for="(s, i) in doSteps" :key="i" class="arv">{{ s }}</text></view>
           </view>
-          <view class="arow"><text class="arl">留意方位</text><text class="arv">{{ ans.fang }}</text></view>
+          <view class="arow"><text class="arl">这一宫的方位</text><text class="arv">{{ ans.fang }}</text></view>
         </view>
         <block v-else>
-          <view class="arow"><text class="arl">这一课</text><text class="arv">六宫盘面在下面，落处只是这一课站的位置，不是答案。</text></view>
-          <text v-if="!kind" class="gtip">想看某一问怎么读？下次先点「问的方向」选好再起课，结果会先替你找出该盯的那张名牌。</text>
+          <!-- 兜底：没选方向也有一句话 + 引导，不回退成六行裸表当结论 -->
+          <view class="arow"><text class="arl">这一课</text><text class="arv">这一课只落下你自己这头的位置，不是答案；六宫盘面在下面，当证据看。</text></view>
+          <text class="gtip">想看某一问怎么读？下次先点「问的方向」选好再起课，结果会先替你找出该盯的那张名牌。</text>
         </block>
       </view>
 
@@ -134,7 +169,7 @@
            三宫同参（初/中/末三传叙事）已随两转下线——原书不按三段叙事断，勿凑三卡。 -->
       <view class="card">
         <text class="ct">六 宫 · 四 层 盘 面</text>
-        <text class="csub">座位是六宫（不动），坐着的人随这一课的地支来，头顶那层从日落之宫顺排。逐格看下来——</text>
+        <text class="csub">这是证据，不是答案。座位是六宫（不动），坐着的人随这一课的地支来，头顶那层从日落之宫顺排；亮起的两行分别是你自己与这一问该盯的那张名牌。</text>
         <view class="pan-hd">
           <text class="ph">座 位</text><text class="ph">坐 着 的 人</text>
           <text class="ph">头 顶 那 层</text><text class="ph">性 质</text>
@@ -162,12 +197,14 @@
         </view>
       </view>
 
-      <!-- 节奏提醒层：旧 72 格降级，显式标注是本产品整理的建议，不是原书断语 -->
-      <view v-if="ans && ans.rhythm" class="card rhythm">
-        <text class="ct">节 奏 提 醒</text>
-        <text class="rh-tag">{{ ans.rhythm.tag }}</text>
-        <text class="rh-d">{{ ans.rhythm.duan }}</text>
-        <text class="rh-b">{{ ans.rhythm.bai }}</text>
+      <!-- ⑥ 两个常驻段（原书第 16 / 25 项）：方向以自身宫为坐标、应期以用神临宫为准。
+           任一主科都带，没挑方向的兜底课也带；一律免费、不占主科格子、不占会员名额。
+           旧 72 格的「节奏提醒」卡已随 v3.1 整块下线，旧读法不再进起课链路。 -->
+      <view class="card notes2">
+        <text class="ct">再 补 两 句</text>
+        <view class="nrow"><text class="nl">往哪边留意</text><text class="nv">{{ notes.dir }}</text></view>
+        <view class="nrow"><text class="nl">这一阵的量级</text><text class="nv">{{ notes.qi }}</text></view>
+        <text class="nsrc">{{ notes.src }}</text>
       </view>
 
       <!-- 出处 + 免责合并成一段（2026-10-02 主人：免责说明太多，留一个就好） -->
@@ -207,8 +244,11 @@
 </template>
 
 <script>
-import { qiKeJiangByNum, qiKeJiangToday, jiangKinds, keAnswerJiang } from '../../../logic/liuren-jiang.js';
-import { JS_ZHI, JS_GODS, JS_QIN_CN, JS_SHEN_CN, JS_STAR_CN } from '../../../data/liuren-jiang.js';
+import { qiKeJiangByNum, qiKeJiangToday, jiangKinds, jiangObjects, keAnswerJiang } from '../../../logic/liuren-jiang.js';
+import {
+  JS_ZHI, JS_GODS, JS_QIN_CN, JS_SHEN_CN, JS_STAR_CN,
+  JS_DIR_NOTE, JS_DIR_SRC, JS_QI_NO_KIND,
+} from '../../../data/liuren-jiang.js';
 import LiurenPalm from '../../../components/liuren-palm/liuren-palm.vue';
 import { solarTst, shichenAt, lunarToday, pad2 } from '../../../logic/course-clock.js';
 import { courseLng } from '../../../store/course.js';
@@ -225,7 +265,7 @@ import { saveKe, listKe, delKe, nowStamp } from '../../../store/ke-log.js';
 import { KE_COPY, KE_COST } from '../../../logic/ke-quota.js';
 import { isMember } from '../../../store/membership.js';
 import { keTake, keStat, creditTotal } from '../../../store/progress.js';
-// 2026-10-04 阿达：对外文案取分端常量，不写死（写死则 MP 包里照样有字面量）
+// 2026-10-04 阿达：对外文案取分端常量，不设常量（写进模板则 MP 包里照样有字面量）
 import { KE_LABEL_XIAO, KE_HOLD_XIAO, KE_TOAST, KE_GUIDE_XIAO, KE_NUM_NOTE, KE_REKIND_TOAST } from '../../../data/copy-mode.js';
 
 // 起课属课式展示，小程序端不上（H5 才渲染）。条件编译注释对 JS 生效。
@@ -251,8 +291,10 @@ export default {
       panFold: false,  // 术语进二级折叠（主人：主文案比喻打头、零术语）
       /* 会员态快照（2026-10-29）：H5 端据此拦 vip 科与全局对照；MP 端 isMember 恒 true */
       member: true,
-      kinds: jiangKinds(),  // 十二科清单（模板只能读 data，import 的裸函数模板够不着）
+      kinds: jiangKinds(),  // 主科清单（模板只能读 data，import 的裸函数模板够不着）
+      objects: jiangObjects(), // 第二层「问的是谁」：只列一盘里必现的对象位
       kind: '',   // 当前选的方向；空 = 不挑，只看盘面
+      objectKey: '', // 当前改盯的那一头；空 = 按主科本来的名牌读
       // 课历：起过的课留痕（仅展示用，写入在 qiByNum 成功后）
       keList: [],
       keShowAll: false,
@@ -308,9 +350,44 @@ export default {
       }
       return '报一个数，先除以 6 取余（整除作 6），以余数作第一转的日；再由那一宫起时辰，数到所选时辰。';
     },
-    /** 江氏断课：经用神出话；未选方向则只给盘面，不把落宫当答案 */
+    /** 江氏断课：分科 + 对象位取用神 → 该科专属断法；未选方向则只给盘面，不把落宫当答案 */
     ans() {
-      return keAnswerJiang(this.cur, this.kind);
+      return keAnswerJiang(this.cur, this.kind, this.objectKey);
+    },
+    /** 会员研习科名由清单派生（科目换了不用跟着改这行小字） */
+    vipNames() {
+      return (this.kinds || []).filter((k) => k.vip).map((k) => k.n).join(' · ');
+    },
+    /** 输入回显 + 两转职责：可复现、可验算（v2 §4 第 0 / 1 段） */
+    echoNote() {
+      const ke = this.cur;
+      if (!ke) return '';
+      const first = ke.mode === 'number'
+        ? ('报数 ' + ke.rawNum + ' → 除以 6 余 ' + ke.dayNum + '（余 0 当 6）')
+        : ('农历 ' + ke.dayNum + ' 日');
+      let s = first + ' · ' + ke.zhi + '时 · 共两转（起始那格算第 1 下）。'
+        + '日落之宫是头顶那层的起点，末宫只是你自己站的位置。';
+      if (this.objectKey) {
+        const o = (this.objects || []).filter((x) => x.k === this.objectKey)[0];
+        if (o) s += ' 这一问另改盯「' + o.n + '」那一头。';
+      }
+      return s;
+    },
+    /** 一句话结论：加粗独立一行。挑了科用解读层收束句，没挑科也不降级成裸表 */
+    headline() {
+      if (this.ans) return this.ans.headline;
+      if (this.cur) return '这一课只落下你自己这头的位置，还没定方向；先挑一问，才谈得上怎么读。';
+      return '';
+    },
+    /** 方向 / 应期两个常驻段：任一主科与兜底课都给，恒与 fang 两套并存 */
+    notes() {
+      if (this.ans) return { dir: this.ans.dirNote, qi: this.ans.qiNote, src: this.ans.dirSrc };
+      if (!this.cur) return { dir: '', qi: '', src: '' };
+      return {
+        dir: JS_DIR_NOTE[this.cur.selfPalace] || '',
+        qi: JS_QI_NO_KIND,
+        src: JS_DIR_SRC,
+      };
     },
     /** 六宫四层盘面：主行全是替换词（零术语），术语在二级折叠里才出现 */
     panRows() {
@@ -437,6 +514,19 @@ export default {
       this.kind = k || '';
       this.guide = kk ? kk.guide : KE_GUIDE_XIAO;
     },
+    /** 第二层「问的是谁」：与挑方向同一计费口径 —— 起完课再换对象 = 下一桩，
+     *  清掉当前课，重新点「起一课」才计次；点当前已选不算切换。 */
+    pickObject(k) {
+      const kk = String(k || '');
+      if (this.cur) {
+        if (kk === this.objectKey) return;
+        this.objectKey = kk;
+        this.cur = null;
+        uni.showToast({ title: KE_REKIND_TOAST, icon: 'none', duration: 2200 });
+        return;
+      }
+      this.objectKey = kk;
+    },
     /** 去会员中心（小六壬 vip 科与全局对照的引导出口） */
     goMember() {
       uni.navigateTo({ url: '/pkg-school/pages/member/member' });
@@ -461,6 +551,8 @@ export default {
         cur: cur,
         kind: this.kind || '',
         kindName: (this.kinds.find((x) => x.k === this.kind) || {}).n || '',
+        objectKey: this.objectKey || '',
+        objectName: (this.objects.find((x) => x.k === this.objectKey) || {}).n || '',
       };
       saveKe(r);
       this.keList = listKe();
@@ -475,6 +567,7 @@ export default {
       }
       this.cur = rec.cur;
       this.kind = rec.kind || '';
+      this.objectKey = rec.objectKey || '';
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级 */ }
     },
     delThisKe(id) {
@@ -501,6 +594,7 @@ export default {
     again() {
       this.n1 = '';
       this.kind = '';
+      this.objectKey = '';
       this.panFold = false;
       this.guide = KE_GUIDE_XIAO;
       try { uni.pageScrollTo({ scrollTop: 0, duration: 200 }); } catch (e) { /* 降级：停原地 */ }
@@ -568,6 +662,15 @@ export default {
   background: #a4561c; color: #fff8ea; font-size: 17rpx; line-height: 28rpx; text-align: center; }
 .kd.lk .kdn { color: #9a8a68; }
 .vipnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 2rpx; }
+/* 第二层「问的是谁」：三列一行，只留对象名 */
+.objs { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.ob { width: 31.5%; margin: 0 2.5% 10rpx 0; padding: 11rpx 4rpx; text-align: center; box-sizing: border-box;
+  border: 1rpx solid rgba(120, 100, 60, 0.24); border-radius: 10rpx; background: #fff; }
+.ob:nth-child(3n) { margin-right: 0; }
+.ob.on { background: #f6e6c8; border-color: #c8863a; }
+.obn { display: block; font-size: 21rpx; font-weight: 600; color: #8a744a; }
+.ob.on .obn { color: #a4561c; }
+.obnote { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 2rpx; }
 .kback { display: block; font-size: 21rpx; color: #a4561c; text-align: right; margin-top: 4rpx; }
 .kpre { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 6rpx; }
 
@@ -600,11 +703,38 @@ export default {
 .pe-g { flex: 0 0 96rpx; font-size: 21rpx; color: #6b5630; font-weight: 600; }
 .pe-v { flex: 1; font-size: 19rpx; color: #8a744a; line-height: 1.7; }
 
-/* 节奏提醒层（旧 72 格降级，显式标注非原书断语） */
-.rhythm { background: #fffcf3; }
-.rh-tag { display: block; font-size: 18rpx; color: #a5947a; line-height: 1.6; margin-bottom: 10rpx; }
-.rh-d { display: block; font-size: 24rpx; color: #5c4a26; line-height: 1.8; }
-.rh-b { display: block; font-size: 21rpx; color: #8a744a; line-height: 1.8; margin-top: 8rpx; }
+/* 输入回显与两转职责（结论之前的可验算信息） */
+.dv-duty { display: block; font-size: 19rpx; color: #8a744a; line-height: 1.75; margin-top: 8rpx; text-align: left; }
+
+/* 一句话结论：加粗独立卡，必须排在盘面表之前 */
+.hlcard { margin-top: 16rpx; padding: 18rpx; background: #f6e6c8; border-left: 6rpx solid #c8863a;
+  border-radius: 10rpx; text-align: left; }
+.hl-l { display: block; font-size: 19rpx; color: #a4561c; letter-spacing: 2rpx; margin-bottom: 8rpx; }
+.hl-v { display: block; font-size: 29rpx; font-weight: 700; color: #3d2f14; line-height: 1.75; }
+
+/* 挑牌 + 这一问按哪套读法 */
+.pickrow { display: flex; align-items: flex-start; margin-top: 14rpx; text-align: left; }
+.pk-l { flex: 0 0 132rpx; font-size: 20rpx; color: #a08a5c; padding-top: 4rpx; }
+.pk-v { flex: 1; font-size: 24rpx; color: #5c4a26; line-height: 1.8; }
+.pk-src { margin-top: 8rpx; padding-bottom: 12rpx; border-bottom: 1rpx dashed #e0d0ad; }
+.pk-src .pk-v { font-size: 21rpx; color: #8a6f3c; }
+
+/* 四步叠读：顺序固定、带序号，不并列平铺 */
+.steps { margin-top: 14rpx; text-align: left; }
+.step { display: flex; align-items: flex-start; margin-bottom: 12rpx; }
+.sn { flex: 0 0 36rpx; height: 36rpx; line-height: 36rpx; text-align: center; border-radius: 18rpx;
+  background: #c58f4e; color: #fff; font-size: 20rpx; margin-right: 12rpx; }
+.sb { flex: 1; }
+.st { display: block; font-size: 20rpx; color: #a4561c; margin-bottom: 2rpx; }
+.sv { display: block; font-size: 23rpx; color: #5c4a26; line-height: 1.8; }
+
+/* 方向 / 应期两个常驻段（旧「节奏提醒」卡已整块下线） */
+.notes2 { background: #fffcf3; }
+.nrow { display: flex; align-items: flex-start; margin-top: 12rpx; text-align: left; }
+.nl { flex: 0 0 150rpx; font-size: 20rpx; color: #fff; background: #9a8a68; border-radius: 6rpx;
+  padding: 3rpx 10rpx; margin-right: 14rpx; line-height: 1.5; }
+.nv { flex: 1; font-size: 22rpx; color: #5c4a26; line-height: 1.8; }
+.nsrc { display: block; font-size: 18rpx; color: #a5947a; line-height: 1.7; margin-top: 12rpx; }
 
 /* 掌诀卡副注（2026-11-13 挪位后补：图下一行小字，说清怎么看） */
 .palm-sub { display: block; font-size: 19rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; text-align: center; }

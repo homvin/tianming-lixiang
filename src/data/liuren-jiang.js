@@ -4,6 +4,10 @@
 // 本文件只服务「起一课」页与江氏引擎。课程／题库／科普卡讲的仍是通行掌诀一系
 // （月起日、日上起时三转），见 liuren-xiao.js；两套共享的只有掌诀点位与六宫次序，
 // 配表、断辞、读法绝不交叉引用。过渡期的显式标注见 JS_COURSE_NOTE。
+// 【v3.1 主次】主答案由 data/liuren-jiang-fenlei.js 的**该科专属六宫断法**产出；
+// 本文件的 JS_GODS.duan / bai / yi 已降为语料层，只在盘面座位与二级折叠里出现，
+// 不再进主答案。旧马前课一系的 72 格读法在 data/liuren-ask-legacy.js 归档，
+// 只供题库与科普，起课链路一律不读。
 //
 // 【资料来源】
 // 据《江春义小六壬祖传授徒资料》上册整理，配表一律取开头「校订要目」的人工核对数据；
@@ -126,23 +130,73 @@ export const JS_STAR_CN = {
 /** 五星五行（天空无五行，不参与帮压） */
 export const JS_STAR_WX = { mu: '木', huo: '火', tu: '土', jin: '金', shui: '水', tiankong: '' };
 
-/** 十二科 → 用神映射。
+/** 主科 → 用神映射（v3.1 定稿，逐项与 data/liuren-ask.js 的 ys 一致）。
  *  type: qin（六亲）/ shen（六神）/ gong（宫）。取错用神则后面全白算，故在此定稿。
- *  原书第十章条目经 OCR 复核；婚姻、疾病、身体一类按主人红线不设，也不做合婚判断。 */
+ *  ⚠️ 上榜的每一张名牌都必须在 12 时辰 × 6 日落之宫里 100% 可落宫：
+ *     同辈位在一盘里只四成时辰出现，故任何主科都不取它，从根上免掉断课断链。
+ *  「姻缘」按主人拍板保留二字，取参看的那一神作主用神，只讲相处节奏、不做合婚判断。 */
 export const JS_YONGSHEN = {
-  xunwu:   { type: 'shen', key: 'xuanwu',  cn: '还没露面的那样东西' },
-  chuxing: { type: 'gong', key: 'xiaoji',  cn: '这一趟出门' },
-  dengren: { type: 'shen', key: 'zhuque',  cn: '要等的那条音信' },
-  banshi:  { type: 'qin',  key: 'zishen',  cn: '这件事里你自己' },
-  koushe:  { type: 'shen', key: 'zhuque',  cn: '那场卡住你的对话' },
-  qiucai:  { type: 'qin',  key: 'qicai',   cn: '钱、东西、这笔账' },
-  yinyuan: { type: 'qin',  key: 'xiongdi', cn: '相处里的同辈搭子' },
-  qiumou:  { type: 'qin',  key: 'guangui', cn: '管着这件事的那一头' },
-  wenshu:  { type: 'shen', key: 'zhuque',  cn: '那一纸文书或消息' },
-  yitu:    { type: 'gong', key: 'xiaoji',  cn: '要搬动的那一处' },
-  cisong:  { type: 'shen', key: 'gouchen', cn: '那段来回拉扯的争议' },
-  fangren: { type: 'shen', key: 'zhuque',  cn: '要见的那个人' },
+  xunwu:    { type: 'shen', key: 'xuanwu',   cn: '还没露面的那样东西' },
+  chuxing:  { type: 'gong', key: 'xiaoji',   cn: '这一趟出门' },
+  yinxin:   { type: 'shen', key: 'zhuque',   cn: '要等的那条音信' },
+  qiucai:   { type: 'qin',  key: 'qicai',    cn: '钱、东西、这笔账' },
+  qiuzhi:   { type: 'qin',  key: 'guangui',  cn: '管着这件事的那一头' },
+  xiangchu: { type: 'shen', key: 'qinglong', cn: '这段关系里往前走的那股劲' },
+  guiren:   { type: 'qin',  key: 'fumu',     cn: '帮你的人那一头' },
+  taozhai:  { type: 'qin',  key: 'qicai',    cn: '借出去的那笔账' },
+  cisong:   { type: 'shen', key: 'gouchen',  cn: '那段来回拉扯的争议' },
+  xunren:   { type: 'shen', key: 'zhuque',   cn: '要找的那个人' },
+  xushi:    { type: 'shen', key: 'tengshe',  cn: '那句拿不准的话' },
+  zhiye:    { type: 'qin',  key: 'guangui',  cn: '手上这一类活儿' },
 };
+
+/** 第二层「问的是谁」（主人 2026-11-15 拍板一期上）。
+ *  原书应期一段讲：问人何时回来，得看问的是哪一头 —— 问父母取父母、问妻取财、
+ *  问夫取管事那一头。这里按「同一盘换一张名牌」实现，不接整盘重贴那一套。
+ *  ⚠️ 只列一盘里 100% 必现的五个位；同辈位 33% 必现率会重新引回断课断链，
+ *     数据结构留得出口，但不进选择界面。首项空 key = 不特别指定，走本科本来的名牌。 */
+export const JS_OBJECTS = [
+  { k: '',       n: '不特别指定', qin: '',        cn: '' },
+  { k: 'self',   n: '自己',      qin: 'zishen',  cn: '你自己这头' },
+  { k: 'helper', n: '帮你的人',  qin: 'fumu',    cn: '帮你的人那一头' },
+  { k: 'junior', n: '你带的人',  qin: 'zisun',   cn: '你带的人那一头' },
+  { k: 'money',  n: '钱与账',    qin: 'qicai',   cn: '钱、东西、这笔账' },
+  { k: 'other',  n: '管事那头',  qin: 'guangui', cn: '管着这件事的那一头' },
+];
+
+/** 一句话结论的倾向词：与分类断法同源，恒由**用神临宫**派生。
+ *  ⚠️ 不取五星帮压那套词：两处来源不同时会拼出「还悬着……相处更顺」这种自相打架的句子。
+ *     五星那一层留在四步叠读里单独说明，不进结论的抬头。 */
+export const JS_LEAN_BY_GOD = {
+  daan: '偏稳', liulian: '偏慢', suxi: '偏快',
+  chikou: '宜放软', xiaoji: '偏顺', kongwang: '还悬着',
+};
+
+/** 常驻段 · 方向（原书第 16 项）：以**自身宫**为原点，只给相对留意方向。
+ *  方位字在影印页漶漫，一期不取定东南西北，故六格各给一句相对说法。 */
+export const JS_DIR_NOTE = [
+  '你自己站的那格算我方，往正对面那一格多留意一眼——那里是这桩事伸出去的那一头。',
+  '你自己站的那格算我方，往右手边相邻的两格留意——话多半还在那两头绕。',
+  '你自己站的那格算我方，往左手边相邻的那一格留意——先动的那头常在那儿。',
+  '你自己站的那格算我方，正对面那一格要看，但先把话放缓，别急着对着来。',
+  '你自己站的那格算我方，左右相邻两格都看一眼——帮得上话的人多半在旁边。',
+  '你自己站的那格算我方，先别急着往外找，把眼前这一格理顺再看对面。',
+];
+export const JS_DIR_SRC = '方向一段据影印页整理，方位字有出入，这里只给相对说法。';
+
+/** 常驻段 · 应期（原书第 25 项）：以**用神临宫**的六宫定数为准，
+ *  只给量级感觉，不预告具体日子、不判结果。头顶那层空着时另走中性句。 */
+export const JS_QI_NOTE = [
+  '这一头按一、四、七的步子走，短则几天，长则一两周；当感觉看，别当日历用。',
+  '这一头按二、五、八的步子走，慢些，个把月上下；当感觉看，别当日历用。',
+  '这一头按三、六、九的步子走，快些，几天里就有动静；当感觉看，别当日历用。',
+  '这一头还是一、四、七的步子，但话上要放缓，宁可多留几天；当感觉看，别当日历用。',
+  '这一头按二、五、八的步子走，中间有人搭话就快些；当感觉看，别当日历用。',
+  '这一头按三、六、九的步子走，眼下还在半路上；当感觉看，别当日历用。',
+];
+export const JS_QI_KONG = '头顶那层空着，这一头还没落地，先不给时间上的量级。';
+/** 没挑主科时没有可依的那一头，应期只给中性说明，不套任何量级 */
+export const JS_QI_NO_KIND = '这一课还没挑方向，没有可依的那一头，先不给时间上的量级；当感觉看，别当日历用。';
 
 /** 三盘展示名（二级折叠里才出现） */
 export const JS_PAN_CN = {
@@ -165,10 +219,13 @@ export const JS_COURSE_NOTE = '本页讲通行掌诀一系（月起日、日上�
 
 /** 下册与个体化科目的边界（写进代码，防日后有人拿旧稿补断辞） */
 export const JS_SCOPE_NOTE = '下册一类民间信仰文本仅作史料归档，不复原操作步骤、不作现实指导；'
-  + '不设疾病、身体、婚姻合婚类科目。';
+  + '不设疾病、身体、合婚结论类科目；姻缘科只讲相处节奏，不判有无、不判结果；'
+  + '第二层对象位只留一盘里必现的那几张名牌，不接整盘重贴。';
 
 export default {
   JS_GODS, JS_ZHI, JS_ZHI_WX, JS_SHENG, JS_GUAN, JS_QIN, JS_QIN_CN,
   JS_SHEN_BY_ZHI, JS_SHEN_CN, JS_STARS, JS_STAR_CN, JS_STAR_WX,
-  JS_YONGSHEN, JS_PAN_CN, JS_SRC, JS_DISCLAIMER, JS_COURSE_NOTE, JS_SCOPE_NOTE,
+  JS_YONGSHEN, JS_OBJECTS, JS_LEAN_BY_GOD,
+  JS_DIR_NOTE, JS_DIR_SRC, JS_QI_NOTE, JS_QI_KONG, JS_QI_NO_KIND,
+  JS_PAN_CN, JS_SRC, JS_DISCLAIMER, JS_COURSE_NOTE, JS_SCOPE_NOTE,
 };

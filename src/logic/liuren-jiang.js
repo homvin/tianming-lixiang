@@ -15,13 +15,21 @@
 // 【合规】术语只以拼音 key 存在，展示层走 data/liuren-jiang.js 的替换词；
 // 注释不抄硬禁单字；宫名常量保留，新增句子里只用「空」或「这一格空着」指代末宫。
 // 末宫（selfPalace）只是坐标原点，**绝不是答案**。
+//
+// 【v3.1 解读层改造 · 算法一行不动】
+// 主答案改由「分科 → 取用神（可由第二层对象位换牌）→ 该科专属分类断法读用神临宫
+// → 叠自身／五星／六神 → 收束成一句 headline」产出，见 keAnswerJiang。
+// 旧 72 格固定读法已退出主链路（独立归档、只服务知识层），旧提醒层已整块摘掉。
+// 通用六宫义降为语料层，只在盘面座位与二级折叠出现，不进主答案的三段。
 
 import {
   JS_GODS, JS_ZHI, JS_ZHI_WX, JS_SHENG, JS_GUAN, JS_SHEN_BY_ZHI,
   JS_STARS, JS_STAR_WX, JS_STAR_CN, JS_SHEN_CN, JS_YONGSHEN,
+  JS_OBJECTS, JS_LEAN_BY_GOD, JS_DIR_NOTE, JS_DIR_SRC, JS_QI_NOTE, JS_QI_KONG,
   JS_SRC, JS_DISCLAIMER,
 } from '../data/liuren-jiang.js';
-import { ASK_KINDS, ASK_TABLE } from '../data/liuren-ask.js';
+import { JS_FENLEI, JS_FENLEI_SRC } from '../data/liuren-jiang-fenlei.js';
+import { ASK_KINDS } from '../data/liuren-ask.js';
 import { Lunar } from '../engine/esm/lunar.js';
 
 const N = 6;
@@ -163,20 +171,17 @@ export function qiKeJiangByMing(month, day, hourIdx) {
   return r;
 }
 
-/** 十二科清单（与旧引擎同一张表，页面选择器照这个渲染） */
+/** 主科清单（与数据层同一张表，页面选择器照这个渲染；不设格数常量） */
 export function jiangKinds() { return ASK_KINDS || []; }
+
+/** 第二层「问的是谁」（只列一盘里必现的对象位，空 key 表示不特别指定） */
+export function jiangObjects() { return JS_OBJECTS || []; }
 
 /** 按 key 取一科 */
 export function jiangKindOf(k) {
   const s = String(k || '').trim();
   if (!s) return null;
   return (ASK_KINDS || []).filter((x) => x.k === s)[0] || null;
-}
-
-/** 节奏提醒层：旧 72 格降级，取一格作辅助，不是主答案 */
-function rhythmOf(kind, godKey) {
-  const t = (ASK_TABLE || {})[String(kind || '')];
-  return (t && t[godKey]) || null;
 }
 
 /** 宫名进句子时的写法：末宫只写「空」，不把六宫固定名带进新写的句子里。
@@ -208,44 +213,73 @@ export function jiangHelp(star, wx) {
 }
 
 /**
- * 断课：先取用神 → 看用神临宫 → 对照自身 → 看五星帮压 → 六神补性质。
- * ⚠️ 主答案来自**用神临宫**，绝不把 selfPalace 宫名或其断辞当答案输出。
+ * 断课（v3.1 解读层）：分科 → 取用神 → 按**该科专属断法**读用神临宫
+ *   → 对照自身 / 五星 / 六神 → 收束成一句 headline → 落地动作 → 盘面只作证据。
+ * ⚠️ 起课算法一字未动；本函数只管「盘排好之后怎么读」。
+ * ⚠️ 主答案来自 data/liuren-jiang-fenlei.js，绝不把 selfPalace 宫名或通用六宫义当结论。
+ * ⚠️ fang 恒为用神临宫的配表方位；dirNote 恒由自身宫派生，两套并存、互不赋值。
+ * ⚠️ 第二层只改「盯哪张名牌」，断法仍由主科决定：问的是哪一头，就换哪张牌。
+ *    不接整盘重贴那一套，也无需新增一套断法表。
  */
-export function keAnswerJiang(ke, kind) {
+export function keAnswerJiang(ke, kind, objectKey) {
   if (!ke || !ke.jiang || !ke.pan) return null;
   const k = jiangKindOf(kind);
   if (!k) return null;
-  const ys = JS_YONGSHEN[k.k];
+  const f = JS_FENLEI[k.k];
+  if (!f) return null;
+  const meta = (JS_FENLEI_SRC || {})[k.k];
+  const obj = objectKey
+    ? ((JS_OBJECTS || []).filter((o) => o.k === objectKey && o.qin)[0] || null)
+    : null;
+  const ys = obj
+    ? { type: 'qin', key: obj.qin, cn: obj.cn, fromObject: true }
+    : JS_YONGSHEN[k.k];
   if (!ys) return null;
   const p = jiangYongPalace(ke, ys);
   if (p < 0) return null;
 
   const g = JS_GODS[p];
   const cell = ke.pan[p];
+  const c = f[g.k];
+  if (!c) return null;
+  // 五星帮压：以用神临宫的地支五行为承受方；天空不参与，不下定论。
+  // 这是落地解释，不是原书原句；口径自 v1 起未改。
   const hp = jiangHelp(cell.star, cell.wx);
   const selfG = JS_GODS[ke.selfPalace];
-  const old = rhythmOf(k.k, g.k);
+
+  const dirNote = JS_DIR_NOTE[ke.selfPalace] || '';
+  const qiNote = hp.help === 'kong' ? JS_QI_KONG : (JS_QI_NOTE[p] || '');
+  const lean = JS_LEAN_BY_GOD[g.k] || '按平常节奏';
+  const duanClean = String(c.duan).replace(/。$/, '');
+  const firstYi = String(c.yi).split(/[；;]/)[0].replace(/[。；;]\s*$/, '');
+  // 收束判断只拼已有字段，不引入新算法；倾向词与断辞同源于用神临宫，
+  // 必须是一条明确倾向，不许「既好又不好」。五星那一层另在四步叠读里说明。
+  const headline = lean + '——' + duanClean + '；'
+    + hp.note.replace(/。$/, '') + '，' + firstYi + '。';
 
   return {
     kind: k.k, kindName: k.n, kindSub: k.sub,
     yongshen: ys,
+    objectKey: obj ? obj.k : '',
+    objectName: obj ? obj.n : '',
     yongPalace: p,
     yongGod: godCn(g),
-    duan: g.duan,
-    bai: '这一问该盯的是「' + ys.cn + '」，它落在「' + godCn(g) + '」。' + g.bai,
-    yi: g.yi,
-    fang: g.pos,                       // 用神临哪一宫，那一宫的方位就是答案方位
+    duan: c.duan,
+    bai: '这一问该盯的是「' + ys.cn + '」，它落在「' + godCn(g) + '」。' + c.bai,
+    yi: c.yi,
+    fang: g.pos,                       // 六宫配表方位（不是原书方向断法）
+    dirNote,                          // 以自身宫为坐标的相对留意方向
+    dirSrc: JS_DIR_SRC,
+    qiNote,                           // 以用神临宫定数为准的量级感觉
     selfNote: '你自己站在「' + godCn(selfG) + '」：' + selfG.duan,
     starNote: hp.note,
     help: hp.help,
     starCn: JS_STAR_CN[cell.star],
     shenNote: JS_SHEN_CN[cell.shen],
-    // 提醒层显式标注：本产品整理的软化了的说法，不是江氏原书断语
-    rhythm: old ? {
-      duan: old.duan, bai: old.bai, fang: old.fang,
-      tag: '节奏提醒 · 本产品整理的软化了的说法，非原书断语',
-    } : null,
-    src: JS_SRC,
+    headline,
+    fenleiShort: meta ? meta.short : '',
+    fenleiSrc: meta ? meta.src : '',
+    src: JS_SRC + (meta ? ' ' + meta.src : ''),
     disclaimer: JS_DISCLAIMER,
   };
 }
@@ -270,5 +304,5 @@ export function jiangRotate(ke, newSelfPalace) {
 export default {
   jiangWalk, jiangMod6, jiangPan,
   qiKeJiangByDay, qiKeJiangByNum, qiKeJiangToday, qiKeJiangByMing,
-  jiangKinds, jiangKindOf, jiangYongPalace, jiangHelp, keAnswerJiang, jiangRotate,
+  jiangKinds, jiangObjects, jiangKindOf, jiangYongPalace, jiangHelp, keAnswerJiang, jiangRotate,
 };
