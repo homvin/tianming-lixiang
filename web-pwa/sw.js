@@ -38,10 +38,13 @@
 // cache，这是 iOS 主屏独立 WKWebView 分区能拿到新入口卡的前提。
 // 2026-11-16 14:2x 再 bump v11：马前课分科一处显示名改词（主人拍板，只换显示层
 // 两个字，内部代号与断法表未动）。改动极小，但 chunk 带 hash 会变，故照例 bump 一次。
+// 2026-11-16 21:3x 再 bump v12：二十一日入口暂收（主人拍板，单一开关隐藏，
+// 只动显示层、代码一行不删）。府邸底部由五格变四格、内嵌面板不渲染、独立页换中性兜底卡；
+// chunk 带 hash 会变，故照例 bump 一次。
 // 只改这一行常量与上方说明，fetch 段沿用第四修定案：导航响应原样透传、
 // 不重组、不改写窗口地址。SW 自身内容一变，客户端才会重新 install 并清旧 cache，
 // 这是 iOS 主屏独立 WKWebView 分区能拿到新版的前提。
-const CACHE = 'lixiang-v11';
+const CACHE = 'lixiang-v12';
 // 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
 const PAGE_KEY = '/__lixiang_last_page__';
 
