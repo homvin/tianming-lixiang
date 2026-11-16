@@ -309,9 +309,14 @@ A(!/['"]tdca_anytime['"]/.test(STORE), '二十一日不写 tdca_anytime');
 A(!/punchCourse|anytimeDone/.test(STORE), '二十一日不调用四课 / 随时课的打卡函数');
 A(/tdca_notes/.test(STORE), '灵泉仍走 tdca_notes（与四课同一口子）');
 
-A(/plan21-pane/.test(HOME) && /二十一日/.test(HOME), '府邸那格换成「二十一日」');
+// 2026-11-16 主人拍板「先把二十一日隐藏」：两道门由单一开关收起，代码一行不删、翻回 false 即恢复。
+const CM = rd('src/data/copy-mode.js');
+A(/export const PLAN21_HIDDEN = true/.test(CM), '显示层单一开关 PLAN21_HIDDEN 置为隐藏态（恢复只翻这一处）');
+A(/plan21-pane/.test(HOME) && /二十一日/.test(HOME), '府邸源码仍留「二十一日」面板与代码（隐藏非删除）');
+A(/shownTabs/.test(HOME) && /t\.key !== 'course'/.test(HOME), '府邸底部格经 shownTabs 过滤收起（flex 自动铺满）');
 A(!/<course-pane/.test(HOME), '府邸不再挂 course-pane（四课入口撤下）');
-A(/plan21-pane/.test(COURSE), '日课页改渲染二十一日面板');
+A(/plan21-pane/.test(COURSE) && /这一块先收着/.test(COURSE), '独立页源码仍留面板、隐藏时显示中性兜底卡');
+A(/PLAN21_HIDDEN/.test(COURSE) && /backHome/.test(COURSE), '独立页读同一开关且有「回府邸」出口');
 A(/planProgress|planTotal|planRecentDays/.test(JOURNAL), '起居注读二十一日的账');
 A(/doneSetOf|gangStatOf/.test(JOURNAL), '起居注有二十一日的册与三纲');
 A(/二 十 一 日/.test(PAGES), 'pages.json 标题已改');

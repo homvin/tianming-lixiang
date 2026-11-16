@@ -339,7 +339,7 @@
            2026-10-04 起日课格换成本格：四课 / 随时课**撤下入口、代码一行不删**
            （components/course-pane 与 data/daycourse.js 全留着，git 里随时可回）。
            v-show 保持挂载，做一半的事切走再回来不丢；active 控制离开即暂停计时。 -->
-      <plan21-pane ref="plan21" v-show="cur === 'course'" :active="cur === 'course'" @switch="switchTab" />
+      <plan21-pane v-if="!plan21Hidden" ref="plan21" v-show="cur === 'course'" :active="cur === 'course'" @switch="switchTab" />
     </view>
 
     <text class="mini">{{ cloudOn ? '已开启云同步 · ' + cloudLastText : (cloudSupported ? '未登录 · 数据存在本机，换设备不同步' : '本页进度存在本机，换设备不同步') }}</text>
@@ -351,10 +351,10 @@
 
     <!-- 底部五宫格导航（2026-09-29：日课入中间格，已读>0 时显示待办角标） -->
     <view class="tabbar">
-      <view v-for="t in tabs" :key="t.key" class="tab" :class="{ on: cur === t.key }" @tap="switchTab(t.key)">
+      <view v-for="t in shownTabs" :key="t.key" class="tab" :class="{ on: cur === t.key }" @tap="switchTab(t.key)">
         <text class="ti">{{ t.icon }}</text>
         <text class="tn">{{ t.name }}</text>
-        <view v-if="t.key === 'course' && courseBadge > 0" class="tbadge">{{ courseBadge }}</view>
+        <view v-if="t.key === 'course' && !plan21Hidden && courseBadge > 0" class="tbadge">{{ courseBadge }}</view>
       </view>
     </view>
   </view>
@@ -384,7 +384,7 @@ import { yaoshiStat, suggestOf } from '../../logic/yaoshi.js';
 import { getCloud, cloudOK, cloudSession, maskEmail } from '../../store/cloud.js';
 import { pushAll, pullAll, autoSync, syncState, pendingPush } from '../../store/sync.js';
 import plan21Pane from '../../components/plan21-pane/plan21-pane.vue';
-import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA } from '../../data/copy-mode.js';
+import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA, PLAN21_HIDDEN } from '../../data/copy-mode.js';
 // 付费墙（沙盒）：H5 端拦截会员专属路径，小程序端 isMember 恒 true 不拦
 import { isMember, needMember } from '../../store/membership.js';
 import paywall from '../../components/paywall/paywall.vue';
@@ -453,6 +453,8 @@ export default {
       yaoshiDone: 0,
       yaoshiLine: '五行养生 · 按你的五行提醒先看哪两格',
       cur: 'ming',
+      // 二十一日入口暂收开关（2026-11-16 主人拍板，见 data/copy-mode.js）；翻 false 即恢复底部格与面板
+      plan21Hidden: PLAN21_HIDDEN,
       // 六壬三件套的抬头：小程序端整块已剔除，这里只是让 H5 端有值可绑
       keXiaoLabel: KE_LABEL_XIAO,
       maqianLabel: KE_LABEL_MAQIAN,
@@ -521,6 +523,10 @@ export default {
     this.initAth();
   },
   computed: {
+    /* 底部导航：二十一日暂收时滤掉那一格，原 tabs 数组一字不动、flex:1 自动铺满四格 */
+    shownTabs() {
+      return this.plan21Hidden ? this.tabs.filter((t) => t.key !== 'course') : this.tabs;
+    },
     /* 合盘 / 本命真解的入口名：H5 用原名，小程序端走中性词（见 data/copy-mode.js） */
     hepanLabel() {
       return HEPAN_LABEL;

@@ -60,6 +60,11 @@ export const KE_HOLD_DA = OPEN_COPY
 /** 路径直达时的弹窗（小程序端真会弹，务必中性） */
 export const KE_TOAST = OPEN_COPY ? '起课请在网页端使用' : '这一块请在网页端历象查看';
 
+/** 二十一日入口开关（2026-11-16 主人拍板：先隐藏，代码一行不删，翻回 false 即恢复）
+ *  两道门都读它：府邸底部那一格 + 内嵌面板；独立页 pkg-school/pages/course 也读它。
+ *  与 OPEN_COPY 无关（不是合规分端，是功能暂收），两端一致。 */
+export const PLAN21_HIDDEN = true;
+
 /** 课式页抬头引导语（小程序端不渲染，但字面量会被拆包看见 → 置空） */
 export const KE_GUIDE_XIAO = OPEN_COPY
   ? '起课之前，先把心里那件事想清楚。数由心生——你想着什么，读这一课时就往哪一处去对照。'
@@ -91,4 +96,5 @@ export default {
   KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA, KE_HOLD_XIAO, KE_HOLD_MAQIAN, KE_HOLD_DA, KE_TOAST,
   KE_GUIDE_XIAO, KE_GUIDE_DA, KE_NUM_NOTE, KE_REKIND_TOAST,
   KE_CASE_LOCK, KE_CASE_BTN, KE_CASE_NOTE,
+  PLAN21_HIDDEN,
 };
