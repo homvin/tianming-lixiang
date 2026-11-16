@@ -32,10 +32,14 @@
 // 改换看盘原点（taijiPalace）把六亲整盘重贴，主科原来那张名牌在重贴盘重新落宫；
 // 七个非六亲类科第二层置灰。用神类别与专属断法表恒由主科定，60 组串味从 55 降到 0，
 // 起课骨架一字未动。
+// 2026-11-16 再 bump v10：马前课独立开课上线 —— 首页观象 tab 由一张卡变两张并列
+// （江氏小六壬 / 马前课）；新增独立的三转引擎、六宫配表、9+1 分科读法、掌诀图与结果页，
+// 打包出新的带 hash chunk。江氏侧零改动。SW 自身内容一变，客户端才会重新 install 并清旧
+// cache，这是 iOS 主屏独立 WKWebView 分区能拿到新入口卡的前提。
 // 只改这一行常量与上方说明，fetch 段沿用第四修定案：导航响应原样透传、
 // 不重组、不改写窗口地址。SW 自身内容一变，客户端才会重新 install 并清旧 cache，
 // 这是 iOS 主屏独立 WKWebView 分区能拿到新版的前提。
-const CACHE = 'lixiang-v9';
+const CACHE = 'lixiang-v10';
 // 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
 const PAGE_KEY = '/__lixiang_last_page__';
 
