@@ -190,8 +190,11 @@ A(iDa > 0 && guanBlock.slice(iXiao, iDa).indexOf('两人对照') < 0, '两件套
 A(HOME.indexOf('<!-- #ifdef H5 -->') >= 0 && !/showKe\s*[:=]/.test(HOME)
   && HOME.indexOf('KE_LABEL_XIAO') >= 0 && HOME.indexOf('KE_LABEL_DA') >= 0,
   '观象课式入口：小程序端整块剔除（template 条件编译，字面量亦不进包）');
-A(CM.indexOf("OPEN_COPY ? '小六壬 · 起课'") >= 0 && CM.indexOf("OPEN_COPY ? '大六壬 · 起课'") >= 0,
-  '两件套抬头写成三元分支（两端各写一份 const 切不掉字面量，2026-10-04 实测）');
+/* 2026-11-16 分家：原「小六壬」起课页改名「江氏小六壬」，马前课另起独立入口。
+ * 判据本意（三元分支、字面量不进 MP 包）不变，只把江氏抬头文案翻到新值。 */
+A(CM.indexOf("OPEN_COPY ? '江氏小六壬 · 起课'") >= 0 && CM.indexOf("OPEN_COPY ? '大六壬 · 起课'") >= 0
+  && CM.indexOf('KE_LABEL_MAQIAN') >= 0,
+  '三件套抬头写成三元分支（两端各写一份 const 切不掉字面量，2026-10-04 实测）');
 A(KEX.indexOf('// #ifdef H5') >= 0 && /show\s*=\s*false/.test(KEX) && /show\s*=\s*true/.test(KEX),
   '小六壬起课页：小程序端整块不渲染');
 /* 2026-11-15 江氏改造：进页仍不自动起课、起一课仍是唯一入口，

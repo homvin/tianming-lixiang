@@ -172,7 +172,15 @@
           <view class="toolic">🎋</view>
           <view class="toolbody">
             <view class="toolt">{{ keXiaoLabel }}<text v-if="locked('/pkg-tool/pages/kex/kex')" class="lock">🔒 会员</text></view>
-            <view class="tools">按此刻时辰顺数三遍落宫，或随手报三个数</view>
+            <view class="tools">报一个数，两转落宫，先给一句结论</view>
+          </view>
+          <text class="arrow">›</text>
+        </view>
+        <view class="card tool" @tap="go('/pkg-tool/pages/maqian/maqian')">
+          <view class="toolic">📿</view>
+          <view class="toolbody">
+            <view class="toolt">{{ maqianLabel }}</view>
+            <view class="tools">月上起日、日上起时，三转落宫就读</view>
           </view>
           <text class="arrow">›</text>
         </view>
@@ -376,7 +384,7 @@ import { yaoshiStat, suggestOf } from '../../logic/yaoshi.js';
 import { getCloud, cloudOK, cloudSession, maskEmail } from '../../store/cloud.js';
 import { pushAll, pullAll, autoSync, syncState, pendingPush } from '../../store/sync.js';
 import plan21Pane from '../../components/plan21-pane/plan21-pane.vue';
-import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_DA } from '../../data/copy-mode.js';
+import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA } from '../../data/copy-mode.js';
 // 付费墙（沙盒）：H5 端拦截会员专属路径，小程序端 isMember 恒 true 不拦
 import { isMember, needMember } from '../../store/membership.js';
 import paywall from '../../components/paywall/paywall.vue';
@@ -445,8 +453,9 @@ export default {
       yaoshiDone: 0,
       yaoshiLine: '五行养生 · 按你的五行提醒先看哪两格',
       cur: 'ming',
-      // 六壬两件套的抬头：小程序端整块已剔除，这里只是让 H5 端有值可绑
+      // 六壬三件套的抬头：小程序端整块已剔除，这里只是让 H5 端有值可绑
       keXiaoLabel: KE_LABEL_XIAO,
+      maqianLabel: KE_LABEL_MAQIAN,
       keDaLabel: KE_LABEL_DA,
       bootErr: null,
       /** 添加到桌面引导（仅 H5）：是否显示 / 能否一键安装 / 引导文案（按浏览器环境分流） */

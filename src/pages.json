@@ -163,7 +163,13 @@
         {
           "path": "pages/kex/kex",
           "style": {
-            "navigationBarTitleText": "小 六 壬"
+            "navigationBarTitleText": "江 氏 小 六 壬"
+          }
+        },
+        {
+          "path": "pages/maqian/maqian",
+          "style": {
+            "navigationBarTitleText": "马 前 课"
           }
         }
       ]

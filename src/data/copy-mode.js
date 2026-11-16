@@ -39,13 +39,19 @@ export const HELP_GUANXIANG_LINE = OPEN_COPY
  * ⚠️ 一律写成三元的一个分支——两端各写一个 const 切不掉字面量（2026-10-04 实测）。
  */
 
-/** 页面抬头 · 小六壬 / 大六壬（小程序端只留堂号，去掉动宾） */
-export const KE_LABEL_XIAO = OPEN_COPY ? '小六壬 · 起课' : '小 六 壬';
+/** 页面抬头 · 江氏小六壬 / 马前课 / 大六壬（小程序端只留堂号，去掉动宾）
+ *  2026-11-16 分家：原「小六壬」起课页专指江氏一脉，改名「江氏小六壬」；
+ *  传统马前课另起独立入口「马前课」。只改显示字，路由 / 文件名 / 标识不动。 */
+export const KE_LABEL_XIAO = OPEN_COPY ? '江氏小六壬 · 起课' : '江 氏 小 六 壬';
+export const KE_LABEL_MAQIAN = OPEN_COPY ? '马前课 · 起课' : '马 前 课';
 export const KE_LABEL_DA = OPEN_COPY ? '大六壬 · 起课' : '大 六 壬';
 
 /** 掌上版兜底卡正文（小程序端真会渲染，务必中性） */
 export const KE_HOLD_XIAO = OPEN_COPY
   ? '起课这一块，掌上版先收着。要起课，请用网页版历象。'
+  : '这一块掌上版先收着。要看课式，请用网页版历象。';
+export const KE_HOLD_MAQIAN = OPEN_COPY
+  ? '马前课这一块，掌上版先收着。要用，请用网页版历象。'
   : '这一块掌上版先收着。要看课式，请用网页版历象。';
 export const KE_HOLD_DA = OPEN_COPY
   ? '天地盘全图这一块，掌上版先收着。要看完整课式，请用网页版历象。'
@@ -82,7 +88,7 @@ export const KE_CASE_NOTE = OPEN_COPY
 
 export default {
   OPEN_COPY, HEPAN_LABEL, ZHENJIE_LABEL, HEPAN_SHARE_TITLE, HEPAN_COPY_HEAD, HELP_GUANXIANG_LINE,
-  KE_LABEL_XIAO, KE_LABEL_DA, KE_HOLD_XIAO, KE_HOLD_DA, KE_TOAST,
+  KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA, KE_HOLD_XIAO, KE_HOLD_MAQIAN, KE_HOLD_DA, KE_TOAST,
   KE_GUIDE_XIAO, KE_GUIDE_DA, KE_NUM_NOTE, KE_REKIND_TOAST,
   KE_CASE_LOCK, KE_CASE_BTN, KE_CASE_NOTE,
 };
