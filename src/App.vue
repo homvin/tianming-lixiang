@@ -68,6 +68,18 @@ html, body {
 /* 去网页感：隐藏滚动条（H5 端生效；小程序端无滚动条概念，无害） */
 ::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
 * { scrollbar-width: none; -ms-overflow-style: none; }
+/* 2026-11-18 桌面横滑容器露出细横向滚动条（主人实测报障：电脑版流月拉不动）。
+   电脑鼠标滚轮只会上下滚，横滑（scroll-view）靠拖滚动条，而滚动条被上面的全局
+   隐藏吃掉了，就成了「看得见够不着」。仅在精指针（鼠标）环境放开横向条：
+   纵向条仍隐藏（width 不放开）维持去网页感，触屏环境整段不生效、照旧直接滑。
+   height 带 !important 盖过上面的全局 0；display 带 !important 盖过 uni
+   scroll-view 自带的 scrollbar-hidden（产物内 .uni-scroll-view-scrollbar-hidden）。 */
+@media (hover: hover) and (pointer: fine) {
+  *::-webkit-scrollbar { display: block !important; height: 6px !important; }
+  ::-webkit-scrollbar-thumb { background: #d8c5a0; border-radius: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  * { scrollbar-width: thin; scrollbar-color: #d8c5a0 transparent; }
+}
 
 /* 顶部导航栏标题：2026-11-13 起移到根 index.html 的内联 style（H5 专属）。
    原因见根文件注释：iOS 主屏 standalone 是独立缓存分区，样式挂在带 hash 的

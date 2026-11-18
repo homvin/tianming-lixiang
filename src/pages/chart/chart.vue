@@ -450,6 +450,35 @@ export default {
   onShow() {
     this.build();
   },
+  // #ifdef H5
+  onReady() {
+    /* 2026-11-18 电脑版横排滚轮代理（主人实测：电脑版流月拉不动）。
+       电脑鼠标滚轮只会上下滚；系统滚动条又可能被新版 Edge 的悬浮式样式藏住，
+       光放开滚动条还不够。这里做事件委托：滚轮落在任一横排上，就把纵向滚量
+       转成横向滚动；横排已滚到头时放行，页面照常上下滚。触屏无 wheel、不受影响。 */
+    this._wheelProxy = (e) => {
+      const strip = e.target && e.target.closest && e.target.closest('.yunstrip');
+      if (!strip) return;
+      const layers = strip.querySelectorAll('.uni-scroll-view');
+      let inner = null;
+      for (let i = 0; i < layers.length; i++) {
+        const el = layers[i];
+        if (el.scrollWidth > el.clientWidth + 2) { inner = el; break; }
+      }
+      if (!inner) return;
+      const dy = e.deltaY;
+      const maxL = inner.scrollWidth - inner.clientWidth;
+      const canMove = (dy > 0 && inner.scrollLeft < maxL - 1) || (dy < 0 && inner.scrollLeft > 1);
+      if (!canMove) return; // 已到头：放行，页面继续上下滚
+      inner.scrollLeft += dy;
+      e.preventDefault();
+    };
+    document.addEventListener('wheel', this._wheelProxy, { passive: false });
+  },
+  onUnload() {
+    if (this._wheelProxy) document.removeEventListener('wheel', this._wheelProxy);
+  },
+  // #endif
   methods: {
     /* 命籍里的职业速览只是真解的第五章，想看全十章就跳过去 */
     goTruesight() {
