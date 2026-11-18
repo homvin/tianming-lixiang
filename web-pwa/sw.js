@@ -41,10 +41,14 @@
 // 2026-11-16 21:3x 再 bump v12：二十一日入口暂收（主人拍板，单一开关隐藏，
 // 只动显示层、代码一行不删）。府邸底部由五格变四格、内嵌面板不渲染、独立页换中性兜底卡；
 // chunk 带 hash 会变，故照例 bump 一次。
+// 2026-11-18 15:0x 再 bump v13：电脑版流月横排「拉不动」修复上线 —— 鼠标环境放开
+// 横向 6px 细滚动条（纵向仍隐藏、触屏不生效），chart 页 wheel 代理把纵向滚量转成
+// 横排横滚、滚到头放行页面上下滚；App.vue / chart.vue 各一处显示层改动，算法零触碰。
+// chunk 带 hash 会变，故照例 bump 一次。
 // 只改这一行常量与上方说明，fetch 段沿用第四修定案：导航响应原样透传、
 // 不重组、不改写窗口地址。SW 自身内容一变，客户端才会重新 install 并清旧 cache，
 // 这是 iOS 主屏独立 WKWebView 分区能拿到新版的前提。
-const CACHE = 'lixiang-v12';
+const CACHE = 'lixiang-v13';
 // 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
 const PAGE_KEY = '/__lixiang_last_page__';
 
