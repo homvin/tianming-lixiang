@@ -171,6 +171,12 @@
           "style": {
             "navigationBarTitleText": "马 前 课"
           }
+        },
+        {
+          "path": "pages/ziwei/ziwei",
+          "style": {
+            "navigationBarTitleText": "紫 微 斗 数"
+          }
         }
       ]
     }

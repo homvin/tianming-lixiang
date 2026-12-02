@@ -91,10 +91,18 @@ export const KE_CASE_NOTE = OPEN_COPY
   ? '把这一案的日干支、月将、占时灌进起课页，自己排一遍 —— 排得出邵公这一课。'
   : '把这一案的日干支、月将、占时灌进课式页，自己排一遍 —— 排得出邵公这一课。';
 
+/** 紫微斗数（2026-12-02 接入，占底栏中间格）：底栏名两端一致，掌上版整块兜底
+ *  免费开放不进付费墙；引擎只出排盘结构，不出断语。 */
+export const ZIWEI_TAB = '紫微';
+export const ZIWEI_HOLD = OPEN_COPY
+  ? '这一块请在网页端历象查看。'
+  : '这一块请在网页端历象查看。';
+
 export default {
   OPEN_COPY, HEPAN_LABEL, ZHENJIE_LABEL, HEPAN_SHARE_TITLE, HEPAN_COPY_HEAD, HELP_GUANXIANG_LINE,
   KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA, KE_HOLD_XIAO, KE_HOLD_MAQIAN, KE_HOLD_DA, KE_TOAST,
   KE_GUIDE_XIAO, KE_GUIDE_DA, KE_NUM_NOTE, KE_REKIND_TOAST,
   KE_CASE_LOCK, KE_CASE_BTN, KE_CASE_NOTE,
   PLAN21_HIDDEN,
+  ZIWEI_TAB, ZIWEI_HOLD,
 };

@@ -384,7 +384,7 @@ import { yaoshiStat, suggestOf } from '../../logic/yaoshi.js';
 import { getCloud, cloudOK, cloudSession, maskEmail } from '../../store/cloud.js';
 import { pushAll, pullAll, autoSync, syncState, pendingPush } from '../../store/sync.js';
 import plan21Pane from '../../components/plan21-pane/plan21-pane.vue';
-import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA, PLAN21_HIDDEN } from '../../data/copy-mode.js';
+import { HEPAN_LABEL, ZHENJIE_LABEL, HELP_GUANXIANG_LINE, KE_LABEL_XIAO, KE_LABEL_MAQIAN, KE_LABEL_DA, PLAN21_HIDDEN, ZIWEI_TAB } from '../../data/copy-mode.js';
 // 付费墙（沙盒）：H5 端拦截会员专属路径，小程序端 isMember 恒 true 不拦
 import { isMember, needMember } from '../../store/membership.js';
 import paywall from '../../components/paywall/paywall.vue';
@@ -525,7 +525,10 @@ export default {
   computed: {
     /* 底部导航：二十一日暂收时滤掉那一格，原 tabs 数组一字不动、flex:1 自动铺满四格 */
     shownTabs() {
-      return this.plan21Hidden ? this.tabs.filter((t) => t.key !== 'course') : this.tabs;
+      // 二十一日暂收时，中间格不空着——由紫微斗数顶上（2026-12-02 主人拍板）。
+      // 原 tabs 数组一字不动、顺序仍五格、flex:1 自动铺满；翻 false 即恢复二十一日。
+      if (!this.plan21Hidden) return this.tabs;
+      return this.tabs.map((t) => (t.key === 'course' ? { key: 'ziwei', icon: '✧', name: ZIWEI_TAB } : t));
     },
     /* 合盘 / 本命真解的入口名：H5 用原名，小程序端走中性词（见 data/copy-mode.js） */
     hepanLabel() {
@@ -736,6 +739,11 @@ export default {
     switchTab(key) {
       if (key === 'course') {
         this.cur = 'course';
+        return;
+      }
+      // 紫微占中间格：跳独立排盘页（免费开放，不进付费墙）
+      if (key === 'ziwei') {
+        this.go('/pkg-tool/pages/ziwei/ziwei');
         return;
       }
       this.cur = key;

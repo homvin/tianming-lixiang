@@ -139,7 +139,8 @@ A(/<!--\s*#ifdef H5\s*-->[\s\S]*起 一 课[\s\S]*<!--\s*#endif\s*-->/.test(MQV)
 A(MQV.indexOf('v-if="!show"') >= 0, '断言11 小程序端有温和兜底块，不白屏', '');
 A(KEXX.indexOf('"path": "pages/maqian/maqian"') >= 0 && /maqian[\s\S]{0,120}马 前 课/.test(KEXX), '断言12 pages.json 新增 maqian 路由、标题「马 前 课」', '');
 A(KEXX.indexOf('"navigationBarTitleText": "江 氏 小 六 壬"') >= 0, '断言12 江氏标题改「江 氏 小 六 壬」', '');
-A((KEXX.match(/"path":/g) || []).length === 4 + 12 + 11, '断言12 path 总数 = 主包4 + 书院12 + 工具11（新增1），未删未乱序', String((KEXX.match(/"path":/g) || []).length));
+// 2026-12-02：紫微斗数接入，工具分包 +1（11→12），总数 28；防删防乱序的力度不变。
+A((KEXX.match(/"path":/g) || []).length === 4 + 12 + 12, '断言12 path 总数 = 主包4 + 书院12 + 工具12（马前课+紫微各占1），未删未乱序', String((KEXX.match(/"path":/g) || []).length));
 A(KEXX.indexOf('"root": "pkg-tool"') >= 0 && KEXX.indexOf('"root": "pkg-school"') >= 0, '断言12 分包结构未变', '');
 
 /* ==================== [四] 结果页四段 ==================== */
