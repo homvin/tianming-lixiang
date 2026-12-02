@@ -112,7 +112,21 @@
         </view>
       </view>
 
-      <!-- ④ 大限流年 + 免责 -->
+      <!-- ④ 白话解读：先报宫+星，再翻成人话；只讲倾向不出断语 -->
+      <view class="card">
+        <text class="ct">白 话 解 读</text>
+        <text class="csub">先报哪宫哪星，再翻成人话。只讲倾向，不作绝对化推断。</text>
+        <view v-for="(r, i) in readings" :key="r.k + i" class="read">
+          <view class="read-head">
+            <text class="read-tag">{{ r.tag }}</text>
+            <text class="read-loc">{{ r.loc }}</text>
+          </view>
+          <text class="read-text">{{ r.text }}</text>
+        </view>
+        <text class="read-note">{{ readNotice }}</text>
+      </view>
+
+      <!-- ⑤ 大限流年 + 免责 -->
       <view class="card">
         <text class="ct">大 限 次 第</text>
         <text class="csub">紫微以十年为一限，从命宫起，阳男阴女顺行、阴男阳女逆行。下表按起运年龄列次第。</text>
@@ -150,6 +164,7 @@
 <script>
 // #ifdef H5
 import { computeZiwei, hourToBranch } from '../../../engine/ziwei.js';
+import { buildZiweiReading, ZIWEI_READ_NOTICE } from '../../../data/ziwei-read.js';
 import { CITY_LIST } from '../../../data/constants.js';
 import { getProfile } from '../../../store/session.js';
 import { loadSlots } from '../../../store/archives.js';
@@ -180,9 +195,13 @@ export default {
       fromMain: null,
       err: '',
       res: null,
+      readNotice: ZIWEI_READ_NOTICE,
     };
   },
   computed: {
+    readings() {
+      return buildZiweiReading(this.res);
+    },
     palaceGrid() {
       if (!this.res) return [];
       const byBranch = {};
@@ -306,6 +325,12 @@ export default {
 .hua-k { display: block; font-size: 26rpx; font-weight: 700; color: #8a4a26; }
 .hua-s { display: block; font-size: 19rpx; color: #4a3a1c; margin-top: 4rpx; }
 .hua-p { display: block; font-size: 18rpx; color: #a08a5c; margin-top: 4rpx; }
+.read { background: #fff; border: 1rpx solid rgba(120,100,60,.18); border-radius: 10rpx; padding: 14rpx 16rpx; margin-bottom: 10rpx; }
+.read-head { display: flex; align-items: center; flex-wrap: wrap; }
+.read-tag { font-size: 18rpx; color: #fff8ea; background: #a4561c; border-radius: 6rpx; padding: 2rpx 10rpx; }
+.read-loc { font-size: 21rpx; color: #8a4a26; font-weight: 600; margin-left: 10rpx; }
+.read-text { display: block; font-size: 22rpx; color: #4a3a1c; line-height: 1.75; margin-top: 8rpx; }
+.read-note { display: block; font-size: 18rpx; color: #a5947a; line-height: 1.7; margin-top: 10rpx; }
 .daxian { display: flex; flex-wrap: wrap; gap: 8rpx; }
 .dx { width: 23%; box-sizing: border-box; background: #fff; border: 1rpx solid rgba(120,100,60,.18); border-radius: 10rpx; padding: 12rpx 4rpx; text-align: center; position: relative; }
 .dx.cur { background: #fff3dd; border-color: #c8863a; }

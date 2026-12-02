@@ -4,17 +4,19 @@
  * 对应：把紫微接进历象，占底栏中间格（原「二十一日」位置），
  *       完整排盘页 · 免费开放 · 优先复用命籍主位。
  *
- * 六组防线：
+ * 七组防线：
  *   [一] 引擎口径：主人盘 / 截图盘 / 时辰映射 / 四化十干表 / 真太阳时 / 晚子时两派
  *   [二] 引擎零外部依赖：单文件 UMD、globalThis 兼容、无 require('iztro')
- *   [三] 页面四段：命身宫卡 / 十二宫盘面 / 四化落宫 / 大限免责
+ *   [三] 页面五段：命身宫卡 / 十二宫盘面 / 四化落宫 / 白话解读 / 大限免责
  *   [四] 底栏格：shownTabs 用紫微顶替 course、翻 false 恢复、switchTab 跳页
  *   [五] 路由 + 端侧：pages.json 路由、H5 放开 / MP 兜底、免费不进付费墙
- *   [六] 合规：零禁用词、姚v4 动过的文件未被本轮带红
+ *   [六] 白话解读：语料覆盖 / 条目结构 / 空盘兜底 / 页面接线（只翻结构不出断语）
+ *   [七] 合规：零禁用词、姚v4 动过的文件未被本轮带红
  *
  * 断言按整串／整值匹配；哈希基线只做「可读」记，别调松算法。
  */
 import { computeZiwei, hourToBranch, SI_HUA_TABLE, GAN, ZHI } from '../src/engine/ziwei.js';
+import { buildZiweiReading, ZIWEI_READ_NOTICE, STARS, AUX, SCENES, HUA } from '../src/data/ziwei-read.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -118,11 +120,39 @@ A(copy.indexOf('export const ZIWEI_HOLD') >= 0, '紫微兜底文案走 copy-mode
 A(home.indexOf("needMember(url)") >= 0 && page.indexOf('paywall') < 0, '紫微免费开放（页面无付费墙）');
 A(page.indexOf('/pkg-school/pages/member') < 0, '紫微页无会员引导');
 
-/* ── [六] 合规 + 存量不动 ── */
+/* ── [六] 白话解读：语料覆盖 / 条目结构 / 空盘兜底 / 页面接线 ── */
+const readSrc = R('src/data/ziwei-read.js');
+A(Object.keys(STARS).length === 14, '十四主星白话齐（14 条）');
+A(Object.keys(AUX).length >= 10, '常见辅星白话齐');
+A(Object.keys(SCENES).length === 12, '十二宫场景白话齐（12 条）');
+A(Object.keys(HUA).length === 4, '四化倾向白话齐（禄权科忌）');
+
+const masterRead = buildZiweiReading(master);
+A(masterRead.length >= 7, '主人盘解读条目 >= 7 条', String(masterRead.length));
+A(masterRead.every((x) => x.k && x.tag && x.loc && x.text), '每条含 k/tag/loc/text 四字段');
+A(masterRead.some((x) => x.k === 'ming' && x.loc.indexOf('破军') >= 0), '命宫条目报出破军坐标');
+A(masterRead.some((x) => x.k === 'shen' && x.tag === '身宫同宫'), '身宫同宫条目存在');
+A(masterRead.some((x) => x.k === 'qian' && x.loc.indexOf('迁移宫') >= 0), '迁移宫条目存在');
+A(masterRead.filter((x) => x.k.indexOf('hua') === 0).length === 4, '四化落宫四条齐');
+A(masterRead.some((x) => x.k === 'hua禄' && x.loc.indexOf('田宅') >= 0 && x.text.indexOf('住处') >= 0),
+  '太阴化禄落田宅翻成住处家人白话');
+A(masterRead.some((x) => x.k === 'daxian' && x.loc.indexOf('田宅大限') >= 0), '当前大限条目存在');
+A(masterRead.some((x) => x.k === 'daxian' && x.text.indexOf('化禄') >= 0), '大限与化禄呼应句存在');
+A(buildZiweiReading(null).length === 0 && buildZiweiReading({}).length === 0, '空盘兜底返回空数组');
+A(ZIWEI_READ_NOTICE.indexOf('不作绝对化推断') >= 0, '解读免责含绝对化否定表述');
+A(page.indexOf('白 话 解 读') >= 0 && page.indexOf('readings') >= 0 && page.indexOf('class="read"') >= 0,
+  '页面第五段白话解读接线');
+A(page.indexOf('buildZiweiReading') >= 0 && page.indexOf('readNotice') >= 0, '解读模块 import 与免责字段接线');
+A(readSrc.indexOf('http') < 0 && readSrc.indexOf('require(') < 0, '解读模块零网络零外部依赖');
+
+/* ── [七] 合规 + 存量不动 ── */
 const scan = makeScan(A);
 scan('紫微适配器', core);
 scan('紫微页面', page);
 scan('紫微文案', copy);
+scan('紫微解读模块', readSrc);
+scan('紫微解读语料', Object.values(STARS).join('') + Object.values(AUX).join('') + Object.values(SCENES).join('') + Object.values(HUA).join('') + ZIWEI_READ_NOTICE);
+scan('紫微解读文本', masterRead.map((x) => x.tag + x.loc + x.text).join(''));
 // 引擎注释里「不作绝对化推断」「吉凶」须在否定语境
 A(page.indexOf('绝') >= 0 || core.indexOf('绝对化') >= 0, '免责含绝对化否定表述');
 // 本轮未动江氏/马前课/八字引擎与测试开关
