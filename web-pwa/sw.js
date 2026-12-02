@@ -45,10 +45,15 @@
 // 横向 6px 细滚动条（纵向仍隐藏、触屏不生效），chart 页 wheel 代理把纵向滚量转成
 // 横排横滚、滚到头放行页面上下滚；App.vue / chart.vue 各一处显示层改动，算法零触碰。
 // chunk 带 hash 会变，故照例 bump 一次。
+// 2026-12-02 13:2x 再 bump v14：紫微斗数接入历象上线 —— 底栏中间格（原二十一日，
+// 隐藏态由紫微顶上）新增完整排盘页，iztro 2.6.5 UMD 单文件进包（新增带 hash chunk
+// pkg-tool-pages-ziwei-ziwei.*.js，约 493 KB，按需加载不影响首页）。免费开放、
+// 优先复用命籍主位；package.json 零新增依赖，八字/六壬引擎未动。
+// chunk 带 hash 会变，故照例 bump 一次。
 // 只改这一行常量与上方说明，fetch 段沿用第四修定案：导航响应原样透传、
 // 不重组、不改写窗口地址。SW 自身内容一变，客户端才会重新 install 并清旧 cache，
 // 这是 iOS 主屏独立 WKWebView 分区能拿到新版的前提。
-const CACHE = 'lixiang-v13';
+const CACHE = 'lixiang-v14';
 // 离线兜底页在 CacheStorage 里的固定 key（不用 navigate Request 当 key）
 const PAGE_KEY = '/__lixiang_last_page__';
 
