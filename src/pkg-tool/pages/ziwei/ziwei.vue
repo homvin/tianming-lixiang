@@ -126,6 +126,31 @@
         <text class="read-note">{{ readNotice }}</text>
       </view>
 
+      <!-- ④·深度 分维度解读（主人盘预置）：13 维 tab + 四段式，截图同款 -->
+      <view v-if="isOwnerChart" class="card deepcard">
+        <text class="ct">分 维 度 深 度 解 读</text>
+        <text class="csub">十三类各看一面。先报宫星坐标，再翻人话；只讲倾向，不作绝对化推断。</text>
+        <scroll-view class="deeptabs" scroll-x>
+          <view class="deeptab-row">
+            <view
+              v-for="(lab, i) in deepLabels"
+              :key="lab[0]"
+              class="deeptab"
+              :class="{ on: deepTopic === lab[0] }"
+              @tap="pickDeepTopic(lab[0])"
+            ><text>{{ lab[1] }}</text></view>
+          </view>
+        </scroll-view>
+        <view class="deepbody">
+          <view v-for="(b, i) in deepBlocks" :key="i" class="deepblock">
+            <text v-if="b.head" class="deephead">{{ b.head }}</text>
+            <text class="deeptext">{{ b.body }}</text>
+          </view>
+        </view>
+        <text class="deepnote">{{ deepNotice }}</text>
+        <text class="deep-source">{{ deepSource }}</text>
+      </view>
+
       <!-- ⑤ 大限流年 + 免责 -->
       <view class="card">
         <text class="ct">大 限 次 第</text>
@@ -165,6 +190,7 @@
 // #ifdef H5
 import { computeZiwei, hourToBranch } from '../../../engine/ziwei.js';
 import { buildZiweiReading, ZIWEI_READ_NOTICE } from '../../../data/ziwei-read.js';
+import { ZIWEI_DEEP_LABELS, ZIWEI_DEEP_NOTICE, ZIWEI_DEEP_SOURCE, ZIWEI_DEEP_OWNER } from '../../../data/ziwei-deep-owner.js';
 import { CITY_LIST } from '../../../data/constants.js';
 import { getProfile } from '../../../store/session.js';
 import { loadSlots } from '../../../store/archives.js';
@@ -196,11 +222,36 @@ export default {
       err: '',
       res: null,
       readNotice: ZIWEI_READ_NOTICE,
+      // 分维度深度解读（主人盘预置）：13 个维度 tab + 当前选中
+      deepLabels: ZIWEI_DEEP_LABELS,
+      deepNotice: ZIWEI_DEEP_NOTICE,
+      deepSource: ZIWEI_DEEP_SOURCE,
+      deepTopic: 'overview',
     };
   },
   computed: {
     readings() {
       return buildZiweiReading(this.res);
+    },
+    /** 只有主人的命盘（1987-11-11 子时 女）才显示预置的深度解读 */
+    isOwnerChart() {
+      return +this.fYear === 1987 && +this.fMonth === 11 && +this.fDay === 11
+        && this.hourIdx === 0 && this.gender === 0;
+    },
+    /** 把 **【标题】** 切成小标题 + 正文段；不引 markdown 库 */
+    deepBlocks() {
+      if (!this.isOwnerChart) return [];
+      const text = ZIWEI_DEEP_OWNER.c[this.deepTopic] || '';
+      const out = [];
+      text.split('\n').forEach((line) => {
+        const s = line.trim();
+        if (!s) return;
+        const m = s.match(/^\*\*【(.+?)】\*\*$/);
+        if (m) { out.push({ head: m[1], body: [] }); return; }
+        if (!out.length) out.push({ head: '', body: [] });
+        out[out.length - 1].body.push(s.replace(/\*\*/g, ''));
+      });
+      return out.map((b) => ({ head: b.head, body: b.body.join(' ') }));
     },
     palaceGrid() {
       if (!this.res) return [];
@@ -249,6 +300,7 @@ export default {
       this.fYear = ''; this.fMonth = ''; this.fDay = '';
     },
     pickZhi(i) { this.hourIdx = i; },
+    pickDeepTopic(k) { this.deepTopic = k; },
     pickCity(e) {
       const i = Number(e.detail.value);
       if (i >= 0 && i < this.cityNames.length) this.cityIdx = i;
@@ -341,4 +393,19 @@ export default {
 .disclaimer text { display: block; font-size: 19rpx; color: #a08a5c; line-height: 1.7; margin-top: 6rpx; }
 .mp-hold { text-align: center; }
 .bai { display: block; font-size: 24rpx; color: #4a3a1c; line-height: 1.9; }
+/* 分维度深度解读（主人盘预置） */
+.deepcard { padding-bottom: 18rpx; }
+.deeptabs { width: 100%; white-space: nowrap; margin: 6rpx 0 14rpx; }
+.deeptab-row { display: inline-flex; gap: 10rpx; padding-right: 12rpx; }
+.deeptab { display: inline-block; white-space: nowrap; background: #fff; border: 1rpx solid rgba(120,100,60,.2); border-radius: 30rpx; padding: 8rpx 20rpx; }
+.deeptab text { display: inline; white-space: nowrap; font-size: 20rpx; color: #8a7350; }
+.deeptab.on { background: #a4561c; border-color: #a4561c; }
+.deeptab.on text { color: #fff8ea; font-weight: 600; }
+.deepbody { background: #fff; border: 1rpx solid rgba(120,100,60,.18); border-radius: 10rpx; padding: 16rpx 18rpx; }
+.deepblock { margin-bottom: 14rpx; }
+.deepblock:last-child { margin-bottom: 0; }
+.deephead { display: block; font-size: 22rpx; font-weight: 700; color: #8a4a26; border-left: 5rpx solid #c8863a; padding-left: 12rpx; margin: 8rpx 0 6rpx; }
+.deeptext { display: block; font-size: 22rpx; color: #4a3a1c; line-height: 1.85; }
+.deepnote { display: block; font-size: 18rpx; color: #a5947a; line-height: 1.7; margin-top: 12rpx; }
+.deep-source { display: block; font-size: 16rpx; color: #b09a72; line-height: 1.6; margin-top: 8rpx; }
 </style>

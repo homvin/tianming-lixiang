@@ -17,6 +17,7 @@
  */
 import { computeZiwei, hourToBranch, SI_HUA_TABLE, GAN, ZHI } from '../src/engine/ziwei.js';
 import { buildZiweiReading, ZIWEI_READ_NOTICE, STARS, AUX, SCENES, HUA } from '../src/data/ziwei-read.js';
+import { ZIWEI_DEEP_LABELS, ZIWEI_DEEP_NOTICE, ZIWEI_DEEP_SOURCE, ZIWEI_DEEP_OWNER } from '../src/data/ziwei-deep-owner.js';
 import { makeScan } from './_ban.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -160,6 +161,33 @@ A(R('src/logic/test-open.js').indexOf('TEST_OPEN_MANUAL = true') >= 0, 'TEST_OPE
 A(R('src/data/maqian-read.js').indexOf('生意') >= 0 && R('src/data/maqian-read.js').indexOf('交关') < 0,
   '马前课「生意」改名未被本轮带红');
 A(R('src/data/copy-mode.js').indexOf("export const PLAN21_HIDDEN = true") >= 0, '二十一日隐藏开关未被本轮改动');
+
+/* ── [八] 分维度深度解读（主人盘预置 · CC BY 4.0 数据集） ── */
+A(ZIWEI_DEEP_LABELS.length === 13, '深度解读 13 维（数据集 topics 数派生）');
+A(ZIWEI_DEEP_LABELS.some((x) => x[0] === 'overview') && ZIWEI_DEEP_LABELS.some((x) => x[0] === 'wealth'), '维度含命格/财运');
+A(ZIWEI_DEEP_OWNER.key === '1987-11-11-0-female' && ZIWEI_DEEP_OWNER.hour === 0, '主人盘 key 对齐（1987-11-11 子时 女）');
+A(Object.keys(ZIWEI_DEEP_OWNER.c).length === 13, '主人盘 13 维解读齐全');
+A(ZIWEI_DEEP_OWNER.c.overview.indexOf('命格总览') >= 0 && ZIWEI_DEEP_OWNER.c.wealth.indexOf('财运总览') >= 0,
+  '解读正文四段式（总览/定调/论断/依据）');
+// 红线四维：个体化健康、婚姻、子女、家庭结论已替换为通用倾向
+A(ZIWEI_DEEP_OWNER.c.health.indexOf('不构成健康检查或诊断结论') >= 0 && ZIWEI_DEEP_OWNER.c.health.indexOf('月经') < 0,
+  '健康维：无个体化生理结论、带就医免责');
+A(ZIWEI_DEEP_OWNER.c.love.indexOf('不预测婚姻结果') >= 0 && ZIWEI_DEEP_OWNER.c.love.indexOf('建议你晚一点结婚') < 0,
+  '感情维：不替人决定婚姻、无「建议结婚」指令');
+A(ZIWEI_DEEP_OWNER.c.children.indexOf('不预测家庭事件') >= 0
+  && ZIWEI_DEEP_OWNER.c.children.indexOf('古书说天同入庙「五子有贵」，这是旧时文学化说法，不作子女数量') >= 0,
+  '子女维：古籍句在否定语境、不作数量预测');
+A(ZIWEI_DEEP_OWNER.c.parents.indexOf('不预测长辈健康') >= 0, '父母维：不预测长辈健康');
+A(ZIWEI_DEEP_NOTICE.indexOf('不作绝对化推断') >= 0, '深度解读免责口径');
+A(ZIWEI_DEEP_SOURCE.indexOf('CC BY 4.0') >= 0 && ZIWEI_DEEP_SOURCE.indexOf('Renhuai123/ziwei-doushu') >= 0 && ZIWEI_DEEP_SOURCE.indexOf('王多鱼AI') >= 0,
+  '来源署名齐全（CC BY 4.0 · 仓库 · 作者）');
+A(page.indexOf('分 维 度 深 度 解 读') >= 0 && page.indexOf('isOwnerChart') >= 0 && page.indexOf('deepBlocks') >= 0,
+  '紫微页接深度解读卡（仅主人盘）');
+A(page.indexOf('deepTopic') >= 0 && page.indexOf('deeptabs') >= 0, '13 维 tab 切换接线');
+A(EX('src/data/ziwei-deep-owner.js'), '深度解读数据文件存在');
+// 合规：整包扫禁用词与「吉凶」语境
+const deepText = Object.values(ZIWEI_DEEP_OWNER.c).join('\n') + ZIWEI_DEEP_NOTICE + ZIWEI_DEEP_SOURCE;
+scan('紫微深度解读', deepText);
 
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 12);
 console.log('\n===== 紫微专项校验：共 ' + n + ' 项 · 通过 ' + (n - bad) + ' · 红 ' + bad + ' 条 =====');
