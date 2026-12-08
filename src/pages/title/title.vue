@@ -25,15 +25,6 @@
       <text class="booterr-x">点我清除</text>
     </view>
 
-    <view class="big">你穿越回了长安</view>
-
-    <view class="card">
-      <text class="story">一觉醒来，你站在<b>司天监</b>的值房门口。
-案上命籍堆成小山，檐外槐花落了一地。
-你连<b>天干地支</b>都还没认全——
-没关系，监里的先生从认字教起。</text>
-    </view>
-
     <view class="card">
       <view class="formrow">
         <text class="lab">姓名</text>
@@ -83,7 +74,7 @@
       <text class="mini">生辰选填——出师那天，凭它唤醒你的本命神</text>
     </view>
 
-    <view class="btn" @tap="goShifu">入 监 学 习</view>
+    <view class="btn" @tap="goShifu">进入</view>
     <text class="mini foot">传统文化学习工具 · 原型演示，判分使用真实排盘内核<block v-if="appVer"> · v{{ appVer }}</block></text>
   </view>
 </template>
